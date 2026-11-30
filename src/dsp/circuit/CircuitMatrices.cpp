@@ -349,7 +349,16 @@ MnaSetup buildMnaSetup(const CircuitParameters& params, const TransistorProfile&
 
     std::size_t capIdx = 0;
     setup.caps[capIdx++] = {1, 2, C1};
-    setup.caps[capIdx++] = {3, -1, C2};
+    // The series branch is absent at DC (capacitor open); its resistor still
+    // anchors the extra node to the emitter, avoiding a floating DC unknown.
+    if (isCalibrated || params.emitterBypassEnabled) {
+        int bypassNode = 3;
+        if (!isCalibrated && params.bypassOhms > 0.0) {
+            bypassNode = static_cast<int>(setup.numNodes++);
+            addResistor(setup.G_R, 3, bypassNode, params.bypassOhms);
+        }
+        setup.caps[capIdx++] = {bypassNode, -1, C2};
+    }
     setup.caps[capIdx++] = {5, 6, C3};
 
     if (useJunctionCaps) {
@@ -451,7 +460,7 @@ NodalDkMatrices buildNodalDkMatrices(const CircuitParameters& params,
     }
 
     mat.numCaps = setup.numCaps;
-    mat.usesInternalNodes = (nNodes == 11);
+    mat.usesInternalNodes = (setup.nb == 8);
 
     for (std::size_t k = 0; k < setup.numCaps; ++k) {
         mat.cVals[k] = setup.caps[k].cVal;

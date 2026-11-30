@@ -14,6 +14,14 @@ export const CircuitMonitor: React.FC<CircuitMonitorProps> = ({ telemetry, confi
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 1.1fr) 1fr', gap: '14px', alignItems: 'start' }}>
+      <div className="panel-dark" style={{ gridColumn: '1 / -1' }}>
+        <h3>Instantaneous DSP probe</h3>
+        <p>Last internal sample of a processed block; sparse snapshots, not an envelope or full trajectory. Region is a junction-sign diagnostic.</p>
+        <p>{telemetry?.dynamicState?.map((v, i) => i < 8 ? `${['Veb','Vcb','Vec','Ic','Ib','Vc','Vb','Ve'][i]}=${v.toExponential(3)} ${i===3||i===4?'A':'V'} ` : '').join('')}</p>
+        <p>Region: {telemetry?.dynamicState ? (telemetry.dynamicState[0] <= 0 ? 'cutoff / reverse bias' : telemetry.dynamicState[1] > 0 ? 'both junctions forward biased (saturation)' : 'forward active') : 'unavailable'}</p>
+        <p>Capacitor voltages: {telemetry?.dynamicState?.slice(8, 8 + (telemetry.capCount || 0)).map(v=>v.toExponential(3)).join(', ')} V</p>
+        <p>Capacitor currents: {telemetry?.dynamicState?.slice(13, 13 + (telemetry.capCount || 0)).map(v=>v.toExponential(3)).join(', ')} A</p>
+      </div>
       {/* PNP Schematic with live DC operating point node annotations */}
       <div className="panel-dark">
         <div className="section-header">

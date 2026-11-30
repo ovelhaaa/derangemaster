@@ -1,0 +1,36 @@
+[
+  {
+    "browser": "chromium",
+    "elapsed_ms": 60012.80000001192,
+    "requests": 300,
+    "confirmed_applications": 45,
+    "failures": [],
+    "nonfinite_events": 0,
+    "convergence_failures": 0,
+    "callbacks": 22499,
+    "reported_deadline_overruns": 551,
+    "reported_overrun_fraction": 0.02448997733232588,
+    "clock": "Date.now",
+    "clock_step_us": 1000,
+    "whole_run_mean_us": 1409.7070980932485,
+    "whole_run_max_us": 5000,
+    "interpretation": "Numerical transitions passed. 1ms clock is coarse relative to 2.667ms deadline; overruns are observed timing estimates, not zero-dropout qualification. Only 45 transitions committed while requests were coalesced."
+  },
+  {
+    "browser": "firefox",
+    "elapsed_ms": 60000,
+    "requests": 299,
+    "confirmed_applications": 45,
+    "failures": [],
+    "nonfinite_events": 0,
+    "convergence_failures": 0,
+    "callbacks": 22469,
+    "reported_deadline_overruns": 1617,
+    "reported_overrun_fraction": 0.07196581957363478,
+    "clock": "Date.now",
+    "clock_step_us": 1000,
+    "whole_run_mean_us": 1500.2892874627264,
+    "whole_run_max_us": 5000,
+    "interpretation": "Numerical transitions passed. 1ms clock is coarse relative to 2.667ms deadline; overruns are observed timing estimates, not zero-dropout qualification. Only 45 transitions committed while requests were coalesced."
+  }
+]

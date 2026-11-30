@@ -100,6 +100,8 @@ struct CircuitParameters {
 
     double C1{4.7e-9};    // Input coupling / Range capacitor (4.7 nF nominal)
     double C2{47.0e-6};   // Emitter bypass capacitor (47 uF)
+    double bypassOhms{0.0}; // Series resistor in emitter bypass branch
+    bool emitterBypassEnabled{true}; // false removes the branch and its capacitor state
     double C3{10.0e-9};   // Output coupling capacitor (10 nF)
 
     double Vcc{9.0};      // Positive-ground supply voltage magnitude (rail = -Vcc)

@@ -135,3 +135,7 @@ Ten-minute stress runs have zero observed numeric failures, but the reduced-repl
 run still measures 1.024% callbacks over budget with a 1 ms clock. See the browser
 report before treating this as strict real-time qualification on your device.
 Review: [draft PR #1](https://github.com/ovelhaaa/derangemaster/pull/1).
+
+## M8 distortion and monitoring investigation
+
+The local M8 implementation adds a qualified shared monitoring graph, synthetic cabinet reference, stage meters, physical emitter degeneration, candidate listening session and reproducible measurements. Start with [the implementation report](docs/M8_IMPLEMENTATION_REPORT.md) and [listening guide](docs/M8_LISTENING_GUIDE.md). The [candidate catalogue](docs/M8_CANDIDATE_CATALOG.md) contains hypotheses for audition, with no approved winner. M8 has not yet been published to GitHub Pages.

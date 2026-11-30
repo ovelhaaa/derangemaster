@@ -399,7 +399,7 @@ export const PerformancePanel: React.FC<PerformancePanelProps> = (props) => {
 
               {monitorMode !== 'direct' && (
                 <label className="btn btn-sm" style={{ margin: 0, justifyContent: 'center' }}>
-                  {cabinetIrName ? `IR: ${cabinetIrName.slice(0, 16)}` : 'Load Cabinet WAV IR'}
+                  {cabinetIrName ? `IR: ${cabinetIrName}` : 'Load Cabinet WAV IR'}
                   <input
                     type="file"
                     accept=".wav,audio/wav,audio/*"

@@ -1,3 +1,4 @@
+import { MonitoringGraph, MonitoringSettings, DEFAULT_MONITORING, StereoMeter, syntheticCabinet, irInfo, irResponse } from './MonitoringGraph';
 import { instantiateRangemasterWasm, RangemasterWasmModule, verifyWasmBytes } from '../wasm/rangemasterWasm';
 import { DspSlotConfig, MonitorMode, SlotId, WorkletTelemetry } from '../state/types';
 import { NOMINAL_DEFAULT_CONFIG } from '../state/presets';
@@ -16,17 +17,8 @@ export interface EngineCallbacks {
   onPlaybackPos: (posSec: number, playing: boolean) => void;
 }
 
-function makeAuxAmpCurve(samples = 1024): Float32Array<ArrayBuffer> {
-  const buf = new ArrayBuffer(samples * 4);
-  const curve = new Float32Array(buf);
-  for (let i = 0; i < samples; ++i) {
-    const x = (2 * i) / (samples - 1) - 1;
-    curve[i] = Math.tanh(1.6 * x + 0.12 * x * x);
-  }
-  return curve;
-}
-
 export class RangemasterAudioEngine {
+  private circuitLevel = {peak:0,rms:0,over:false};
   private requestId = 0;
   private confirmedRequestId = 0;
   private workletReady = false;
@@ -45,9 +37,13 @@ export class RangemasterAudioEngine {
   private inputAnalyser: AnalyserNode | null = null;
   private preMonitorAnalyser: AnalyserNode | null = null;
   private postMonitorAnalyser: AnalyserNode | null = null;
-  private auxShaper: WaveShaperNode | null = null;
-  private convolver: ConvolverNode | null = null;
-  private monitorGain: GainNode | null = null;
+  private monitoring: MonitoringGraph | null = null;
+  private monitoringSettings = { ...DEFAULT_MONITORING };
+  private meters: Record<string, StereoMeter> = {};
+  private irName = 'Neutral unit impulse — no cabinet';
+  private irError: string | null = null;
+
+
 
   private activeSourceNode: AudioBufferSourceNode | null = null;
   private liveStream: MediaStream | null = null;
@@ -115,6 +111,7 @@ export class RangemasterAudioEngine {
       } else if (msg.type === 'wasm-error') {
         this.callbacks.onError(msg.error);
       } else if (msg.type === 'telemetry') {
+        this.circuitLevel = {peak:msg.telemetry.circuitPeak || 0,rms:msg.telemetry.circuitRms || 0,over:msg.telemetry.circuitPeak > 1};
         this.callbacks.onTelemetry(msg.telemetry as WorkletTelemetry);
       } else if (msg.type === 'capture-complete') {
         if (this.captureTimer) clearTimeout(this.captureTimer);
@@ -143,24 +140,20 @@ export class RangemasterAudioEngine {
     this.postMonitorAnalyser.fftSize = 8192;
     this.postMonitorAnalyser.smoothingTimeConstant = 0.65;
 
-    this.auxShaper = this.ctx.createWaveShaper();
-    this.auxShaper.curve = makeAuxAmpCurve();
-    this.auxShaper.oversample = '2x';
-
-    this.convolver = this.ctx.createConvolver();
-    this.convolver.normalize = false;
+    this.monitoring = new MonitoringGraph(this.ctx);
     this.cabinetIrBuffer = this.createDefaultSyntheticDebugNoticeIr(this.ctx.sampleRate);
-    this.convolver.buffer = this.cabinetIrBuffer;
-
-    this.monitorGain = this.ctx.createGain();
-    this.monitorGain.gain.value = this.monitorVol;
-
+    this.monitoring.setIr(this.cabinetIrBuffer);
     this.sourceGain.connect(this.inputAnalyser);
     this.inputAnalyser.connect(this.workletNode);
     this.workletNode.connect(this.preMonitorAnalyser);
+    this.preMonitorAnalyser.connect(this.monitoring.input);
+    this.monitoring.postCabinet.connect(this.postMonitorAnalyser);
+    this.monitoring.output.connect(this.ctx.destination);
+    this.meters = Object.fromEntries(Object.entries({ Input: this.sourceGain, 'Circuit Output + Match': this.preMonitorAnalyser,
+      'Pre-Amp': this.monitoring.preAmp, 'Post-Amp': this.monitoring.postAmp,
+      'Post-Cabinet': this.monitoring.postCabinet, 'Final Output': this.monitoring.output
+    }).map(([name, node]) => [name, new StereoMeter(this.ctx!, node)]));
     this.rewireMonitoringChain();
-    this.postMonitorAnalyser.connect(this.monitorGain);
-    this.monitorGain.connect(this.ctx.destination);
 
     // Send WASM binary copy to AudioWorklet
     const copyBuf = this.wasmBinary.slice(0);
@@ -187,21 +180,25 @@ export class RangemasterAudioEngine {
   }
 
   private rewireMonitoringChain(): void {
-    if (!this.preMonitorAnalyser || !this.postMonitorAnalyser || !this.auxShaper || !this.convolver) return;
-    this.preMonitorAnalyser.disconnect();
-    this.auxShaper.disconnect();
-    this.convolver.disconnect();
+    this.monitoring?.configure(this.monitorMode, this.monitoringSettings, this.monitorVol);
+  }
 
-    if (this.monitorMode === 'direct') {
-      this.preMonitorAnalyser.connect(this.postMonitorAnalyser);
-    } else if (this.monitorMode === 'ir') {
-      this.preMonitorAnalyser.connect(this.convolver);
-      this.convolver.connect(this.postMonitorAnalyser);
-    } else {
-      this.preMonitorAnalyser.connect(this.auxShaper);
-      this.auxShaper.connect(this.convolver);
-      this.convolver.connect(this.postMonitorAnalyser);
-    }
+  setMonitoringSettings(settings: MonitoringSettings): void {
+    this.monitoring?.configure(this.monitorMode, settings, this.monitorVol);
+    this.monitoringSettings = { ...settings };
+  }
+  getMonitoringSettings(): MonitoringSettings { return { ...this.monitoringSettings }; }
+  getStageLevels() { return { ...Object.fromEntries(Object.entries(this.meters).map(([k, m]) => [k, m.read()])), 'Circuit Output (pre-match)': this.circuitLevel }; }
+  getCabinetStatus() {
+    const b = this.cabinetIrBuffer;
+    return { name: this.irName, error: this.irError, active: this.monitorMode !== 'direct' && !this.monitoringSettings.cabinetBypassed,
+      hash: this.cabinetIrHash, ...(b ? irInfo(b) : {}), response: b ? irResponse(b) : [] };
+  }
+  selectCabinet(kind: 'neutral' | 'synthetic'): void {
+    if (!this.ctx || !this.monitoring) return;
+    const b = kind === 'neutral' ? this.createDefaultSyntheticDebugNoticeIr(this.ctx.sampleRate) : syntheticCabinet(this.ctx);
+    this.monitoring.setIr(b); this.cabinetIrBuffer = b; this.cabinetIrHash = null; this.irError = null;
+    this.irName = kind === 'neutral' ? 'Neutral unit impulse — no cabinet' : 'Synthetic guitar speaker FIR v1 (not a cabinet capture)';
   }
 
   async toggleContextSuspend(): Promise<void> {
@@ -296,20 +293,19 @@ export class RangemasterAudioEngine {
 
   setMonitorVolume(vol01: number): void {
     this.monitorVol = Math.max(0, Math.min(1.5, vol01));
-    if (this.monitorGain && this.ctx) {
-      this.monitorGain.gain.setTargetAtTime(this.monitorVol, this.ctx.currentTime, 0.015);
-    }
+    this.rewireMonitoringChain();
   }
 
   async loadCabinetIrFile(file: File): Promise<string> {
-    if (!this.ctx || !this.convolver) throw new Error('Audio engine not initialized');
-    const arr = await file.arrayBuffer();
-    const irHash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', arr))).map(x => x.toString(16).padStart(2, '0')).join('');
-    const irBuf = await this.ctx.decodeAudioData(arr);
-    this.cabinetIrBuffer = irBuf;
-    this.cabinetIrHash = irHash;
-    this.convolver.buffer = irBuf;
-    return file.name;
+    if (!this.ctx || !this.monitoring) throw new Error('Audio engine not initialized');
+    try {
+      const arr = await file.arrayBuffer();
+      const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', arr))).map(x => x.toString(16).padStart(2, '0')).join('');
+      const b = await this.ctx.decodeAudioData(arr);
+      this.monitoring.setIr(b);
+      this.cabinetIrBuffer = b; this.cabinetIrHash = hash; this.irName = file.name; this.irError = null;
+      return file.name;
+    } catch (e) { this.irError = String(e); throw e; }
   }
 
   setMonoBuffer(samples: Float32Array, label: string): void {

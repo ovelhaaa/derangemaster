@@ -82,6 +82,9 @@ Model & Physical Parameters:
   --input-volts <V>         Physical input peak voltage corresponding to digital 1.0 FS (default: 0.5)
   --output-ref-volts <V>    Output normalization reference voltage for WAV scaling (default: 9.0)
   --output-trim-db <dB>     Post-circuit digital trim in dB (default: 0.0)
+  --c2-uf <uF>             Emitter bypass capacitance (default 47)
+  --bypass-ohms <Ohm>      Physical series bypass resistance (default 0)
+  --emitter-open           Remove emitter bypass branch and capacitor state
   --range-nf <nF>           Input capacitor C1 in nF (default: 4.7; candidates 2.2,4.7,10,22,47)
   --boost <0..1>            Set potentiometer position 0..1 (default: 1.0)
   --pot-taper <type>        linear|log|alog (default: linear)
@@ -189,6 +192,9 @@ int main(int argc, char** argv) {
         };
 
         if (arg == "--help" || arg == "-h") { printUsage(); return 0; }
+        else if (arg == "--c2-uf") { params.circuit.C2 = std::stod(needVal(arg)) * 1e-6; }
+        else if (arg == "--bypass-ohms") { params.circuit.bypassOhms = std::stod(needVal(arg)); }
+        else if (arg == "--emitter-open") { params.circuit.emitterBypassEnabled = false; }
         else if (arg == "--input") { inputPath = needVal(arg); }
         else if (arg == "--gen") { genKind = needVal(arg); }
         else if (arg == "--output") { outputPath = needVal(arg); }

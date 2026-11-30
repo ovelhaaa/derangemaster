@@ -242,6 +242,8 @@ bool RangemasterCircuit::updateParameters(const CircuitParameters& newParams) no
     }
 
     const bool structuralChanged =
+        (newParams.emitterBypassEnabled != params_.emitterBypassEnabled) ||
+        ((newParams.bypassOhms == 0.0) != (params_.bypassOhms == 0.0)) ||
         (newParams.engine != params_.engine) ||
         (newParams.transistor != params_.transistor) ||
         (newParams.gpAblation != params_.gpAblation);

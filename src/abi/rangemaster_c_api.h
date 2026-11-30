@@ -31,6 +31,18 @@ typedef struct RangemasterConfigC {
     int32_t potTaper;
     int32_t boostLinearApprox;
 } RangemasterConfigC;
+// M8 physical extension v2. Legacy v1 remains byte-for-byte compatible.
+// Atomic application includes the complete v1 base plus topology fields.
+// extensionVersion=2, sizeof=128; base header remains v1/104.
+typedef struct RangemasterPhysicalConfigC {
+    RangemasterConfigC base;
+    double emitterCapUf;
+    double bypassOhms;
+    uint32_t emitterBypassEnabled;
+    uint32_t extensionVersion;
+} RangemasterPhysicalConfigC;
+int32_t rangemaster_get_physical_config(const RangemasterHandle*, RangemasterPhysicalConfigC*);
+int32_t rangemaster_apply_physical_config(RangemasterHandle*, const RangemasterPhysicalConfigC*);
 uint32_t rangemaster_get_config_abi_version(void);
 uint32_t rangemaster_get_config_struct_size(void);
 int32_t rangemaster_apply_config(RangemasterHandle*, const RangemasterConfigC*);
@@ -106,6 +118,10 @@ int32_t rangemaster_set_supply_volts(RangemasterHandle* handle, double vccVolts)
 int32_t rangemaster_set_bias_trim(RangemasterHandle* handle, double r2Multiplier);
 int32_t rangemaster_set_solver_profile(RangemasterHandle* handle, int32_t profileId);
 int32_t rangemaster_set_gp_ablation(RangemasterHandle* handle, uint32_t mask);
+
+// 18 doubles: Veb,Vcb,Vec,Ic,Ib,Vc,Vb,Ve, five cap voltages, five cap currents.
+// Last internal sub-sample of most recently processed block; returns active cap count.
+int32_t rangemaster_get_dynamic_state(const RangemasterHandle*, double*, uint32_t count);
 
 // Queries
 double rangemaster_get_sample_rate(const RangemasterHandle* handle);

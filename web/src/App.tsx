@@ -1,3 +1,4 @@
+import { MonitoringAudit } from './components/MonitoringAudit';
 import { applyFullConfigToHandle } from './wasm/rangemasterWasm';
 import { ListeningSession } from './components/ListeningSession';
 import { runOffline } from './audio/OfflineWorkerClient';
@@ -383,12 +384,12 @@ export const App: React.FC = () => {
       } }, setOfflineProgress, offlineAbort.current.signal);
       if (opts.includeMonitoring) {
         const decoded = await ctx.decodeAudioData(await res.wavBlob.arrayBuffer());
-        const monitored = await applyMonitoringOffline(decoded.getChannelData(0), ctx.sampleRate, monitorMode, eng.getCabinetIrBuffer(), monitorVolume, opts.mode === 'full-tail');
+        const monitored = await applyMonitoringOffline(decoded.getChannelData(0), ctx.sampleRate, monitorMode, eng.getCabinetIrBuffer(), monitorMuted ? 0 : monitorVolume, opts.mode === 'full-tail', eng.getMonitoringSettings());
         res.wavBlob = await runOffline<Blob>('encode', { samples: monitored, sampleRate: ctx.sampleRate }, setOfflineProgress, offlineAbort.current.signal);
         const manifest = JSON.parse(res.manifestJson);
         const ir = eng.getCabinetIrBuffer();
-        manifest.monitoring_chain = { included: true, mode: monitorMode, volume: monitorVolume, convolver_normalize: false,
-          ir: { name: cabinetIrName || 'neutral unit impulse', sha256: eng.getCabinetIrHash(), channels: ir?.numberOfChannels, length: ir?.length, sample_rate: ir?.sampleRate } };
+        manifest.monitoring_chain = { included: true, mode: monitorMode, volume: monitorMuted ? 0 : monitorVolume, settings: eng.getMonitoringSettings(), cabinet_status: eng.getCabinetStatus(), convolver_normalize: false,
+          ir: { name: eng.getCabinetStatus().name, sha256: eng.getCabinetIrHash(), channels: ir?.numberOfChannels, length: ir?.length, sample_rate: ir?.sampleRate } };
         manifest.output_domain = 'monitored normalized output (mono fold-down)';
         let peak = 0; for (const x of monitored) peak = Math.max(peak, Math.abs(x));
         manifest.peak_float32 = peak; manifest.clipping_above_full_scale = peak > 1;
@@ -414,7 +415,7 @@ export const App: React.FC = () => {
   };
 
   const handleExportJsonConfig = () => {
-    const payload = JSON.stringify({ version: 'M7', activeSlot, slotA, slotB }, null, 2);
+    const payload = JSON.stringify({ version: 'M8', physicalExtensionVersion: 2, activeSlot, slotA, slotB }, null, 2);
     const blob = new Blob([payload], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -427,6 +428,7 @@ export const App: React.FC = () => {
   const handleImportJsonConfig = async (file: File) => {
     try {
       const data = JSON.parse(await file.text());
+      if (data.version && !['M7', 'M7.1', 'M8'].includes(data.version)) throw new Error('Unsupported configuration version');
       if (data.slotA && data.slotB) {
         const M = engineRef.current?.getOfflineWasm();
         if (!M) throw new Error('Start Audio Engine before importing configurations');
@@ -494,7 +496,7 @@ export const App: React.FC = () => {
         monitorMode={monitorMode}
         monitorVolume={monitorVolume}
         monitorMuted={monitorMuted}
-        cabinetIrName={cabinetIrName}
+        cabinetIrName={engineRef.current?.getCabinetStatus().name || cabinetIrName}
         onSourceModeChange={handleSourceModeChange}
         onTestSignalChange={handleTestSignalChange}
         onUploadAudioFile={handleUploadAudioFile}
@@ -538,6 +540,8 @@ export const App: React.FC = () => {
         onLoadIrFile={handleLoadIrFile}
       />}
 
+      {!blindLocked && <MonitoringAudit engine={engineRef.current} ready={audioReady} />}
+
       {!blindLocked && <ComparisonPanel
         activeSlot={activeSlot}
         slotA={slotA}
@@ -578,7 +582,7 @@ export const App: React.FC = () => {
         {offlineProgress !== null && <p role="status">Offline {Math.round(offlineProgress * 100)}% <button className="btn" onClick={() => offlineAbort.current?.abort()}>Cancel processing</button></p>}
         {audioReady && <p className="mono">Requested slot {activeSlot}; confirmed DSP slot {confirmed.slot} · {confirmed.config.engine} · {telemetry?.transitionState ?? 'IDLE'}</p>}
       </section>}
-      {!blindLocked && <ListeningSession context={{ levelMethod: levelMatched ? 'RMS Match' : 'Raw Level', matchGainA, matchGainB, monitorMode, monitorVolume, source: fileName, reference: captureStatus, referenceSamples: reference?.length ?? 0, sampleRate: engineRef.current?.getContext()?.sampleRate, loopStartSec, loopEndSec }} onCompare={(a, b) => {
+      {!blindLocked && <ListeningSession context={{ confirmedSlotA: confirmedSlots.current.A, confirmedSlotB: confirmedSlots.current.B, levelMethod: levelMatched ? 'RMS Match' : 'Raw Level', matchGainA, matchGainB, monitorMode, monitorVolume, monitoringSettings: engineRef.current?.getMonitoringSettings(), cabinet: engineRef.current?.getCabinetStatus(), monitorMuted, source: fileName, reference: captureStatus, referenceSamples: reference?.length ?? 0, sampleRate: engineRef.current?.getContext()?.sampleRate, loopStartSec, loopEndSec }} onCompare={(a, b) => {
         setSlotA(cloneConfig(a)); setSlotB(cloneConfig(b)); setActiveSlot('A');
         syncToWorklet(a, 'A', false, 1, 1);
       }} />}

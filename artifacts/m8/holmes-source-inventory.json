@@ -1,0 +1,38 @@
+[
+  {
+    "page": "https://bholmesqub.github.io/thesis/chapters/calibration/",
+    "audio": [
+      "/thesis/audio/calibration/direct/chord.wav",
+      "/thesis/audio/calibration/direct/chord-germanium-nominal.wav",
+      "/thesis/audio/calibration/direct/chord-germanium-identified.wav",
+      "/thesis/audio/calibration/direct/chord-germanium-circuit.wav",
+      "/thesis/audio/calibration/sim/chord.wav",
+      "/thesis/audio/calibration/sim/chord_germanium_nominal.wav",
+      "/thesis/audio/calibration/sim/chord_germanium_identified.wav",
+      "/thesis/audio/calibration/sim/chord_germanium_circuit.wav",
+      "/thesis/audio/calibration/direct/chord.wav",
+      "/thesis/audio/calibration/direct/chord-silicon-nominal.wav",
+      "/thesis/audio/calibration/direct/chord-silicon-identified.wav",
+      "/thesis/audio/calibration/direct/chord-silicon-circuit.wav",
+      "/thesis/audio/calibration/sim/chord.wav",
+      "/thesis/audio/calibration/sim/chord_silicon_nominal.wav",
+      "/thesis/audio/calibration/sim/chord_silicon_identified.wav",
+      "/thesis/audio/calibration/sim/chord_silicon_circuit.wav"
+    ],
+    "license_notice": false
+  },
+  {
+    "page": "https://bholmesqub.github.io/thesis/chapters/bjt-modelling/",
+    "audio": [
+      "/thesis/audio/bjt/direct/ChordsPicking.wav",
+      "/thesis/audio/bjt/direct/ebers-moll_ChordsPicking.wav",
+      "/thesis/audio/bjt/direct/full_ChordsPicking.wav",
+      "/thesis/audio/bjt/direct/dynamic_ChordsPicking.wav",
+      "/thesis/audio/bjt/sim/ChordsPicking.wav",
+      "/thesis/audio/bjt/sim/ebers-moll_ChordsPicking.wav",
+      "/thesis/audio/bjt/sim/full_ChordsPicking.wav",
+      "/thesis/audio/bjt/sim/dynamic_ChordsPicking.wav"
+    ],
+    "license_notice": false
+  }
+]

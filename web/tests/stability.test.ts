@@ -182,3 +182,20 @@ test('fractional delay magnitude and phase investigation', () => {
   }
   fs.writeFileSync('../artifacts/m71/fractional-delay.json',JSON.stringify(rows,null,2));
 });
+
+
+test('M8 physical topology transitions, rejection and restoration', async () => {
+  const p=await processor();
+  let b=0;
+  for(const [id,patch] of [{bypassOhms:220,emitterCapUf:4.7},{emitterBypassEnabled:false},{bypassOhms:0,emitterCapUf:47,emitterBypassEnabled:true}].entries()) {
+    p.handleMessage({type:'set-config',requestId:id+1,slot:'B',config:{...cfg(),...patch},levelMatchGain:1});
+    for(let i=0;i<700;i++) block(p,b++,'sine');
+    expect(p.state).toBe('IDLE'); expect(p.activeRequestId).toBe(id+1);
+    expect(p.activeConfig).toMatchObject(patch);
+  }
+  p.handleMessage({type:'set-config',requestId:4,slot:'A',config:{...cfg(),bypassOhms:-1},levelMatchGain:1});
+  for(let i=0;i<20;i++)block(p,b++,'sine');
+  expect(p.activeRequestId).toBe(3);expect(p.port.messages.some((m:any)=>m.type==='param-rejected'&&m.requestId===4)).toBe(true);
+  const telemetry=p.port.messages.filter((m:any)=>m.type==='telemetry').at(-1).telemetry;
+  expect(telemetry.capCount).toBe(5);expect(telemetry.dynamicState.every(Number.isFinite)).toBe(true);
+});

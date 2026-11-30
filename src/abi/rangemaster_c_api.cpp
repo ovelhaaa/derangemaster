@@ -28,6 +28,7 @@ static_assert(offsetof(RangemasterConfigC, boostLinearApprox) == 100);
 struct RangemasterHandle {
     rangemaster::RangemasterEngine engine;
     rangemaster::ParameterState params;
+    rangemaster::NodeProbe lastProbe{};
     double sampleRate{48000.0};
     std::size_t maxBlockSize{512};
     bool prepared{false};
@@ -58,7 +59,8 @@ extern "C" {
 
 uint32_t rangemaster_get_config_abi_version(void) { return 1; }
 uint32_t rangemaster_get_config_struct_size(void) { return sizeof(RangemasterConfigC); }
-int32_t rangemaster_apply_config(RangemasterHandle* h, const RangemasterConfigC* c) {
+static int32_t applyFull(RangemasterHandle* h, const RangemasterConfigC* c,
+                         double capUf, double bypassOhms, uint32_t enabled) {
     if (!h || !c) return -1;
     if (c->abiVersion != 1 || c->structSize != sizeof(*c)) return -2;
     using namespace rangemaster;
@@ -78,7 +80,14 @@ int32_t rangemaster_apply_config(RangemasterHandle* h, const RangemasterConfigC*
     if (!(inRangeFinite(c->loadOhms, L::kMinResistorOhms, L::kMaxResistorOhms))) return -114;
     if (!(c->potTaper >= 0 && c->potTaper <= 2)) return -115;
     if (!(c->boostLinearApprox == 0 || c->boostLinearApprox == 1)) return -116;
+    if (!inRangeFinite(capUf * 1e-6, L::kMinEmitterCapF, L::kMaxEmitterCapF)) return -117;
+    if (!inRangeFinite(bypassOhms, 0, 1e6)) return -118;
+    if (enabled > 1) return -119;
     auto p = h->params;
+    const double capF = capUf * 1e-6;
+    if (std::abs(capF - p.circuit.C2) > 1e-15 * p.circuit.C2) p.circuit.C2 = capF;
+    p.circuit.bypassOhms = bypassOhms;
+    p.circuit.emitterBypassEnabled = enabled != 0;
     p.circuit.engine = static_cast<EngineType>(c->engine);
     p.circuit.transistor = static_cast<TransistorId>(c->transistor);
     p.oversampling = static_cast<OversamplingFactor>(c->oversampling);
@@ -97,6 +106,16 @@ int32_t rangemaster_apply_config(RangemasterHandle* h, const RangemasterConfigC*
     p.circuit.potTaper = static_cast<PotTaper>(c->potTaper);
     p.circuit.boostLinearApprox = c->boostLinearApprox != 0;
     return applyCandidateUpdate(h, p) ? 1 : -3;
+}
+int32_t rangemaster_apply_config(RangemasterHandle* h, const RangemasterConfigC* c) {
+    // A legacy full configuration always selects the legacy nominal topology.
+    return applyFull(h, c, 47.0, 0.0, 1);
+}
+int32_t rangemaster_apply_physical_config(RangemasterHandle* h, const RangemasterPhysicalConfigC* c) {
+    static_assert(sizeof(RangemasterPhysicalConfigC) == 128);
+    if (!h || !c) return -1;
+    if (c->extensionVersion != 2) return -2;
+    return applyFull(h, &c->base, c->emitterCapUf, c->bypassOhms, c->emitterBypassEnabled);
 }
 int32_t rangemaster_get_config(const RangemasterHandle* h, RangemasterConfigC* c) {
     if (!h || !c) return -1;
@@ -120,6 +139,13 @@ int32_t rangemaster_get_config(const RangemasterHandle* h, RangemasterConfigC* c
     return 1;
 }
 
+int32_t rangemaster_get_physical_config(const RangemasterHandle* h, RangemasterPhysicalConfigC* c) {
+    if (!h || !c) return -1;
+    if (c->extensionVersion != 2) return -2;
+    const auto rc = rangemaster_get_config(h, &c->base); if (rc != 1) return rc;
+    c->emitterCapUf=h->params.circuit.C2*1e6;c->bypassOhms=h->params.circuit.bypassOhms;
+    c->emitterBypassEnabled=h->params.circuit.emitterBypassEnabled?1:0;return 1;
+}
 RangemasterHandle* rangemaster_create(void) {
     auto* h = new (std::nothrow) RangemasterHandle();
     if (h) {
@@ -167,16 +193,29 @@ void rangemaster_process_f64(RangemasterHandle* handle, const double* input, dou
     if (!handle || !handle->prepared || !input || !output) {
         return;
     }
-    handle->engine.processBlock(input, output, numSamples);
+    if (numSamples > 0) {
+        handle->engine.processBlock(input, output, numSamples - 1);
+        output[numSamples - 1] = handle->engine.processSampleWithProbe(input[numSamples - 1], handle->lastProbe);
+    }
 }
 
 void rangemaster_process_f32(RangemasterHandle* handle, const float* input, float* output, uint32_t numSamples) {
     if (!handle || !handle->prepared || !input || !output) {
         return;
     }
-    handle->engine.processBlockFloat(input, output, numSamples);
+    if (numSamples > 0) {
+        handle->engine.processBlockFloat(input, output, numSamples - 1);
+        output[numSamples - 1] = static_cast<float>(handle->engine.processSampleWithProbe(input[numSamples - 1], handle->lastProbe));
+    }
 }
 
+int32_t rangemaster_get_dynamic_state(const RangemasterHandle* h, double* out, uint32_t count) {
+    if (!h || !out || count < 18 || !h->prepared) return 0;
+    const auto& p=h->lastProbe; const auto& s=h->engine.circuit().state();
+    out[0]=p.veb;out[1]=p.vcb;out[2]=p.veb-p.vcb;out[3]=p.ic;out[4]=p.ib;out[5]=p.vc;out[6]=p.vb;out[7]=p.ve;
+    for (unsigned i=0;i<5;i++) {out[8+i]=i<s.numCaps?s.vcLast[i]:0;out[13+i]=i<s.numCaps?s.icLast[i]:0;}
+    return static_cast<int32_t>(s.numCaps);
+}
 int32_t rangemaster_set_engine(RangemasterHandle* handle, int32_t engineId) {
     if (!handle || engineId < 0 ||
         engineId > static_cast<int32_t>(rangemaster::EngineType::PublishedCalibratedOC44)) {
