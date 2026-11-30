@@ -58,3 +58,9 @@ Known limits / acceptance still requiring follow-up:
 - Publication of M8 to GitHub Pages and post-deployment M8-specific verification remain outstanding.
 
 No thermal/junction-charge extensions, new transistor family, hidden voicing EQ, ADAA or VST3 was introduced.
+
+## CI follow-up — 2026-11-30
+
+The PR's initial Linux Chromium qualification failed in the live convolution fixture (0.5 FS error), while native/sanitizer builds, WASM equivalence and the other browser cases passed. Live capture previously used fixed 250/400 ms wall-clock waits; a delayed virtual audio device could leave the requested audio window incomplete when it was measured.
+
+`LiveAudioCapture.ts` now waits for the first AudioWorklet quantum, schedules the impulse against the audio clock, and completes only after every frame of the measurement window arrives. Missing frames and stalled capture are explicit failures with a bounded timeout. The UI self-test uses the same helper. Numerical convolution tolerances remain unchanged. A regression test suspends the audio clock for 350 ms and verifies that wall time alone cannot complete capture. CI now uploads browser test diagnostics and convolution measurements on success or failure.

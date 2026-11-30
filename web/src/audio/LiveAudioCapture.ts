@@ -1,0 +1,89 @@
+// Capture real AudioContext frames without assuming wall-clock timers track the
+// audio thread. In particular, a virtual CI audio device can start late.
+let captureSerial = 0;
+const CAPTURE_TIMEOUT_MS = 5000;
+
+export interface ImpulseCapture {
+  startFrame: number;
+  endFrame: number;
+  channels: Float32Array[];
+}
+
+export async function createLiveAudioCapture(ctx: AudioContext, output: AudioNode, channels = 2) {
+  if (ctx.state !== 'running') throw new Error('Resume audio before capture');
+  const name = `m8-capture-${captureSerial++}`;
+  const url = URL.createObjectURL(new Blob([`
+    class Capture extends AudioWorkletProcessor {
+      process(inputs, outputs) {
+        const size = outputs[0][0].length;
+        this.port.postMessage({frame: currentFrame, channels: Array.from({length: ${channels}}, (_, c) =>
+          Array.from(inputs[0]?.[c] || new Float32Array(size)))});
+        return true; // Output stays silent; capture does not play test impulses.
+      }
+    }
+    registerProcessor('${name}', Capture);
+  `], { type: 'text/javascript' }));
+  try { await ctx.audioWorklet.addModule(url); }
+  finally { URL.revokeObjectURL(url); }
+
+  const recorder = new AudioWorkletNode(ctx, name, {
+    channelCount: channels, channelCountMode: 'explicit', outputChannelCount: [channels],
+  });
+  let lastFrame = -1;
+  let onPacket: ((frame: number, data: number[][]) => void) | null = null;
+  let cancel: (() => void) | null = null;
+  const sources = new Set<AudioBufferSourceNode>();
+  let disposed = false;
+  function dispose() {
+    if (disposed) return;
+    disposed = true; cancel?.(); onPacket = null;
+    for (const source of sources) { source.stop(); source.disconnect(); }
+    sources.clear(); output.disconnect(recorder); recorder.disconnect(); recorder.port.close();
+  }
+  recorder.port.onmessage = ({ data }: MessageEvent<{frame: number; channels: number[][]}>) => {
+    lastFrame = data.frame;
+    onPacket?.(data.frame, data.channels);
+  };
+  // Install the listener before connecting, so the first render quantum cannot
+  // race readiness. Missing input channels are recorded as actual silence.
+  const ready = new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => { onPacket = null; cancel = null; reject(new Error('Audio capture did not receive its first render quantum')); }, CAPTURE_TIMEOUT_MS);
+    cancel = () => { clearTimeout(timer); reject(new Error('Audio capture disposed')); };
+    onPacket = () => { clearTimeout(timer); onPacket = null; cancel = null; resolve(); };
+  });
+  output.connect(recorder); recorder.connect(ctx.destination);
+  try { await ready; } catch (error) { dispose(); throw error; }
+
+  return {
+    dispose,
+    captureImpulse(input: AudioNode, frames = 512): Promise<ImpulseCapture> {
+      if (disposed || ctx.state !== 'running') return Promise.reject(new Error('Audio capture is not running'));
+      if (onPacket) return Promise.reject(new Error('Audio capture already in progress'));
+      const source = ctx.createBufferSource(), buffer = ctx.createBuffer(1, 128, ctx.sampleRate);
+      buffer.getChannelData(0)[0] = 1; source.buffer = buffer; source.connect(input); sources.add(source);
+      source.onended = () => { source.disconnect(); sources.delete(source); };
+      const startFrame = Math.ceil((ctx.currentTime + .1) * ctx.sampleRate), endFrame = startFrame + frames;
+      const covered = new Uint8Array(frames);
+      const samples = Array.from({ length: channels }, () => new Float32Array(frames));
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          onPacket = null; cancel = null;
+          reject(new Error(`Audio capture incomplete: last frame ${lastFrame}, expected through ${endFrame}`));
+        }, CAPTURE_TIMEOUT_MS);
+        cancel = () => { clearTimeout(timer); reject(new Error('Audio capture disposed')); };
+        onPacket = (frame, data) => {
+          for (let c = 0; c < channels; c++) for (let i = 0; i < data[c].length; i++) {
+            const j = frame + i - startFrame;
+            if (j >= 0 && j < frames) { samples[c][j] = data[c][i]; if (c === 0) covered[j] = 1; }
+          }
+          if (frame + data[0].length >= endFrame) {
+            clearTimeout(timer); onPacket = null; cancel = null;
+            if (covered.some(value => value === 0)) reject(new Error('Audio capture contains missing render frames'));
+            else resolve({ startFrame, endFrame, channels: samples });
+          }
+        };
+        source.start(startFrame / ctx.sampleRate);
+      });
+    },
+  };
+}
