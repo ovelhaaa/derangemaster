@@ -34,11 +34,12 @@ export async function createLiveAudioCapture(ctx: AudioContext, output: AudioNod
   let cancel: (() => void) | null = null;
   const sources = new Set<AudioBufferSourceNode>();
   let disposed = false;
+  let keepAlive: ConstantSourceNode | null = null;
   function dispose() {
     if (disposed) return;
     disposed = true; cancel?.(); onPacket = null;
     for (const source of sources) { source.stop(); source.disconnect(); }
-    sources.clear(); output.disconnect(recorder); recorder.disconnect(); recorder.port.close();
+    sources.clear(); keepAlive?.stop(); keepAlive?.disconnect(); output.disconnect(recorder); recorder.disconnect(); recorder.port.close();
   }
   recorder.port.onmessage = ({ data }: MessageEvent<{frame: number; channels: number[][]}>) => {
     lastFrame = data.frame;
@@ -56,10 +57,29 @@ export async function createLiveAudioCapture(ctx: AudioContext, output: AudioNod
 
   return {
     dispose,
-    captureImpulse(input: AudioNode, frames = 512): Promise<ImpulseCapture> {
+    async captureImpulse(input: AudioNode, frames = 512): Promise<ImpulseCapture> {
       if (disposed || ctx.state !== 'running') return Promise.reject(new Error('Audio capture is not running'));
       if (onPacket) return Promise.reject(new Error('Audio capture already in progress'));
-      const source = ctx.createBufferSource(), buffer = ctx.createBuffer(1, 128, ctx.sampleRate);
+      if (!keepAlive) {
+        // Keep the complete monitored graph active before the first impulse,
+        // including when Chromium lazily initializes a virtual audio device.
+        keepAlive = ctx.createConstantSource(); keepAlive.offset.value = 0;
+        keepAlive.connect(input); keepAlive.start();
+      }
+      await new Promise<void>((resolve, reject) => {
+        let previous = -1, contiguous = 0;
+        const required = Math.ceil(ctx.sampleRate * .15 / 128);
+        const timer = setTimeout(() => { onPacket = null; cancel = null; reject(new Error('Audio render clock did not stabilize')); }, CAPTURE_TIMEOUT_MS);
+        cancel = () => { clearTimeout(timer); reject(new Error('Audio capture disposed')); };
+        onPacket = (frame, data) => {
+          contiguous = frame === previous ? contiguous + 1 : 1;
+          previous = frame + data[0].length;
+          if (contiguous >= required) { clearTimeout(timer); onPacket = null; cancel = null; resolve(); }
+        };
+      });
+      // Keep the source active beyond the complete capture window. Ending and
+      // disconnecting it mid-window can reconfigure Chromium's audio graph.
+      const source = ctx.createBufferSource(), buffer = ctx.createBuffer(1, frames + 256, ctx.sampleRate);
       buffer.getChannelData(0)[0] = 1; source.buffer = buffer; source.connect(input); sources.add(source);
       source.onended = () => { source.disconnect(); sources.delete(source); };
       const startFrame = Math.ceil((ctx.currentTime + .1) * ctx.sampleRate), endFrame = startFrame + frames;
@@ -78,7 +98,7 @@ export async function createLiveAudioCapture(ctx: AudioContext, output: AudioNod
           }
           if (frame + data[0].length >= endFrame) {
             clearTimeout(timer); onPacket = null; cancel = null;
-            if (covered.some(value => value === 0)) reject(new Error('Audio capture contains missing render frames'));
+            if (covered.some(value => value === 0)) reject(new Error(`Audio capture missing frames: start=${startFrame}, end=${endFrame}, received=${frame}, firstMissing=${covered.indexOf(0)}`));
             else resolve({ startFrame, endFrame, channels: samples });
           }
         };
