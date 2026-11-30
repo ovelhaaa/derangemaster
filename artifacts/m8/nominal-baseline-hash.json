@@ -1,0 +1,12 @@
+{
+  "baseline_commit": "d5c5a77",
+  "sample_encoding": "little-endian float32 samples, WAV header excluded",
+  "sample_rate": 48000,
+  "duration": 0.75,
+  "frequency": 500,
+  "input_peak_volts": 0.35,
+  "engine": "gp-ac",
+  "profile": "oc44-02",
+  "oversampling": 8,
+  "sha256": "c7fe422e8628a718ff9ac035e6c94dfa7a8f20fe24c9636afecc779e144f0ab4"
+}

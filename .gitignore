@@ -31,3 +31,9 @@ web/public/worklet/
 web/test-results/
 web/playwright-report/
 artifacts/m71/browser-soak*.json
+
+# M8 dense reference arrays are reproducible from m8_distortion.py
+artifacts/m8/*.npy
+artifacts/m8/nominal-trajectory.csv
+# Dense M8 stress logs are retained losslessly as .json.gz
+artifacts/m8/stress-*.json

@@ -1,0 +1,3 @@
+import { DspSlotConfig } from './types';
+import { NOMINAL_DEFAULT_CONFIG } from './presets';
+export const M8_CANDIDATES: Array<{name: string; config: DspSlotConfig}> = [{"name": "A - Original", "config": {}}, {"name": "B - Bias hypothesis", "config": {"biasTrim": 1.3276624083518982}}, {"name": "C - Partial bypass", "config": {"bypassOhms": 220}}, {"name": "D - Controlled drive hypothesis", "config": {"biasTrim": 1.3276624083518982, "bypassOhms": 220}}, {"name": "E - Wide partial bypass", "config": {"rangeNf": 22, "bypassOhms": 220}}].map(c => ({name:c.name, config:{...structuredClone(NOMINAL_DEFAULT_CONFIG), oversampling:8, ...c.config}}));

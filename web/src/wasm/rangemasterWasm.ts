@@ -16,6 +16,9 @@ export interface RangemasterWasmModule {
   HEAPU32: Uint32Array;
   HEAPF32: Float32Array;
   HEAPF64: Float64Array;
+  _rangemaster_get_dynamic_state(h: number, ptr: number, count: number): number;
+  _rangemaster_get_physical_config(h: number, ptr: number): number;
+  _rangemaster_apply_physical_config(h: number, ptr: number): number;
   _rangemaster_apply_config(h: number, ptr: number): number;
   _rangemaster_get_config(h: number, ptr: number): number;
   _rangemaster_get_config_abi_version(): number;
@@ -85,11 +88,16 @@ export function applyFullConfigToHandle(
   if (M._rangemaster_get_config_abi_version() !== 1 || M._rangemaster_get_config_struct_size() !== 104) {
     return { ok: false, error: 'Configuration ABI mismatch; rebuild WASM' };
   }
-  const ptr = M._malloc(104);
+  const ptr = M._malloc(128);
   if (!ptr) return { ok: false, error: 'Configuration allocation failed' };
   try {
     writeConfig(new DataView(M.HEAPU8.buffer, ptr, 104), cfg);
-    const rc = M._rangemaster_apply_config(h, ptr);
+    const v = new DataView(M.HEAPU8.buffer, ptr, 128);
+    const cap = cfg.emitterCapUf === undefined ? 47 : cfg.emitterCapUf, ohms = cfg.bypassOhms === undefined ? 0 : cfg.bypassOhms;
+    if (![cap, ohms].every(Number.isFinite) || (cfg.emitterBypassEnabled !== undefined && typeof cfg.emitterBypassEnabled !== 'boolean')) throw new Error('Invalid emitter configuration');
+    v.setFloat64(104, cap, true); v.setFloat64(112, ohms, true);
+    v.setUint32(120, cfg.emitterBypassEnabled === false ? 0 : 1, true); v.setUint32(124, 2, true);
+    const rc = M._rangemaster_apply_physical_config(h, ptr);
     return rc === 1 ? { ok: true } : { ok: false, error: `Configuration rejected: ${CONFIG_FIELDS[-rc - 100] ?? 'ABI/core failure'} (${rc})` };
   } catch (err) {
     return { ok: false, error: String(err) };
@@ -97,7 +105,7 @@ export function applyFullConfigToHandle(
 }
 
 export const CONFIG_FIELDS = ['abiVersion', 'structSize', 'engine', 'transistor', 'oversampling', 'gpAblationMask',
-  'boost', 'rangeNf', 'inputVolts', 'outputRefVolts', 'outputTrimDb', 'biasTrim', 'supplyVolts', 'sourceOhms', 'loadOhms', 'potTaper', 'boostLinearApprox'];
+  'boost', 'rangeNf', 'inputVolts', 'outputRefVolts', 'outputTrimDb', 'biasTrim', 'supplyVolts', 'sourceOhms', 'loadOhms', 'potTaper', 'boostLinearApprox', 'emitterCapUf', 'bypassOhms', 'emitterBypassEnabled'];
 export const CONFIG_OFFSETS = [0, 4, 8, 12, 16, 20, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 100];
 export function writeConfig(v: DataView, cfg: DspSlotConfig): void {
   // Do not silently substitute an unknown imported engine/transistor.

@@ -1,0 +1,93 @@
+{
+  "rights": "No redistribution license found on companion pages. Audio used transiently for local analysis only; no audio included.",
+  "limitations": "Descriptive spectra/crest only. Acquisition transfer/gains and individual transistor calibration not matched. Not a hardware validation.",
+  "rows": [
+    {
+      "group": "bjt",
+      "file": "ChordsPicking.wav",
+      "url": "https://bholmesqub.github.io/thesis/audio/bjt/direct/ChordsPicking.wav",
+      "sha256": "6cb3def3cfd2239fbbfb87e50ea1d897e65f893f915f10076eab149579e62e25",
+      "sample_rate": 44100,
+      "samples": 474075,
+      "peak": 0.999969482421875,
+      "rms": 0.1198911183300193,
+      "crest_db": 18.423994698382295,
+      "energy_above_5k_ratio": 1.0440154945783302e-05,
+      "energy_above_10k_ratio": 1.3344859925474486e-07
+    },
+    {
+      "group": "bjt",
+      "file": "dynamic_ChordsPicking.wav",
+      "url": "https://bholmesqub.github.io/thesis/audio/bjt/direct/dynamic_ChordsPicking.wav",
+      "sha256": "c7b4171a415d426cb605c0b1cb6b223aa99b4161b348c3241bc4ce0cce5e4ced",
+      "sample_rate": 44100,
+      "samples": 474075,
+      "peak": 0.9998779296875,
+      "rms": 0.21036428655892744,
+      "crest_db": 13.539499410422142,
+      "energy_above_5k_ratio": 0.0007548716350268233,
+      "energy_above_10k_ratio": 1.2239545136303905e-05
+    },
+    {
+      "group": "bjt",
+      "file": "Our Engine D, input normalized 1V peak (assumption for calibration)",
+      "sample_rate": 44100,
+      "samples": 474075,
+      "peak": 0.6594615578651428,
+      "rms": 0.1910879472876177,
+      "crest_db": 10.759123780810118,
+      "energy_above_5k_ratio": 0.003324032156226463,
+      "energy_above_10k_ratio": 0.00021208278890347496
+    },
+    {
+      "group": "calibration",
+      "file": "chord.wav",
+      "url": "https://bholmesqub.github.io/thesis/audio/calibration/direct/chord.wav",
+      "sha256": "71e8d9176facb2acd5a14b348d312c10eb7d76fc725f142072601623b77ca0d7",
+      "sample_rate": 44100,
+      "samples": 312185,
+      "peak": 1.0,
+      "rms": 0.11528230294954062,
+      "crest_db": 18.76474712752332,
+      "energy_above_5k_ratio": 7.667152167522265e-07,
+      "energy_above_10k_ratio": 6.683972665280113e-07
+    },
+    {
+      "group": "calibration",
+      "file": "chord-germanium-circuit.wav",
+      "url": "https://bholmesqub.github.io/thesis/audio/calibration/direct/chord-germanium-circuit.wav",
+      "sha256": "21916889fedacd2b4f7ef904681560dc7679ae209cbf875905d9088c665d1e8f",
+      "sample_rate": 44100,
+      "samples": 312185,
+      "peak": 1.0,
+      "rms": 0.11540152555340395,
+      "crest_db": 18.755768999507666,
+      "energy_above_5k_ratio": 0.0002977651165392052,
+      "energy_above_10k_ratio": 0.00025447690899708405
+    },
+    {
+      "group": "calibration",
+      "file": "chord-germanium-identified.wav",
+      "url": "https://bholmesqub.github.io/thesis/audio/calibration/direct/chord-germanium-identified.wav",
+      "sha256": "eeae09e196a178cfd1eab8f28b0686f300cf27ab451e5285b5cd59fa337638d0",
+      "sample_rate": 44100,
+      "samples": 312186,
+      "peak": 0.9996337890625,
+      "rms": 0.12140848136376309,
+      "crest_db": 18.311838014057194,
+      "energy_above_5k_ratio": 8.386943993036982e-05,
+      "energy_above_10k_ratio": 7.061238973079882e-05
+    },
+    {
+      "group": "calibration",
+      "file": "Our Engine D, input normalized 1V peak (assumption for calibration)",
+      "sample_rate": 44100,
+      "samples": 312185,
+      "peak": 0.61944180727005,
+      "rms": 0.08205990862160188,
+      "crest_db": 17.55738968652191,
+      "energy_above_5k_ratio": 5.843234151478914e-05,
+      "energy_above_10k_ratio": 4.789812404933033e-05
+    }
+  ]
+}

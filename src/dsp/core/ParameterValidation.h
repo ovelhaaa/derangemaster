@@ -105,6 +105,7 @@ struct ParameterLimits {
            inRangeFinite(p.Rpot, ParameterLimits::kMinRpotOhms, ParameterLimits::kMaxRpotOhms) &&
            inRangeFinite(p.R4, ParameterLimits::kMinResistorOhms, ParameterLimits::kMaxResistorOhms) &&
            inRangeFinite(p.C1, ParameterLimits::kMinCouplingCapF, ParameterLimits::kMaxCouplingCapF) &&
+           inRangeFinite(p.bypassOhms, 0.0, 1.0e6) &&
            inRangeFinite(p.C2, ParameterLimits::kMinEmitterCapF, ParameterLimits::kMaxEmitterCapF) &&
            inRangeFinite(p.C3, ParameterLimits::kMinCouplingCapF, ParameterLimits::kMaxCouplingCapF) &&
            inRangeFinite(p.Vcc, ParameterLimits::kMinSupplyVolts, ParameterLimits::kMaxSupplyVolts) &&

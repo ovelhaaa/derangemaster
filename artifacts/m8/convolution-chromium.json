@@ -1,0 +1,102 @@
+{
+  "rows": [
+    {
+      "taps": [
+        1
+      ],
+      "channels": 1,
+      "error": 0,
+      "exportError": 0
+    },
+    {
+      "taps": [
+        1
+      ],
+      "channels": 2,
+      "error": 0,
+      "exportError": 0
+    },
+    {
+      "taps": [
+        0.25
+      ],
+      "channels": 1,
+      "error": 0,
+      "exportError": 0
+    },
+    {
+      "taps": [
+        0.25
+      ],
+      "channels": 2,
+      "error": 0,
+      "exportError": 0
+    },
+    {
+      "taps": [
+        0.25,
+        0.5,
+        0.25
+      ],
+      "channels": 1,
+      "error": 1.1175870895385742e-8,
+      "exportError": 0
+    },
+    {
+      "taps": [
+        0.25,
+        0.5,
+        0.25
+      ],
+      "channels": 2,
+      "error": 1.1175870895385742e-8,
+      "exportError": 0
+    },
+    {
+      "taps": [
+        1,
+        0,
+        0,
+        0.5,
+        0,
+        -0.25
+      ],
+      "channels": 1,
+      "error": 1.30385160446167e-8,
+      "exportError": 0
+    },
+    {
+      "taps": [
+        1,
+        0,
+        0,
+        0.5,
+        0,
+        -0.25
+      ],
+      "channels": 2,
+      "error": 1.30385160446167e-8,
+      "exportError": 0
+    }
+  ],
+  "live": [
+    {
+      "error": 0,
+      "lag": 0
+    },
+    {
+      "error": 0,
+      "lag": 0
+    },
+    {
+      "error": 0,
+      "lag": 0
+    }
+  ],
+  "resample": {
+    "sampleRate": 48000,
+    "length": 800
+  },
+  "failure": true,
+  "syntheticLength": 1025
+}

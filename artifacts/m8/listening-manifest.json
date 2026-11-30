@@ -1,0 +1,487 @@
+{
+  "source": "original deterministic additive plucks/chords; synthetic, not real guitar",
+  "cabinet": "Synthetic FIR v1, 1025 taps",
+  "amp_context": "Generated separately with browser m8-render; see amp-listening-manifest.json",
+  "files": [
+    {
+      "file": "A-0.1-raw-direct.wav",
+      "candidate": "A",
+      "input_peak_v": 0.1,
+      "match_gain": 1,
+      "context": "direct",
+      "peak": 0.22768251597881317
+    },
+    {
+      "file": "A-0.1-raw-cabinet.wav",
+      "candidate": "A",
+      "input_peak_v": 0.1,
+      "match_gain": 1,
+      "context": "cabinet",
+      "peak": 0.2371791994212143
+    },
+    {
+      "file": "A-0.1-rms-direct.wav",
+      "candidate": "A",
+      "input_peak_v": 0.1,
+      "match_gain": 1.0,
+      "context": "direct",
+      "peak": 0.22768251597881317
+    },
+    {
+      "file": "A-0.1-rms-cabinet.wav",
+      "candidate": "A",
+      "input_peak_v": 0.1,
+      "match_gain": 1.0,
+      "context": "cabinet",
+      "peak": 0.2371791994212143
+    },
+    {
+      "file": "B-0.1-raw-direct.wav",
+      "candidate": "B",
+      "input_peak_v": 0.1,
+      "match_gain": 1,
+      "context": "direct",
+      "peak": 0.2741110920906067
+    },
+    {
+      "file": "B-0.1-raw-cabinet.wav",
+      "candidate": "B",
+      "input_peak_v": 0.1,
+      "match_gain": 1,
+      "context": "cabinet",
+      "peak": 0.2841455079376446
+    },
+    {
+      "file": "B-0.1-rms-direct.wav",
+      "candidate": "B",
+      "input_peak_v": 0.1,
+      "match_gain": 0.9216739868644991,
+      "context": "direct",
+      "peak": 0.2526410630909313
+    },
+    {
+      "file": "B-0.1-rms-cabinet.wav",
+      "candidate": "B",
+      "input_peak_v": 0.1,
+      "match_gain": 0.9216739868644991,
+      "context": "cabinet",
+      "peak": 0.26188952315052705
+    },
+    {
+      "file": "C-0.1-raw-direct.wav",
+      "candidate": "C",
+      "input_peak_v": 0.1,
+      "match_gain": 1,
+      "context": "direct",
+      "peak": 0.18427269160747528
+    },
+    {
+      "file": "C-0.1-raw-cabinet.wav",
+      "candidate": "C",
+      "input_peak_v": 0.1,
+      "match_gain": 1,
+      "context": "cabinet",
+      "peak": 0.18770590645742083
+    },
+    {
+      "file": "C-0.1-rms-direct.wav",
+      "candidate": "C",
+      "input_peak_v": 0.1,
+      "match_gain": 1.3838216088093789,
+      "context": "direct",
+      "peak": 0.25500053255989097
+    },
+    {
+      "file": "C-0.1-rms-cabinet.wav",
+      "candidate": "C",
+      "input_peak_v": 0.1,
+      "match_gain": 1.3838216088093789,
+      "context": "cabinet",
+      "peak": 0.2597514894569309
+    },
+    {
+      "file": "D-0.1-raw-direct.wav",
+      "candidate": "D",
+      "input_peak_v": 0.1,
+      "match_gain": 1,
+      "context": "direct",
+      "peak": 0.21066707372665405
+    },
+    {
+      "file": "D-0.1-raw-cabinet.wav",
+      "candidate": "D",
+      "input_peak_v": 0.1,
+      "match_gain": 1,
+      "context": "cabinet",
+      "peak": 0.21310333215844424
+    },
+    {
+      "file": "D-0.1-rms-direct.wav",
+      "candidate": "D",
+      "input_peak_v": 0.1,
+      "match_gain": 1.2610432279042656,
+      "context": "direct",
+      "peak": 0.26566028666540575
+    },
+    {
+      "file": "D-0.1-rms-cabinet.wav",
+      "candidate": "D",
+      "input_peak_v": 0.1,
+      "match_gain": 1.2610432279042656,
+      "context": "cabinet",
+      "peak": 0.2687325138622394
+    },
+    {
+      "file": "E-0.1-raw-direct.wav",
+      "candidate": "E",
+      "input_peak_v": 0.1,
+      "match_gain": 1,
+      "context": "direct",
+      "peak": 0.25822001695632935
+    },
+    {
+      "file": "E-0.1-raw-cabinet.wav",
+      "candidate": "E",
+      "input_peak_v": 0.1,
+      "match_gain": 1,
+      "context": "cabinet",
+      "peak": 0.2676887769811908
+    },
+    {
+      "file": "E-0.1-rms-direct.wav",
+      "candidate": "E",
+      "input_peak_v": 0.1,
+      "match_gain": 0.47518938448416004,
+      "context": "direct",
+      "peak": 0.12270341091896751
+    },
+    {
+      "file": "E-0.1-rms-cabinet.wav",
+      "candidate": "E",
+      "input_peak_v": 0.1,
+      "match_gain": 0.47518938448416004,
+      "context": "cabinet",
+      "peak": 0.12720286516700965
+    },
+    {
+      "file": "A-0.35-raw-direct.wav",
+      "candidate": "A",
+      "input_peak_v": 0.35,
+      "match_gain": 1,
+      "context": "direct",
+      "peak": 0.2838709354400635
+    },
+    {
+      "file": "A-0.35-raw-cabinet.wav",
+      "candidate": "A",
+      "input_peak_v": 0.35,
+      "match_gain": 1,
+      "context": "cabinet",
+      "peak": 0.31128632141668494
+    },
+    {
+      "file": "A-0.35-rms-direct.wav",
+      "candidate": "A",
+      "input_peak_v": 0.35,
+      "match_gain": 1.0,
+      "context": "direct",
+      "peak": 0.2838709354400635
+    },
+    {
+      "file": "A-0.35-rms-cabinet.wav",
+      "candidate": "A",
+      "input_peak_v": 0.35,
+      "match_gain": 1.0,
+      "context": "cabinet",
+      "peak": 0.31128632141668494
+    },
+    {
+      "file": "B-0.35-raw-direct.wav",
+      "candidate": "B",
+      "input_peak_v": 0.35,
+      "match_gain": 1,
+      "context": "direct",
+      "peak": 0.34685543179512024
+    },
+    {
+      "file": "B-0.35-raw-cabinet.wav",
+      "candidate": "B",
+      "input_peak_v": 0.35,
+      "match_gain": 1,
+      "context": "cabinet",
+      "peak": 0.3741232169680839
+    },
+    {
+      "file": "B-0.35-rms-direct.wav",
+      "candidate": "B",
+      "input_peak_v": 0.35,
+      "match_gain": 0.8752995007355308,
+      "context": "direct",
+      "peak": 0.30360238627767566
+    },
+    {
+      "file": "B-0.35-rms-cabinet.wav",
+      "candidate": "B",
+      "input_peak_v": 0.35,
+      "match_gain": 0.8752995007355308,
+      "context": "cabinet",
+      "peak": 0.3274698650257345
+    },
+    {
+      "file": "C-0.35-raw-direct.wav",
+      "candidate": "C",
+      "input_peak_v": 0.35,
+      "match_gain": 1,
+      "context": "direct",
+      "peak": 0.27607619762420654
+    },
+    {
+      "file": "C-0.35-raw-cabinet.wav",
+      "candidate": "C",
+      "input_peak_v": 0.35,
+      "match_gain": 1,
+      "context": "cabinet",
+      "peak": 0.2964682634034973
+    },
+    {
+      "file": "C-0.35-rms-direct.wav",
+      "candidate": "C",
+      "input_peak_v": 0.35,
+      "match_gain": 1.242258105391331,
+      "context": "direct",
+      "peak": 0.3429578942042895
+    },
+    {
+      "file": "C-0.35-rms-cabinet.wav",
+      "candidate": "C",
+      "input_peak_v": 0.35,
+      "match_gain": 1.242258105391331,
+      "context": "cabinet",
+      "peak": 0.3682901032042867
+    },
+    {
+      "file": "D-0.35-raw-direct.wav",
+      "candidate": "D",
+      "input_peak_v": 0.35,
+      "match_gain": 1,
+      "context": "direct",
+      "peak": 0.34043025970458984
+    },
+    {
+      "file": "D-0.35-raw-cabinet.wav",
+      "candidate": "D",
+      "input_peak_v": 0.35,
+      "match_gain": 1,
+      "context": "cabinet",
+      "peak": 0.3623769682516223
+    },
+    {
+      "file": "D-0.35-rms-direct.wav",
+      "candidate": "D",
+      "input_peak_v": 0.35,
+      "match_gain": 1.081575928951134,
+      "context": "direct",
+      "peak": 0.36820117438306754
+    },
+    {
+      "file": "D-0.35-rms-cabinet.wav",
+      "candidate": "D",
+      "input_peak_v": 0.35,
+      "match_gain": 1.081575928951134,
+      "context": "cabinet",
+      "peak": 0.39193820606724394
+    },
+    {
+      "file": "E-0.35-raw-direct.wav",
+      "candidate": "E",
+      "input_peak_v": 0.35,
+      "match_gain": 1,
+      "context": "direct",
+      "peak": 0.3928074538707733
+    },
+    {
+      "file": "E-0.35-raw-cabinet.wav",
+      "candidate": "E",
+      "input_peak_v": 0.35,
+      "match_gain": 1,
+      "context": "cabinet",
+      "peak": 0.40040788107845515
+    },
+    {
+      "file": "E-0.35-rms-direct.wav",
+      "candidate": "E",
+      "input_peak_v": 0.35,
+      "match_gain": 0.493828088731855,
+      "context": "direct",
+      "peak": 0.1939793541846303
+    },
+    {
+      "file": "E-0.35-rms-cabinet.wav",
+      "candidate": "E",
+      "input_peak_v": 0.35,
+      "match_gain": 0.493828088731855,
+      "context": "cabinet",
+      "peak": 0.1977326586261454
+    },
+    {
+      "file": "A-0.75-raw-direct.wav",
+      "candidate": "A",
+      "input_peak_v": 0.75,
+      "match_gain": 1,
+      "context": "direct",
+      "peak": 0.3262700140476227
+    },
+    {
+      "file": "A-0.75-raw-cabinet.wav",
+      "candidate": "A",
+      "input_peak_v": 0.75,
+      "match_gain": 1,
+      "context": "cabinet",
+      "peak": 0.37804038988751715
+    },
+    {
+      "file": "A-0.75-rms-direct.wav",
+      "candidate": "A",
+      "input_peak_v": 0.75,
+      "match_gain": 1.0,
+      "context": "direct",
+      "peak": 0.3262700140476227
+    },
+    {
+      "file": "A-0.75-rms-cabinet.wav",
+      "candidate": "A",
+      "input_peak_v": 0.75,
+      "match_gain": 1.0,
+      "context": "cabinet",
+      "peak": 0.37804038988751715
+    },
+    {
+      "file": "B-0.75-raw-direct.wav",
+      "candidate": "B",
+      "input_peak_v": 0.75,
+      "match_gain": 1,
+      "context": "direct",
+      "peak": 0.38536426424980164
+    },
+    {
+      "file": "B-0.75-raw-cabinet.wav",
+      "candidate": "B",
+      "input_peak_v": 0.75,
+      "match_gain": 1,
+      "context": "cabinet",
+      "peak": 0.43424820903335354
+    },
+    {
+      "file": "B-0.75-rms-direct.wav",
+      "candidate": "B",
+      "input_peak_v": 0.75,
+      "match_gain": 0.8593779859055747,
+      "context": "direct",
+      "peak": 0.3311735652509782
+    },
+    {
+      "file": "B-0.75-rms-cabinet.wav",
+      "candidate": "B",
+      "input_peak_v": 0.75,
+      "match_gain": 0.8593779859055747,
+      "context": "cabinet",
+      "peak": 0.3731833512621863
+    },
+    {
+      "file": "C-0.75-raw-direct.wav",
+      "candidate": "C",
+      "input_peak_v": 0.75,
+      "match_gain": 1,
+      "context": "direct",
+      "peak": 0.30958813428878784
+    },
+    {
+      "file": "C-0.75-raw-cabinet.wav",
+      "candidate": "C",
+      "input_peak_v": 0.75,
+      "match_gain": 1,
+      "context": "cabinet",
+      "peak": 0.34804763439875824
+    },
+    {
+      "file": "C-0.75-rms-direct.wav",
+      "candidate": "C",
+      "input_peak_v": 0.75,
+      "match_gain": 1.1876475993464057,
+      "context": "direct",
+      "peak": 0.36768160447421155
+    },
+    {
+      "file": "C-0.75-rms-cabinet.wav",
+      "candidate": "C",
+      "input_peak_v": 0.75,
+      "match_gain": 1.1876475993464057,
+      "context": "cabinet",
+      "peak": 0.4133579374518807
+    },
+    {
+      "file": "D-0.75-raw-direct.wav",
+      "candidate": "D",
+      "input_peak_v": 0.75,
+      "match_gain": 1,
+      "context": "direct",
+      "peak": 0.37287023663520813
+    },
+    {
+      "file": "D-0.75-raw-cabinet.wav",
+      "candidate": "D",
+      "input_peak_v": 0.75,
+      "match_gain": 1,
+      "context": "cabinet",
+      "peak": 0.4117646373191736
+    },
+    {
+      "file": "D-0.75-rms-direct.wav",
+      "candidate": "D",
+      "input_peak_v": 0.75,
+      "match_gain": 1.0077118844645465,
+      "context": "direct",
+      "peak": 0.375745768820407
+    },
+    {
+      "file": "D-0.75-rms-cabinet.wav",
+      "candidate": "D",
+      "input_peak_v": 0.75,
+      "match_gain": 1.0077118844645465,
+      "context": "cabinet",
+      "peak": 0.414940118628765
+    },
+    {
+      "file": "E-0.75-raw-direct.wav",
+      "candidate": "E",
+      "input_peak_v": 0.75,
+      "match_gain": 1,
+      "context": "direct",
+      "peak": 0.6126746535301208
+    },
+    {
+      "file": "E-0.75-raw-cabinet.wav",
+      "candidate": "E",
+      "input_peak_v": 0.75,
+      "match_gain": 1,
+      "context": "cabinet",
+      "peak": 0.5110766734172308
+    },
+    {
+      "file": "E-0.75-rms-direct.wav",
+      "candidate": "E",
+      "input_peak_v": 0.75,
+      "match_gain": 0.5082712746809973,
+      "context": "direct",
+      "peak": 0.3114049271144929
+    },
+    {
+      "file": "E-0.75-rms-cabinet.wav",
+      "candidate": "E",
+      "input_peak_v": 0.75,
+      "match_gain": 0.5082712746809973,
+      "context": "cabinet",
+      "peak": 0.2597655922574997
+    }
+  ]
+}

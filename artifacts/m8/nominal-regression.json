@@ -1,0 +1,7 @@
+{
+  "max_abs_difference": 0.0,
+  "bitwise_equal": true,
+  "canonical_baseline_sha256": "c7fe422e8628a718ff9ac035e6c94dfa7a8f20fe24c9636afecc779e144f0ab4",
+  "current_sha256": "c7fe422e8628a718ff9ac035e6c94dfa7a8f20fe24c9636afecc779e144f0ab4",
+  "canonical_baseline_match": true
+}

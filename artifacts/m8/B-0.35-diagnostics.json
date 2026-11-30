@@ -1,0 +1,35 @@
+{
+  "engine": "gp-ac",
+  "transistor": "oc44-02",
+  "sample_rate_hz": 48000,
+  "oversampling": 8,
+  "internal_sample_rate_hz": 384000,
+  "latency_samples": 39.875,
+  "input_volts": 0.35,
+  "output_ref_volts": 9,
+  "num_samples": 192000,
+  "elapsed_ms": 475.232,
+  "dc_operating_point": {
+    "converged": true,
+    "vb_v": -1.29729119372,
+    "ve_v": -1.17787472905,
+    "vc_v": -6.00000105931,
+    "veb_v": 0.11918611857,
+    "vcb_v": -4.70275751351,
+    "vec_v": 4.82194363208,
+    "ib_a": 2.0192672261e-06,
+    "ic_a": 0.000299999894069,
+    "ie_a": 0.000302019161295,
+    "power_w": 0.00144682324745
+  },
+  "solver_diagnostics": {
+    "total_calls": 1536000,
+    "mean_iterations": 2.06347851562,
+    "mean_sub_iterations": 0,
+    "max_iterations": 3,
+    "max_final_residual": 9.99822447056e-12,
+    "recovery_events": 0,
+    "convergence_failures": 0,
+    "non_finite_events": 0
+  }
+}

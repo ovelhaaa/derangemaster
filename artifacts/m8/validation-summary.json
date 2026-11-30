@@ -1,0 +1,45 @@
+{
+  "baseline_commit": "d5c5a77",
+  "branch": "codex/m8-distortion-character",
+  "status": "experimental local candidate delivery; musical approval, zero-overrun timing and M8 deployment pending",
+  "native_ctest": {
+    "passed": 10,
+    "total": 10
+  },
+  "wasm_vitest": {
+    "passed": 19,
+    "total": 19
+  },
+  "browser_ordinary": {
+    "passed": 14,
+    "scope": "Chromium/Firefox smoke, worker, convolution, clipping, UI; optional prolonged tests excluded"
+  },
+  "browser_physical_stress": {
+    "passed_numerical": 2,
+    "seconds_per_browser": 60,
+    "timing": "See browser-stress-summary.json; zero-overrun criterion not met"
+  },
+  "browser_aux_pack": {
+    "passed": 1,
+    "browser": "chromium",
+    "files": 30
+  },
+  "hosted_existing_lab": {
+    "passed": 2,
+    "url": "https://ovelhaaa.github.io/derangemaster/",
+    "M8_deployed": false
+  },
+  "comparison_wavs": 90,
+  "convolution_max_error": {
+    "chromium": 1.30385160446167e-08,
+    "firefox": 4.470348358154297e-08
+  },
+  "native_wasm_physical_max_error": 1.489653567166016e-08,
+  "nominal_regression": {
+    "max_abs_difference": 0.0,
+    "bitwise_equal": true,
+    "canonical_baseline_sha256": "c7fe422e8628a718ff9ac035e6c94dfa7a8f20fe24c9636afecc779e144f0ab4",
+    "current_sha256": "c7fe422e8628a718ff9ac035e6c94dfa7a8f20fe24c9636afecc779e144f0ab4",
+    "canonical_baseline_match": true
+  }
+}

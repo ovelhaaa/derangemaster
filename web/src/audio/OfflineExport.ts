@@ -1,3 +1,4 @@
+import { MonitoringGraph, MonitoringSettings, DEFAULT_MONITORING } from './MonitoringGraph';
 import { alignedExcerpt, LAB_LATENCY } from './LatencyAlignment';
 import { BUILD_INFO } from '../wasm/build-info';
 import {
@@ -50,25 +51,16 @@ export function encodeFloat32Wav(samples: Float32Array, sampleRate: number): Blo
   return new Blob([buffer], { type: 'audio/wav' });
 }
 
-function makeAuxAmpCurve(samples = 1024): Float32Array<ArrayBuffer> {
-  const buf = new ArrayBuffer(samples * 4);
-  const curve = new Float32Array(buf);
-  for (let i = 0; i < samples; ++i) {
-    const x = (2 * i) / (samples - 1) - 1;
-    // Gentle asymmetric tube-like monitoring stage (strictly labeled auxiliary non-validated stage)
-    curve[i] = Math.tanh(1.6 * x + 0.12 * x * x);
-  }
-  return curve;
-}
-
 export async function applyMonitoringOffline(
   samples: Float32Array,
   sampleRate: number,
   mode: MonitorMode,
   irBuffer: AudioBuffer | null,
   monitorVol: number,
-  retainIrTail = false
+  retainIrTail = false,
+  settings: MonitoringSettings = DEFAULT_MONITORING
 ): Promise<Float32Array<ArrayBuffer>> {
+  if (!samples.length) return new Float32Array(0);
   if (mode === 'direct') {
     const pass = new Float32Array(new ArrayBuffer(samples.length * 4));
     for (let i = 0; i < samples.length; ++i) pass[i] = samples[i] * monitorVol;
@@ -81,25 +73,11 @@ export async function applyMonitoringOffline(
   const src = offline.createBufferSource();
   src.buffer = srcBuf;
 
-  let node: AudioNode = src;
-  if (mode === 'aux-amp-ir') {
-    const shaper = offline.createWaveShaper();
-    shaper.curve = makeAuxAmpCurve();
-    shaper.oversample = '2x';
-    node.connect(shaper);
-    node = shaper;
-  }
-  if (irBuffer) {
-    const conv = offline.createConvolver();
-    conv.normalize = false;
-    conv.buffer = irBuffer;
-    node.connect(conv);
-    node = conv;
-  }
-  const gain = offline.createGain();
-  gain.gain.value = monitorVol;
-  node.connect(gain);
-  gain.connect(offline.destination);
+  const graph = new MonitoringGraph(offline);
+  if (irBuffer) graph.setIr(irBuffer);
+  graph.configure(mode, settings, monitorVol);
+  src.connect(graph.input);
+  graph.output.connect(offline.destination);
 
   src.start(0);
   const rendered = await offline.startRendering();
@@ -198,6 +176,8 @@ export async function exportWavAndManifest(
     integration_milestone: BUILD_INFO.milestone,
     build: BUILD_INFO,
     config_abi_version: M._rangemaster_get_config_abi_version(),
+    physical_extension_version: 2,
+    emitter_topology: { cap_uf: opts.slotConfig.emitterCapUf ?? 47, series_ohms: opts.slotConfig.bypassOhms ?? 0, connected: opts.slotConfig.emitterBypassEnabled ?? true },
     input_sha256: inputHash,
     export_mode: mode,
     output_domain: useMonitoring ? 'monitored normalized output' : opts.target === 'dry' ? 'digital input (FS)' : 'normalized circuit output (volts / outputRefVolts * outputTrimGain)',

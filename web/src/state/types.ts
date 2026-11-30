@@ -16,6 +16,9 @@ export interface GpAblationFlags {
 }
 
 export interface DspSlotConfig {
+  emitterCapUf?: number; // M8 physical extension; legacy import defaults to 47 uF
+  bypassOhms?: number;
+  emitterBypassEnabled?: boolean;
   engine: EngineKey;
   transistorId: string; // e.g. 'oc44-02'
   oversampling: OversamplingFactor;
@@ -80,6 +83,10 @@ export interface ConditioningInfo {
 }
 
 export interface WorkletTelemetry {
+  circuitPeak?: number;
+  circuitRms?: number;
+  dynamicState?: number[];
+  capCount?: number;
   transitionState?: string;
   internalLatencySamples?: number;
   clock?: string;

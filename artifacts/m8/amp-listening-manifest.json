@@ -1,0 +1,255 @@
+{
+  "browser": "Chromium",
+  "chain": {
+    "mode": "aux-amp-ir",
+    "ampDrive": 0.5,
+    "ampOutput": 1,
+    "cabinetLevel": 1,
+    "monitorVolume": 0.75,
+    "compensate": false,
+    "cabinet": "Synthetic FIR v1"
+  },
+  "level_matching": "Static scalar after the complete monitor chain, matched to candidate A within each input level; preserves identical Aux Amp excitation in raw/matched exports",
+  "files": [
+    {
+      "file": "A-0.1-raw-amp-cabinet.wav",
+      "candidate": "A",
+      "input_peak_v": 0.1,
+      "match_gain": 1,
+      "context": "amp-cabinet",
+      "peak": 0.13980352878570557
+    },
+    {
+      "file": "A-0.1-rms-amp-cabinet.wav",
+      "candidate": "A",
+      "input_peak_v": 0.1,
+      "match_gain": 1,
+      "context": "amp-cabinet",
+      "peak": 0.13980352878570557
+    },
+    {
+      "file": "B-0.1-raw-amp-cabinet.wav",
+      "candidate": "B",
+      "input_peak_v": 0.1,
+      "match_gain": 1,
+      "context": "amp-cabinet",
+      "peak": 0.1664924919605255
+    },
+    {
+      "file": "B-0.1-rms-amp-cabinet.wav",
+      "candidate": "B",
+      "input_peak_v": 0.1,
+      "match_gain": 0.9209785144495258,
+      "context": "amp-cabinet",
+      "peak": 0.1533360079128044
+    },
+    {
+      "file": "C-0.1-raw-amp-cabinet.wav",
+      "candidate": "C",
+      "input_peak_v": 0.1,
+      "match_gain": 1,
+      "context": "amp-cabinet",
+      "peak": 0.11121710389852524
+    },
+    {
+      "file": "C-0.1-rms-amp-cabinet.wav",
+      "candidate": "C",
+      "input_peak_v": 0.1,
+      "match_gain": 1.3834660810917274,
+      "context": "amp-cabinet",
+      "peak": 0.1538650908808642
+    },
+    {
+      "file": "D-0.1-raw-amp-cabinet.wav",
+      "candidate": "D",
+      "input_peak_v": 0.1,
+      "match_gain": 1,
+      "context": "amp-cabinet",
+      "peak": 0.12591679394245148
+    },
+    {
+      "file": "D-0.1-rms-amp-cabinet.wav",
+      "candidate": "D",
+      "input_peak_v": 0.1,
+      "match_gain": 1.2608344752799088,
+      "context": "amp-cabinet",
+      "peak": 0.1587602348193592
+    },
+    {
+      "file": "E-0.1-raw-amp-cabinet.wav",
+      "candidate": "E",
+      "input_peak_v": 0.1,
+      "match_gain": 1,
+      "context": "amp-cabinet",
+      "peak": 0.1575106382369995
+    },
+    {
+      "file": "E-0.1-rms-amp-cabinet.wav",
+      "candidate": "E",
+      "input_peak_v": 0.1,
+      "match_gain": 0.4947046623736908,
+      "context": "amp-cabinet",
+      "peak": 0.0779212471092994
+    },
+    {
+      "file": "A-0.35-raw-amp-cabinet.wav",
+      "candidate": "A",
+      "input_peak_v": 0.35,
+      "match_gain": 1,
+      "context": "amp-cabinet",
+      "peak": 0.18301618099212646
+    },
+    {
+      "file": "A-0.35-rms-amp-cabinet.wav",
+      "candidate": "A",
+      "input_peak_v": 0.35,
+      "match_gain": 1,
+      "context": "amp-cabinet",
+      "peak": 0.18301618099212646
+    },
+    {
+      "file": "B-0.35-raw-amp-cabinet.wav",
+      "candidate": "B",
+      "input_peak_v": 0.35,
+      "match_gain": 1,
+      "context": "amp-cabinet",
+      "peak": 0.21785317361354828
+    },
+    {
+      "file": "B-0.35-rms-amp-cabinet.wav",
+      "candidate": "B",
+      "input_peak_v": 0.35,
+      "match_gain": 0.8759578697239555,
+      "context": "amp-cabinet",
+      "peak": 0.1908302018711268
+    },
+    {
+      "file": "C-0.35-raw-amp-cabinet.wav",
+      "candidate": "C",
+      "input_peak_v": 0.35,
+      "match_gain": 1,
+      "context": "amp-cabinet",
+      "peak": 0.17415574193000793
+    },
+    {
+      "file": "C-0.35-rms-amp-cabinet.wav",
+      "candidate": "C",
+      "input_peak_v": 0.35,
+      "match_gain": 1.2371533644888895,
+      "context": "amp-cabinet",
+      "peak": 0.2154573620737681
+    },
+    {
+      "file": "D-0.35-raw-amp-cabinet.wav",
+      "candidate": "D",
+      "input_peak_v": 0.35,
+      "match_gain": 1,
+      "context": "amp-cabinet",
+      "peak": 0.2106994390487671
+    },
+    {
+      "file": "D-0.35-rms-amp-cabinet.wav",
+      "candidate": "D",
+      "input_peak_v": 0.35,
+      "match_gain": 1.0788558143375788,
+      "context": "amp-cabinet",
+      "peak": 0.22731431489542867
+    },
+    {
+      "file": "E-0.35-raw-amp-cabinet.wav",
+      "candidate": "E",
+      "input_peak_v": 0.35,
+      "match_gain": 1,
+      "context": "amp-cabinet",
+      "peak": 0.2346368134021759
+    },
+    {
+      "file": "E-0.35-rms-amp-cabinet.wav",
+      "candidate": "E",
+      "input_peak_v": 0.35,
+      "match_gain": 0.5196759869143798,
+      "context": "amp-cabinet",
+      "peak": 0.12193511757122093
+    },
+    {
+      "file": "A-0.75-raw-amp-cabinet.wav",
+      "candidate": "A",
+      "input_peak_v": 0.75,
+      "match_gain": 1,
+      "context": "amp-cabinet",
+      "peak": 0.22240033745765686
+    },
+    {
+      "file": "A-0.75-rms-amp-cabinet.wav",
+      "candidate": "A",
+      "input_peak_v": 0.75,
+      "match_gain": 1,
+      "context": "amp-cabinet",
+      "peak": 0.22240033745765686
+    },
+    {
+      "file": "B-0.75-raw-amp-cabinet.wav",
+      "candidate": "B",
+      "input_peak_v": 0.75,
+      "match_gain": 1,
+      "context": "amp-cabinet",
+      "peak": 0.25332438945770264
+    },
+    {
+      "file": "B-0.75-rms-amp-cabinet.wav",
+      "candidate": "B",
+      "input_peak_v": 0.75,
+      "match_gain": 0.8598522224056409,
+      "context": "amp-cabinet",
+      "peak": 0.2178215392647577
+    },
+    {
+      "file": "C-0.75-raw-amp-cabinet.wav",
+      "candidate": "C",
+      "input_peak_v": 0.75,
+      "match_gain": 1,
+      "context": "amp-cabinet",
+      "peak": 0.20471036434173584
+    },
+    {
+      "file": "C-0.75-rms-amp-cabinet.wav",
+      "candidate": "C",
+      "input_peak_v": 0.75,
+      "match_gain": 1.1822507920845782,
+      "context": "amp-cabinet",
+      "peak": 0.2420189903909398
+    },
+    {
+      "file": "D-0.75-raw-amp-cabinet.wav",
+      "candidate": "D",
+      "input_peak_v": 0.75,
+      "match_gain": 1,
+      "context": "amp-cabinet",
+      "peak": 0.23998314142227173
+    },
+    {
+      "file": "D-0.75-rms-amp-cabinet.wav",
+      "candidate": "D",
+      "input_peak_v": 0.75,
+      "match_gain": 1.0054873283173225,
+      "context": "amp-cabinet",
+      "peak": 0.24130000770987817
+    },
+    {
+      "file": "E-0.75-raw-amp-cabinet.wav",
+      "candidate": "E",
+      "input_peak_v": 0.75,
+      "match_gain": 1,
+      "context": "amp-cabinet",
+      "peak": 0.2947671413421631
+    },
+    {
+      "file": "E-0.75-rms-amp-cabinet.wav",
+      "candidate": "E",
+      "input_peak_v": 0.75,
+      "match_gain": 0.5376387852497521,
+      "context": "amp-cabinet",
+      "peak": 0.15847824780274253
+    }
+  ]
+}

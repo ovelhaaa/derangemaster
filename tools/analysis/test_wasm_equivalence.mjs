@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 
 const root = process.cwd();
 const wasmModulePath = pathToFileURL(path.join(root, 'build-wasm', 'rangemaster_dsp.js')).href;
-const renderExe = path.join(root, 'build', 'rangemaster-render.exe');
+const renderExe = process.env.RANGEMASTER_RENDER_EXE || path.join(root, 'build', 'rangemaster-render.exe');
 
 const { default: createRangemasterModule } = await import(wasmModulePath);
 const Module = await createRangemasterModule();

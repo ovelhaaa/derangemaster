@@ -39,6 +39,9 @@ function cloneConfig(c: DspSlotConfig): DspSlotConfig {
 
 function isStructuralChange(a: DspSlotConfig, b: DspSlotConfig): boolean {
   return (
+    (a.emitterCapUf ?? 47) !== (b.emitterCapUf ?? 47) ||
+    (a.bypassOhms ?? 0) !== (b.bypassOhms ?? 0) ||
+    (a.emitterBypassEnabled ?? true) !== (b.emitterBypassEnabled ?? true) ||
     a.engine !== b.engine ||
     a.transistorId !== b.transistorId ||
     a.oversampling !== b.oversampling ||
@@ -135,6 +138,8 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
   private telemetryIntervalSamples = 4096;
   private blockPeakIn = 0.0;
   private blockSqIn = 0.0;
+  private circuitPeak = 0;
+  private circuitSq = 0;
   private blockPeakOut = 0.0;
   private blockSqOut = 0.0;
   private blockCountStats = 0;
@@ -433,6 +438,7 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
       this.currentLevelMatchGain += 0.01 * (this.targetLevelMatchGain - this.currentLevelMatchGain);
       this.currentCandLevelMatchGain += 0.01 * (this.candLevelMatchGain - this.currentCandLevelMatchGain);
       const wetActRaw = this.outActiveView[i];
+      this.circuitPeak = Math.max(this.circuitPeak, Math.abs(wetActRaw)); this.circuitSq += wetActRaw * wetActRaw;
       this.activeDelayRing[this.activeDelayWrite] = wetActRaw;
       this.activeDelayWrite = (this.activeDelayWrite + 1) & RING_MASK;
 
@@ -545,6 +551,8 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
 
     const diag = readDiagnosticsFromPtr(M, this.diagPtr);
     const dcOp = readDcOpFromPtr(M, this.dcPtr);
+    const capCount = M._rangemaster_get_dynamic_state(this.hActive, this.diagPtr, 18);
+    const dynamicState = Array.from(new Float64Array(M.HEAPF64.buffer, this.diagPtr, 18));
     const cond = readConditioning(M, this.hActive, this.condPtr);
 
     const timings = Array.from(this.timingRing.subarray(0, Math.min(this.timingCount, 4096))).sort((a,b) => a-b);
@@ -579,6 +587,7 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
         switching: this.state !== 'IDLE' && this.state !== 'REJECTED',
         inPeak: this.blockPeakIn,
         inRms: Math.sqrt(this.blockSqIn / nSamples),
+        circuitPeak: this.circuitPeak, circuitRms: Math.sqrt(this.circuitSq / nSamples),
         outPeak: this.blockPeakOut,
         outRms: Math.sqrt(this.blockSqOut / nSamples),
         clipped: this.blockPeakOut > 1.0,
@@ -596,6 +605,7 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
         processTimeMaxUs: this.procUsMax,
         quantumBudgetUs,
         deadlineOverruns: this.deadlineOverruns,
+        dynamicState, capCount,
         dcOp,
         diag,
         cond,
@@ -608,6 +618,7 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
     this.samplesSinceTelemetry = 0;
     this.blockPeakIn = 0.0;
     this.blockSqIn = 0.0;
+    this.circuitPeak = 0; this.circuitSq = 0;
     this.blockPeakOut = 0.0;
     this.blockSqOut = 0.0;
     this.procUsSum = 0.0;

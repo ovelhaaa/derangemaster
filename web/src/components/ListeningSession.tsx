@@ -1,10 +1,13 @@
+import { M8_CANDIDATES } from '../state/m8Candidates';
 import React, { useState } from 'react';
 import { DspSlotConfig, ENGINE_META, EngineKey, OversamplingFactor } from '../state/types';
 import { NOMINAL_DEFAULT_CONFIG } from '../state/presets';
 import { TRANSISTOR_CATALOG } from '../state/transistors';
 
 const base = (): DspSlotConfig => structuredClone({ ...NOMINAL_DEFAULT_CONFIG, engine: 'gp-ac', transistorId: 'oc44-02', oversampling: 8, rangeNf: 4.7, boost: 1 });
+const CHARACTER_RATINGS = ['Harshness', 'Metallic character', 'Natural saturation', 'Body', 'Clarity', 'Articulation', 'Compression', 'Pick response', 'Chords', 'Listening fatigue'];
 export const LISTENING_SESSIONS: Array<{ title: string; note: string; candidates: Array<{ name: string; config: DspSlotConfig }> }> = [
+  { title: 'Distortion Character', note: 'Physical hypotheses A-E; no approved winner. Compare Direct, Cabinet and explicit Aux Amp + Cabinet using the same DI or live input, physical input voltage and RMS match. Use Blind Test for concealed identities.', candidates: M8_CANDIDATES },
   { title: '01 · Engine Selection', note: 'EM/GP nominal comparison. Engine E is an independent experimental comparison.',
     candidates: (['em-dc', 'em-ac', 'gp-dc', 'gp-ac', 'calibrated-oc44'] as EngineKey[]).map(engine => ({ name: ENGINE_META[engine].label, config: { ...base(), engine } })) },
   { title: '02 · Germanium Variation', note: 'GP-AC baseline. AC128 Ceb is absent from the cited datasheet and represented as zero; Ccb is the cited common 100 pF, not an individual extraction.',
@@ -22,11 +25,12 @@ export const LISTENING_SESSIONS: Array<{ title: string; note: string; candidates
 export const ListeningSession: React.FC<{ context: Record<string, unknown>; onCompare: (a: DspSlotConfig, b: DspSlotConfig) => void }> = ({ onCompare, context }) => {
   const [open, setOpen] = useState(false), [session, setSession] = useState(0), [candidate, setCandidate] = useState(1);
   const [notes, setNotes] = useState(''), [preference, setPreference] = useState('tie');
+  const [ratings, setRatings] = useState<Record<string, string>>({});
   const [storageError, setStorageError] = useState('');
   const [log, setLog] = useState<unknown[]>(() => { try { return JSON.parse(localStorage.getItem('derangemaster-listening-v1') || '[]'); } catch { return []; } });
   const current = LISTENING_SESSIONS[session];
   const save = () => {
-    const next = [...log, { session: current.title, candidates: [current.candidates[0], current.candidates[candidate]], preference, notes, timestamp: new Date().toISOString(), context: structuredClone(context) }];
+    const next = [...log, { session: current.title, candidates: [current.candidates[0], current.candidates[candidate]], preference, ...(current.title === 'Distortion Character' ? { ratings } : {}), notes, timestamp: new Date().toISOString(), context: structuredClone(context) }];
     setLog(next);
     try { localStorage.setItem('derangemaster-listening-v1', JSON.stringify(next)); setStorageError(''); }
     catch { setStorageError('Local storage unavailable. Export session JSON to retain these results.'); }
@@ -36,14 +40,15 @@ export const ListeningSession: React.FC<{ context: Record<string, unknown>; onCo
     {open && <div className="listening-controls">
       {storageError && <p role="alert">{storageError}</p>}
       <p>Use one repeated guitar excerpt, unchanged monitoring and input voltage. Calibrate RMS Match after loading each pair. Save short notes; no winner is required.</p>
-      <select aria-label="Listening session" value={session} onChange={e => { setSession(Number(e.target.value)); setCandidate(1); }}>{LISTENING_SESSIONS.map((s, i) => <option key={s.title} value={i}>{s.title}</option>)}</select>
+      <select aria-label="Listening session" value={session} onChange={e => { setSession(Number(e.target.value)); setCandidate(1); setRatings({}); }}>{LISTENING_SESSIONS.map((s, i) => <option key={s.title} value={i}>{s.title}</option>)}</select>
       <p>{current.note}</p>
-      <select aria-label="Listening candidate" value={candidate} onChange={e => setCandidate(Number(e.target.value))}>{current.candidates.map((c, i) => <option key={c.name} value={i}>{c.name}</option>)}</select>
+      <select aria-label="Listening candidate" value={candidate} onChange={e => { setCandidate(Number(e.target.value)); setRatings({}); }}>{current.candidates.map((c, i) => <option key={c.name} value={i}>{c.name}</option>)}</select>
       <button className="btn" onClick={() => onCompare(current.candidates[0].config, current.candidates[candidate].config)}>Load baseline A / candidate B</button>
       <select aria-label="Listening preference" value={preference} onChange={e => setPreference(e.target.value)}><option value="tie">Tie / no audible difference</option><option value="A">Prefer baseline A</option><option value="B">Prefer candidate B</option><option value="undecided">Undecided / partial session</option></select>
+      {current.title === 'Distortion Character' && <div style={{display:'flex',gap:12,flexWrap:'wrap'}}>{CHARACTER_RATINGS.map(name=><label key={name}>{name}<select aria-label={name} value={ratings[name] || ''} onChange={e=>setRatings({...ratings,[name]:e.target.value})}><option value="">Not assessed</option><option>A stronger</option><option>B stronger</option><option>No audible difference</option><option>Undecided</option></select></label>)}</div>}
       <textarea aria-label="Listening notes" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Clarity, dynamics, articulation, treble aggression, body, saturation, pick attack, chords, amplifier interaction…" />
       <button className="btn" onClick={save}>Save locally ({log.length})</button>
-      <button className="btn" onClick={() => { const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 'M7.1', entries: log }, null, 2)], { type: 'application/json' })); const a = document.createElement('a'); a.href = url; a.download = 'derangemaster-listening.json'; a.click(); URL.revokeObjectURL(url); }}>Export session JSON</button>
+      <button className="btn" onClick={() => { const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 'M8-physical-extension-2', entries: log }, null, 2)], { type: 'application/json' })); const a = document.createElement('a'); a.href = url; a.download = 'derangemaster-listening.json'; a.click(); URL.revokeObjectURL(url); }}>Export session JSON</button>
     </div>}
   </section>;
 };

@@ -47,3 +47,12 @@ jobs:
           pactl load-module module-null-sink sink_name=derangemaster rate=48000
           pactl set-default-sink derangemaster
           npm run test:browser
+      - name: Upload Browser Qualification Diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-qualification
+          path: |
+            web/test-results/
+            artifacts/m8/convolution-*.json
+          if-no-files-found: ignore
