@@ -30,7 +30,7 @@ export const ListeningSession: React.FC<{ context: Record<string, unknown>; onCo
   const [log, setLog] = useState<unknown[]>(() => { try { return JSON.parse(localStorage.getItem('derangemaster-listening-v1') || '[]'); } catch { return []; } });
   const current = LISTENING_SESSIONS[session];
   const save = () => {
-    const next = [...log, { session: current.title, candidates: [current.candidates[0], current.candidates[candidate]], preference, ratings, notes, timestamp: new Date().toISOString(), context: structuredClone(context) }];
+    const next = [...log, { session: current.title, candidates: [current.candidates[0], current.candidates[candidate]], preference, ...(current.title === 'Distortion Character' ? { ratings } : {}), notes, timestamp: new Date().toISOString(), context: structuredClone(context) }];
     setLog(next);
     try { localStorage.setItem('derangemaster-listening-v1', JSON.stringify(next)); setStorageError(''); }
     catch { setStorageError('Local storage unavailable. Export session JSON to retain these results.'); }
@@ -40,9 +40,9 @@ export const ListeningSession: React.FC<{ context: Record<string, unknown>; onCo
     {open && <div className="listening-controls">
       {storageError && <p role="alert">{storageError}</p>}
       <p>Use one repeated guitar excerpt, unchanged monitoring and input voltage. Calibrate RMS Match after loading each pair. Save short notes; no winner is required.</p>
-      <select aria-label="Listening session" value={session} onChange={e => { setSession(Number(e.target.value)); setCandidate(1); }}>{LISTENING_SESSIONS.map((s, i) => <option key={s.title} value={i}>{s.title}</option>)}</select>
+      <select aria-label="Listening session" value={session} onChange={e => { setSession(Number(e.target.value)); setCandidate(1); setRatings({}); }}>{LISTENING_SESSIONS.map((s, i) => <option key={s.title} value={i}>{s.title}</option>)}</select>
       <p>{current.note}</p>
-      <select aria-label="Listening candidate" value={candidate} onChange={e => setCandidate(Number(e.target.value))}>{current.candidates.map((c, i) => <option key={c.name} value={i}>{c.name}</option>)}</select>
+      <select aria-label="Listening candidate" value={candidate} onChange={e => { setCandidate(Number(e.target.value)); setRatings({}); }}>{current.candidates.map((c, i) => <option key={c.name} value={i}>{c.name}</option>)}</select>
       <button className="btn" onClick={() => onCompare(current.candidates[0].config, current.candidates[candidate].config)}>Load baseline A / candidate B</button>
       <select aria-label="Listening preference" value={preference} onChange={e => setPreference(e.target.value)}><option value="tie">Tie / no audible difference</option><option value="A">Prefer baseline A</option><option value="B">Prefer candidate B</option><option value="undecided">Undecided / partial session</option></select>
       {current.title === 'Distortion Character' && <div style={{display:'flex',gap:12,flexWrap:'wrap'}}>{CHARACTER_RATINGS.map(name=><label key={name}>{name}<select aria-label={name} value={ratings[name] || ''} onChange={e=>setRatings({...ratings,[name]:e.target.value})}><option value="">Not assessed</option><option>A stronger</option><option>B stronger</option><option>No audible difference</option><option>Undecided</option></select></label>)}</div>}

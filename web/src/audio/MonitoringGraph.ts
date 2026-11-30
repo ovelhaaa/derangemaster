@@ -60,6 +60,7 @@ export class MonitoringGraph {
   private mode: MonitorMode = 'direct';
   private settings = { ...DEFAULT_MONITORING };
   private ir: AudioBuffer | null = null;
+  private compensationGain = 1;
   constructor(readonly ctx: BaseAudioContext) {
     this.input = ctx.createGain(); this.preAmp = ctx.createGain(); this.postAmp = ctx.createGain();
     this.postCabinet = ctx.createGain(); this.output = ctx.createGain();
@@ -71,7 +72,8 @@ export class MonitoringGraph {
     if (![1, 2].includes(ir.numberOfChannels) || ir.sampleRate !== this.ctx.sampleRate) throw new Error('IR must be mono/stereo at context sample rate (decodeAudioData resamples files)');
     for (let c = 0; c < ir.numberOfChannels; c++) if (!ir.getChannelData(c).every(Number.isFinite)) throw new Error('Non-finite IR');
     // Replace only after validation; previous IR survives failures.
-    this.convolver.buffer = ir; this.ir = ir;
+    const compensationGain = irInfo(ir).compensationGain;
+    this.convolver.buffer = ir; this.ir = ir; this.compensationGain = compensationGain; this.wired = false;
     this.configure(this.mode, this.settings, this.volume);
   }
   configure(mode: MonitorMode, settings: MonitoringSettings, volume: number) {
@@ -79,7 +81,7 @@ export class MonitoringGraph {
     this.volume = volume;
     const rewire = !this.wired || this.mode !== mode || this.settings.cabinetBypassed !== settings.cabinetBypassed;
     this.mode = mode; this.settings = { ...settings };
-    const amp = mode === 'aux-amp-ir', cabinet = mode !== 'direct' && !settings.cabinetBypassed;
+    const amp = mode === 'aux-amp-ir', cabinet = mode !== 'direct' && !settings.cabinetBypassed && this.ir !== null;
     if (rewire) {
       // Disconnect only the internal edges, preserving external analyser taps.
       for (const [a, b] of [[this.input, this.preAmp], [this.preAmp, this.shaper], [this.preAmp, this.postAmp], [this.shaper, this.postAmp], [this.postAmp, this.convolver], [this.postAmp, this.postCabinet], [this.convolver, this.postCabinet], [this.postCabinet, this.output]] as [AudioNode, AudioNode][]) {
@@ -94,7 +96,7 @@ export class MonitoringGraph {
     }
     this.preAmp.gain.value = amp ? settings.ampDrive : 1;
     this.postAmp.gain.value = amp ? settings.ampOutput : 1;
-    this.postCabinet.gain.value = cabinet ? settings.cabinetLevel * (settings.compensate && this.ir ? irInfo(this.ir).compensationGain : 1) : 1;
+    this.postCabinet.gain.value = cabinet ? settings.cabinetLevel * (settings.compensate && this.ir ? this.compensationGain : 1) : 1;
     if (this.ctx instanceof AudioContext) this.output.gain.setTargetAtTime(volume, this.ctx.currentTime, .015);
     else this.output.gain.value = volume;
   }

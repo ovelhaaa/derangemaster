@@ -42,6 +42,7 @@ export class RangemasterAudioEngine {
   private meters: Record<string, StereoMeter> = {};
   private irName = 'Neutral unit impulse — no cabinet';
   private irError: string | null = null;
+  private cabinetAnalysis: (ReturnType<typeof irInfo> & { response: ReturnType<typeof irResponse> }) | null = null;
 
 
 
@@ -141,8 +142,7 @@ export class RangemasterAudioEngine {
     this.postMonitorAnalyser.smoothingTimeConstant = 0.65;
 
     this.monitoring = new MonitoringGraph(this.ctx);
-    this.cabinetIrBuffer = this.createDefaultSyntheticDebugNoticeIr(this.ctx.sampleRate);
-    this.monitoring.setIr(this.cabinetIrBuffer);
+    this.installCabinetIr(this.createDefaultSyntheticDebugNoticeIr(this.ctx.sampleRate));
     this.sourceGain.connect(this.inputAnalyser);
     this.inputAnalyser.connect(this.workletNode);
     this.workletNode.connect(this.preMonitorAnalyser);
@@ -189,15 +189,19 @@ export class RangemasterAudioEngine {
   }
   getMonitoringSettings(): MonitoringSettings { return { ...this.monitoringSettings }; }
   getStageLevels() { return { ...Object.fromEntries(Object.entries(this.meters).map(([k, m]) => [k, m.read()])), 'Circuit Output (pre-match)': this.circuitLevel }; }
+  private installCabinetIr(b: AudioBuffer): void {
+    const analysis = { ...irInfo(b), response: irResponse(b) };
+    this.monitoring!.setIr(b);
+    this.cabinetIrBuffer = b; this.cabinetAnalysis = analysis;
+  }
   getCabinetStatus() {
-    const b = this.cabinetIrBuffer;
     return { name: this.irName, error: this.irError, active: this.monitorMode !== 'direct' && !this.monitoringSettings.cabinetBypassed,
-      hash: this.cabinetIrHash, ...(b ? irInfo(b) : {}), response: b ? irResponse(b) : [] };
+      hash: this.cabinetIrHash, response: [], ...this.cabinetAnalysis };
   }
   selectCabinet(kind: 'neutral' | 'synthetic'): void {
     if (!this.ctx || !this.monitoring) return;
     const b = kind === 'neutral' ? this.createDefaultSyntheticDebugNoticeIr(this.ctx.sampleRate) : syntheticCabinet(this.ctx);
-    this.monitoring.setIr(b); this.cabinetIrBuffer = b; this.cabinetIrHash = null; this.irError = null;
+    this.installCabinetIr(b); this.cabinetIrHash = null; this.irError = null;
     this.irName = kind === 'neutral' ? 'Neutral unit impulse — no cabinet' : 'Synthetic guitar speaker FIR v1 (not a cabinet capture)';
   }
 
@@ -302,8 +306,7 @@ export class RangemasterAudioEngine {
       const arr = await file.arrayBuffer();
       const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', arr))).map(x => x.toString(16).padStart(2, '0')).join('');
       const b = await this.ctx.decodeAudioData(arr);
-      this.monitoring.setIr(b);
-      this.cabinetIrBuffer = b; this.cabinetIrHash = hash; this.irName = file.name; this.irError = null;
+      this.installCabinetIr(b); this.cabinetIrHash = hash; this.irName = file.name; this.irError = null;
       return file.name;
     } catch (e) { this.irError = String(e); throw e; }
   }

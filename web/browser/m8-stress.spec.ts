@@ -16,5 +16,5 @@ test('M8 sustained physical transitions and monitoring',async({page},info)=>{
  engine.setMonitorMode(['direct','ir','aux-amp-ir'][i%3]);engine.setMonitoringSettings({ampDrive:.5,ampOutput:1,cabinetLevel:1,cabinetBypassed:i%7===0,compensate:false});if(i%13===0)engine.selectCabinet(i%2?'neutral':'synthetic');i++;
  },200);
  await new Promise(r=>setTimeout(r,60000));clearInterval(timer);engine.dispose();return {elapsed_ms:performance.now()-start,requests:i,failures,records,applied,userAgent:navigator.userAgent};
- });fs.writeFileSync(`../artifacts/m8/stress-${info.project.name}.json`,JSON.stringify(result,null,2));expect(result.failures).toEqual([]);expect(result.applied.length).toBeGreaterThan(10);expect(result.records.every((t:any)=>t.diag.nonFiniteEvents===0)).toBe(true);
+ });fs.writeFileSync(`../artifacts/m8/stress-${info.project.name}.json`,JSON.stringify(result,null,2));expect(result.failures).toEqual([]);expect(result.applied.length).toBeGreaterThan(10);expect(result.records.length).toBeGreaterThan(0);expect(result.records.every((t:any)=>t.diag.nonFiniteEvents===0)).toBe(true);
 });

@@ -15,8 +15,8 @@ for(const v of [{cap:47,r:0,on:1},{cap:4.7,r:220,on:1},{cap:47,r:0,on:0},{cap:.1
  const b=new DataView(M.HEAPU8.buffer,c,128);b.setUint32(0,1,true);b.setUint32(4,104,true);if(M._rangemaster_get_config(h,c)!==1)throw Error('get config');
  b.setFloat64(40,.35,true);b.setFloat64(104,v.cap,true);b.setFloat64(112,v.r,true);b.setUint32(120,v.on,true);b.setUint32(124,2,true);
  if(M._rangemaster_apply_physical_config(h,c)!==1||M._rangemaster_prepare(h,48000,128)!==1)throw Error('prepare');
- const x=new Float64Array(M.HEAPF64.buffer,input,n);for(let i=0;i<n;i++)x[i]=Math.sin(2*Math.PI*500*i/48000);M._rangemaster_process_f64(h,input,output,n);const y=new Float64Array(M.HEAPF64.buffer,output,n);let err=0;for(let i=0;i<n;i++)err=Math.max(err,Math.abs(y[i]-bytes.readFloatLE(off+4*i)));
- const capCount=M._rangemaster_get_dynamic_state(h,state,18);if(err>1e-6||capCount!==(v.on?5:4))throw Error(`equivalence ${err}, cap count ${capCount}`);
+ const x=new Float64Array(M.HEAPF64.buffer,input,n);for(let i=0;i<n;i++)x[i]=Math.sin(2*Math.PI*500*i/48000);M._rangemaster_process_f64(h,input,output,n);const y=new Float64Array(M.HEAPF64.buffer,output,n);let err=0;for(let i=0;i<n;i++){const native=bytes.readFloatLE(off+4*i);if(!Number.isFinite(native)||!Number.isFinite(y[i]))throw Error(`nonfinite audio sample ${i}`);err=Math.max(err,Math.abs(y[i]-native));}
+ const capCount=M._rangemaster_get_dynamic_state(h,state,18);if(!Number.isFinite(err)||err>1e-6||capCount!==(v.on?5:4))throw Error(`equivalence ${err}, cap count ${capCount}`);
  const dynamics=Array.from(new Float64Array(M.HEAPF64.buffer,state,18));if(!dynamics.every(Number.isFinite))throw Error('nonfinite probe');
  b.setFloat64(112,NaN,true);if(M._rangemaster_apply_physical_config(h,c)!==-118)throw Error('invalid accepted');
  rows.push({...v,max_abs_error:err,capCount,dynamics});

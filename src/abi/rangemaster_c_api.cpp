@@ -2,6 +2,7 @@
 #include "dsp/core/ParameterValidation.h"
 #include "dsp/core/RangemasterEngine.h"
 
+#include <array>
 #include <cmath>
 #include <new>
 
@@ -29,12 +30,21 @@ struct RangemasterHandle {
     rangemaster::RangemasterEngine engine;
     rangemaster::ParameterState params;
     rangemaster::NodeProbe lastProbe{};
+    std::array<double, 5> lastCapVoltages{}, lastCapCurrents{};
+    std::size_t lastCapCount{0};
     double sampleRate{48000.0};
     std::size_t maxBlockSize{512};
     bool prepared{false};
 };
 
 namespace {
+
+void cacheCompletedBlock(RangemasterHandle* h) noexcept {
+    const auto& state = h->engine.circuit().state();
+    h->lastCapVoltages = state.vcLast;
+    h->lastCapCurrents = state.icLast;
+    h->lastCapCount = state.numCaps;
+}
 
 int32_t applyCandidateUpdate(RangemasterHandle* handle,
                              const rangemaster::ParameterState& cand) noexcept {
@@ -196,6 +206,7 @@ void rangemaster_process_f64(RangemasterHandle* handle, const double* input, dou
     if (numSamples > 0) {
         handle->engine.processBlock(input, output, numSamples - 1);
         output[numSamples - 1] = handle->engine.processSampleWithProbe(input[numSamples - 1], handle->lastProbe);
+        cacheCompletedBlock(handle);
     }
 }
 
@@ -206,15 +217,16 @@ void rangemaster_process_f32(RangemasterHandle* handle, const float* input, floa
     if (numSamples > 0) {
         handle->engine.processBlockFloat(input, output, numSamples - 1);
         output[numSamples - 1] = static_cast<float>(handle->engine.processSampleWithProbe(input[numSamples - 1], handle->lastProbe));
+        cacheCompletedBlock(handle);
     }
 }
 
 int32_t rangemaster_get_dynamic_state(const RangemasterHandle* h, double* out, uint32_t count) {
     if (!h || !out || count < 18 || !h->prepared) return 0;
-    const auto& p=h->lastProbe; const auto& s=h->engine.circuit().state();
+    const auto& p=h->lastProbe;
     out[0]=p.veb;out[1]=p.vcb;out[2]=p.veb-p.vcb;out[3]=p.ic;out[4]=p.ib;out[5]=p.vc;out[6]=p.vb;out[7]=p.ve;
-    for (unsigned i=0;i<5;i++) {out[8+i]=i<s.numCaps?s.vcLast[i]:0;out[13+i]=i<s.numCaps?s.icLast[i]:0;}
-    return static_cast<int32_t>(s.numCaps);
+    for (unsigned i=0;i<5;i++) {out[8+i]=i<h->lastCapCount?h->lastCapVoltages[i]:0;out[13+i]=i<h->lastCapCount?h->lastCapCurrents[i]:0;}
+    return static_cast<int32_t>(h->lastCapCount);
 }
 int32_t rangemaster_set_engine(RangemasterHandle* handle, int32_t engineId) {
     if (!handle || engineId < 0 ||

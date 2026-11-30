@@ -5,13 +5,15 @@ import { DEFAULT_MONITORING, MonitoringSettings, StageLevel } from '../audio/Mon
 
 export function MonitoringAudit({ engine, ready }: { engine: RangemasterAudioEngine | null; ready: boolean }) {
   const [selfTest, setSelfTest] = useState('Not tested');
-  const [settings, setSettings] = useState<MonitoringSettings>({ ...DEFAULT_MONITORING });
+  const [settings, setSettings] = useState<MonitoringSettings>(() => engine?.getMonitoringSettings() ?? { ...DEFAULT_MONITORING });
   const [levels, setLevels] = useState<Record<string, StageLevel>>({});
   const [status, setStatus] = useState<ReturnType<RangemasterAudioEngine['getCabinetStatus']> | null>(null);
+  useEffect(() => { setSettings(engine?.getMonitoringSettings() ?? { ...DEFAULT_MONITORING }); }, [engine, ready]);
   useEffect(() => { if (!ready) return; const timer = setInterval(() => {
+    setSettings(engine?.getMonitoringSettings() ?? { ...DEFAULT_MONITORING });
     setLevels(engine?.getStageLevels() || {}); setStatus(engine?.getCabinetStatus() || null);
   }, 150); return () => clearInterval(timer); }, [engine, ready]);
-  function update(patch: Partial<MonitoringSettings>) { const next = { ...settings, ...patch }; engine?.setMonitoringSettings(next); setSettings(next); }
+  function update(patch: Partial<MonitoringSettings>) { const next = { ...(engine?.getMonitoringSettings() ?? settings), ...patch }; engine?.setMonitoringSettings(next); setSettings(next); }
   return <section className="panel" aria-label="Monitoring audit">
     <h2 className="section-title">Monitoring qualification</h2>
     <button className="btn" disabled={!ready} onClick={async()=>{ const ctx=engine?.getContext();if(!ctx)return;setSelfTest('Testing...');try{setSelfTest(await convolutionSelfTest(ctx));}catch(e){setSelfTest(String(e));} }}>Convolution self-test</button><p role="status">{selfTest}</p>

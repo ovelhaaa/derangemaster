@@ -364,6 +364,8 @@ export const App: React.FC = () => {
     const ctx = eng?.getContext();
     if (!eng || !wasm || !ctx) return;
 
+    const monitoring = { settings: eng.getMonitoringSettings(), ir: eng.getCabinetIrBuffer(),
+      status: eng.getCabinetStatus(), volume: monitorMuted ? 0 : monitorVolume, mode: monitorMode };
     setExportBusy(true);
     try {
       const samples = reference || eng.getActiveMonoSamples();
@@ -384,12 +386,12 @@ export const App: React.FC = () => {
       } }, setOfflineProgress, offlineAbort.current.signal);
       if (opts.includeMonitoring) {
         const decoded = await ctx.decodeAudioData(await res.wavBlob.arrayBuffer());
-        const monitored = await applyMonitoringOffline(decoded.getChannelData(0), ctx.sampleRate, monitorMode, eng.getCabinetIrBuffer(), monitorMuted ? 0 : monitorVolume, opts.mode === 'full-tail', eng.getMonitoringSettings());
+        const monitored = await applyMonitoringOffline(decoded.getChannelData(0), ctx.sampleRate, monitoring.mode, monitoring.ir, monitoring.volume, opts.mode === 'full-tail', monitoring.settings);
         res.wavBlob = await runOffline<Blob>('encode', { samples: monitored, sampleRate: ctx.sampleRate }, setOfflineProgress, offlineAbort.current.signal);
         const manifest = JSON.parse(res.manifestJson);
-        const ir = eng.getCabinetIrBuffer();
-        manifest.monitoring_chain = { included: true, mode: monitorMode, volume: monitorMuted ? 0 : monitorVolume, settings: eng.getMonitoringSettings(), cabinet_status: eng.getCabinetStatus(), convolver_normalize: false,
-          ir: { name: eng.getCabinetStatus().name, sha256: eng.getCabinetIrHash(), channels: ir?.numberOfChannels, length: ir?.length, sample_rate: ir?.sampleRate } };
+        const ir = monitoring.ir;
+        manifest.monitoring_chain = { included: true, mode: monitoring.mode, volume: monitoring.volume, settings: monitoring.settings, cabinet_status: monitoring.status, convolver_normalize: false,
+          ir: { name: monitoring.status.name, sha256: monitoring.status.hash, channels: ir?.numberOfChannels, length: ir?.length, sample_rate: ir?.sampleRate } };
         manifest.output_domain = 'monitored normalized output (mono fold-down)';
         let peak = 0; for (const x of monitored) peak = Math.max(peak, Math.abs(x));
         manifest.peak_float32 = peak; manifest.clipping_above_full_scale = peak > 1;

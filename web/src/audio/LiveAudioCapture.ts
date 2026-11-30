@@ -14,7 +14,9 @@ export async function createLiveAudioCapture(ctx: AudioContext, output: AudioNod
   const name = `m8-capture-${captureSerial++}`;
   const url = URL.createObjectURL(new Blob([`
     class Capture extends AudioWorkletProcessor {
+      constructor() { super(); this.stopped = false; this.port.onmessage = ({data}) => { if (data.type === 'stop') this.stopped = true; }; }
       process(inputs, outputs) {
+        if (this.stopped) return false;
         const size = outputs[0][0].length;
         this.port.postMessage({frame: currentFrame, channels: Array.from({length: ${channels}}, (_, c) =>
           Array.from(inputs[0]?.[c] || new Float32Array(size)))});
@@ -37,7 +39,7 @@ export async function createLiveAudioCapture(ctx: AudioContext, output: AudioNod
   let keepAlive: ConstantSourceNode | null = null;
   function dispose() {
     if (disposed) return;
-    disposed = true; cancel?.(); onPacket = null;
+    disposed = true; recorder.port.postMessage({ type: 'stop' }); cancel?.(); onPacket = null;
     for (const source of sources) { source.stop(); source.disconnect(); }
     sources.clear(); keepAlive?.stop(); keepAlive?.disconnect(); output.disconnect(recorder); recorder.disconnect(); recorder.port.close();
   }
@@ -83,7 +85,7 @@ export async function createLiveAudioCapture(ctx: AudioContext, output: AudioNod
       buffer.getChannelData(0)[0] = 1; source.buffer = buffer; source.connect(input); sources.add(source);
       source.onended = () => { source.disconnect(); sources.delete(source); };
       const startFrame = Math.ceil((ctx.currentTime + .1) * ctx.sampleRate), endFrame = startFrame + frames;
-      const covered = new Uint8Array(frames);
+      const covered = Array.from({ length: channels }, () => new Uint8Array(frames));
       const samples = Array.from({ length: channels }, () => new Float32Array(frames));
       return new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
@@ -92,13 +94,13 @@ export async function createLiveAudioCapture(ctx: AudioContext, output: AudioNod
         }, CAPTURE_TIMEOUT_MS);
         cancel = () => { clearTimeout(timer); reject(new Error('Audio capture disposed')); };
         onPacket = (frame, data) => {
-          for (let c = 0; c < channels; c++) for (let i = 0; i < data[c].length; i++) {
+          for (let c = 0; c < channels; c++) for (let i = 0; i < (data[c]?.length ?? 0); i++) {
             const j = frame + i - startFrame;
-            if (j >= 0 && j < frames) { samples[c][j] = data[c][i]; if (c === 0) covered[j] = 1; }
+            if (j >= 0 && j < frames) { samples[c][j] = data[c][i]; covered[c][j] = 1; }
           }
           if (frame + data[0].length >= endFrame) {
             clearTimeout(timer); onPacket = null; cancel = null;
-            if (covered.some(value => value === 0)) reject(new Error(`Audio capture missing frames: start=${startFrame}, end=${endFrame}, received=${frame}, firstMissing=${covered.indexOf(0)}`));
+            if (covered.some(channel => channel.some(value => value === 0))) reject(new Error(`Audio capture missing frames: start=${startFrame}, end=${endFrame}, received=${frame}, firstMissingByChannel=${covered.map(channel => channel.indexOf(0)).join(',')}`));
             else resolve({ startFrame, endFrame, channels: samples });
           }
         };
