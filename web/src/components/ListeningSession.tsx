@@ -1,4 +1,5 @@
 import { M8_CANDIDATES } from '../state/m8Candidates';
+import { M81_PRESETS } from '../state/m81Candidates';
 import React, { useState } from 'react';
 import { DspSlotConfig, ENGINE_META, EngineKey, OversamplingFactor } from '../state/types';
 import { NOMINAL_DEFAULT_CONFIG } from '../state/presets';
@@ -20,6 +21,7 @@ export const LISTENING_SESSIONS: Array<{ title: string; note: string; candidates
     candidates: [{ name: 'Full GP', config: base() }, ...Object.keys(base().gpAblation).map(flag => ({ name: `Without ${flag}`, config: { ...base(), gpAblation: { ...base().gpAblation, [flag]: false } } }))] },
   { title: '06 · Oversampling', note: '73 sample laboratory alignment. Use guitar and extreme multitone/sine stimuli.',
     candidates: ([2, 4, 8, 16] as OversamplingFactor[]).map(oversampling => ({ name: `${oversampling}×`, config: { ...base(), oversampling } })) },
+  { title: 'Continuous Character & Voicing', note: 'Exploratory, not approved. Character: compare 100/220/470 Ω to original. Bias: Sweet Bias. Range/Wide Drive: Midrange and Wide. Monitoring: explicitly compare linear reference and minimum-phase Balanced using the cabinet buttons; monitoring is not hidden in a DSP preset. Use Blind Test, ties and no audible difference.', candidates: [M81_PRESETS[0],M81_PRESETS[2],M81_PRESETS[3],M81_PRESETS[1],M81_PRESETS[4],M81_PRESETS[5]] },
 ];
 
 export const ListeningSession: React.FC<{ context: Record<string, unknown>; onCompare: (a: DspSlotConfig, b: DspSlotConfig) => void }> = ({ onCompare, context }) => {
@@ -36,7 +38,7 @@ export const ListeningSession: React.FC<{ context: Record<string, unknown>; onCo
     catch { setStorageError('Local storage unavailable. Export session JSON to retain these results.'); }
   };
   return <section className="panel">
-    <button className="btn" onClick={() => setOpen(!open)}>Listening Session {open ? '−' : '+'}</button>
+    <button className="btn" aria-expanded={open} onClick={() => setOpen(o=>!o)}>Listening Session {open ? '−' : '+'}</button>
     {open && <div className="listening-controls">
       {storageError && <p role="alert">{storageError}</p>}
       <p>Use one repeated guitar excerpt, unchanged monitoring and input voltage. Calibrate RMS Match after loading each pair. Save short notes; no winner is required.</p>

@@ -1,3 +1,4 @@
+import { M81_PRESETS } from './state/m81Candidates';
 import { MonitoringAudit } from './components/MonitoringAudit';
 import { applyFullConfigToHandle } from './wasm/rangemasterWasm';
 import { ListeningSession } from './components/ListeningSession';
@@ -95,6 +96,7 @@ export const App: React.FC = () => {
   const [cabinetIrName, setCabinetIrName] = useState<string | null>(null);
 
   // Research Drawer
+  const [performanceMode, setPerformanceMode] = useState<'Classic' | 'Extended' | 'Research'>('Extended');
   const [researchOpen, setResearchOpen] = useState(true);
   const [researchTab, setResearchTab] = useState<ResearchTab>('scope');
 
@@ -214,7 +216,7 @@ export const App: React.FC = () => {
   };
 
   const handleApplyPreset = (presetId: string) => {
-    const found = PRESET_LIST.find((p) => p.id === presetId);
+    const found = [...PRESET_LIST,...M81_PRESETS].find((p) => p.id === presetId);
     if (!found) return;
     const cfg = cloneConfig(found.config);
     if (activeSlot === 'A') setSlotA(cfg);
@@ -476,7 +478,13 @@ export const App: React.FC = () => {
         </div>
       )}
 
+      {!blindLocked && <section className="panel" aria-label="Operating mode">
+        {(['Classic','Extended','Research'] as const).map(mode=><button key={mode} className="btn" aria-pressed={performanceMode===mode} onClick={()=>setPerformanceMode(mode)}>{mode}</button>)}
+        <button className="btn" onClick={handleRestoreNominal}>Restore Classic</button>
+        <span className="control-sub">Modes change presentation. Restore Classic explicitly resets the active slot.</span>
+      </section>}
       {!blindLocked && <PerformancePanel
+        mode={performanceMode}
         audioReady={audioReady}
         config={activeConfig}
         telemetry={telemetry}
@@ -601,7 +609,7 @@ export const App: React.FC = () => {
       />
 
       {/* RESEARCH & DIAGNOSTICS DRAWER */}
-      {!blindLocked && <section className="panel" aria-label="Research and Scientific Diagnostics">
+      {!blindLocked && performanceMode === 'Research' && <section className="panel" aria-label="Research and Scientific Diagnostics">
         <div className="section-header" style={{ marginBottom: researchOpen ? '12px' : 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <h2 className="section-title">Research &amp; Scientific Diagnostics</h2>
