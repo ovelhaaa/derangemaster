@@ -15,6 +15,18 @@ jobs:
         run: cmake -B build-rel -DCMAKE_BUILD_TYPE=Release && cmake --build build-rel -j4
       - name: Test Release
         run: ctest --test-dir build-rel --output-on-failure
+      - name: Independent M9 electrical qualification
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ngspice python3-numpy python3-scipy
+          python3 tools/analysis/m9_validate.py --ngspice /usr/bin/ngspice --probe build-rel/m9-probe
+          python3 tools/analysis/m9_coupled_spice.py /usr/bin/ngspice
+      - name: Upload electrical qualification records
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m9-electrical-qualification
+          path: artifacts/m9/
       - name: Configure & Build Debug (ASan + UBSan)
         run: |
           cmake -B build-dbg -DCMAKE_BUILD_TYPE=Debug \

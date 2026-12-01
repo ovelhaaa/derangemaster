@@ -38,8 +38,10 @@ quit
 .end
 """
 path=net/'passive-guitar-rangemaster-gp.cir';path.write_text(text)
-work=out/'spice-tmp';spice=str(Path(sys.argv[1]).resolve());r=subprocess.run([spice,'-b',str(path)],cwd=work,capture_output=True,text=True);(out/'coupled-spice.log').write_text(r.stdout+r.stderr);assert r.returncode==0
-n=np.genfromtxt(io.StringIO(subprocess.check_output([str(find_probe()),'passive','.6','47','470e-12','4.7e-9','.1','500','0'],text=True)),delimiter=',',names=True);n=n[n['t']<=.02]
+work=out/'spice-tmp';spice=str(Path(sys.argv[1]).resolve());
+if '--reuse' not in sys.argv:
+ r=subprocess.run([spice,'-b',str(path)],cwd=work,capture_output=True,text=True);(out/'coupled-spice.log').write_text(r.stdout+r.stderr);assert r.returncode==0
+n=np.genfromtxt(io.StringIO(subprocess.check_output([str(find_probe()),'passive','.6','47','470e-12','4.7e-9','.1','500','0','.5'],text=True)),delimiter=',',names=True);n=n[n['t']<=.02]
 s=np.loadtxt(work/'coupled.dat',skiprows=1);ref=np.column_stack([np.interp(n['t'],s[:,0],s[:,i])for i in [1,2,3,4]]);actual=np.column_stack([n['out'],n['terminal'],n['input_current'],n['il']]);err=np.max(abs(actual-ref),axis=0)
 result=dict(max_output_error_v=float(err[0]),max_terminal_error_v=float(err[1]),max_pedal_current_error_a=float(err[2]),max_inductor_current_error_a=float(err[3]),scope='One SC profile, volume .6 log, tone .5, cable470pF, GP-AC OC44-02 bypass47 ohm, 0.1V single500Hz, 384kHz versus adaptive SPICE. Behavioral GP currents independent of DK/native derivatives; safe-exp limiting not exercised. Not a universal SPICE BJT equivalence.')
 (out/'coupled-spice.json').write_text(json.dumps(result,indent=2));import gzip

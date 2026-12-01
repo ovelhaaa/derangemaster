@@ -47,6 +47,7 @@ int main(int argc,char**argv){
  std::string mode=argc>1?argv[1]:"legacy";
  bool feedforward=mode=="feedforward"; bool passive=mode=="passive";p.pickup.enabled=passive;
  if(argc>2)p.pickup.volume=std::stod(argv[2]);if(argc>3)p.bypassOhms=std::stod(argv[3]);if(argc>4)p.pickup.cableF=std::stod(argv[4]);if(argc>5)p.C1=std::stod(argv[5]);
+ if(argc>9)p.pickup.tone=std::stod(argv[9]);
  if(feedforward)p.Rin=0;
  auto linear=buildPassivePickupTestMatrices(p.pickup,1e6,384000);std::array<double,9> lx{};
  RangemasterCircuit c;if(!c.prepare(384000,p))return 3;

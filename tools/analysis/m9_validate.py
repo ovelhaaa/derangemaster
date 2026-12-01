@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parents[2]
 OUT=ROOT/'artifacts/m9'; OUT.mkdir(parents=True,exist_ok=True)
 NET=ROOT/'tests/spice/m9'; NET.mkdir(parents=True,exist_ok=True)
 def find_probe():
- for name in ['build/m8/m9-probe.exe','build/m8/m9-probe','build/m9-probe.exe','build/m9-probe']:
+ for name in ['build/m8/m9-probe.exe','build/m8/m9-probe','build/m9-probe.exe','build/m9-probe','build-rel/m9-probe','build/Release/m9-probe.exe']:
   if (ROOT/name).is_file():return ROOT/name
  raise FileNotFoundError('Build the m9-probe CMake target first')
 def run(exe,*args):return subprocess.check_output([str(exe),*map(str,args)],cwd=ROOT,text=True)
