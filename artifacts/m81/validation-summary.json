@@ -1,0 +1,24 @@
+{
+  "native_ctest": {
+    "passed": 11,
+    "failed": 0
+  },
+  "vitest": {
+    "passed": 23,
+    "failed": 0
+  },
+  "metadata_test": {
+    "passed": 1
+  },
+  "browser": {
+    "passed": 36,
+    "failed": 0,
+    "skipped": 6,
+    "skips": "M8 listening render, 60s M8 soak, 10min device qualification; each browser"
+  },
+  "nominal_bitwise_equal": true,
+  "native_wasm_automation_max_error_fs": 1.0369483049998962e-13,
+  "strict_realtime_approved": false,
+  "musical_approved": false,
+  "perceptual_no_click_approved": false
+}

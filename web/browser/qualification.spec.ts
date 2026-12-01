@@ -6,7 +6,11 @@ test('browser audio, worker and listening smoke', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: /Start Audio Engine/i }).click();
   await expect(page.getByRole('button', { name: /Suspend|Pause Audio/i }).first()).toBeVisible({ timeout: 30000 });
+  // First telemetry populates monitoring meters and changes the layout above
+  // the session toggle. Wait for that observable state before clicking.
+  await expect(page.getByText('Circuit Output (pre-match)', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Listening Session/ }).click();
+  await expect(page.getByRole('button', { name: /Listening Session/ })).toHaveAttribute('aria-expanded','true');
   await expect(page.getByLabel('Listening session')).toBeVisible();
   await page.getByRole('button', { name: 'Synthetic reference', exact: true }).click();
   await page.getByRole('button', { name: 'Match RMS A/B', exact: true }).click();
