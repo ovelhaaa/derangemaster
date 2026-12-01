@@ -44,7 +44,10 @@ void cacheCompletedBlock(RangemasterHandle* h) noexcept {
     const auto& state = h->engine.circuit().state();
     std::copy_n(state.vcLast.begin(),5,h->lastCapVoltages.begin());
     std::copy_n(state.icLast.begin(),5,h->lastCapCurrents.begin());
-    h->lastCapCount = state.numCaps;
+    // The v1 telemetry payload has exactly five voltage/current pairs.
+    const auto inductorIndex = h->engine.circuit().matrices().inductorIndex;
+    const auto capacitorCount = inductorIndex >= 0 ? static_cast<std::size_t>(inductorIndex) : state.numCaps;
+    h->lastCapCount = std::min(capacitorCount, h->lastCapVoltages.size());
 }
 
 int32_t applyCandidateUpdate(RangemasterHandle* handle,

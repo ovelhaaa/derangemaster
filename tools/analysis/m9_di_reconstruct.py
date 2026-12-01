@@ -40,7 +40,11 @@ def reconstruct(di,fs,c,regularization=.01,max_gain_db=18):
 def main():
  p=argparse.ArgumentParser();p.add_argument('input');p.add_argument('capture_json');p.add_argument('output');p.add_argument('--regularization',type=float,default=.01);p.add_argument('--max-gain-db',type=float,default=18);a=p.parse_args()
  fs,x=wavfile.read(a.input)
- if np.issubdtype(x.dtype,np.integer):x=x.astype(float)/max(abs(np.iinfo(x.dtype).min),np.iinfo(x.dtype).max)
+ if np.issubdtype(x.dtype,np.unsignedinteger):
+  midpoint=(int(np.iinfo(x.dtype).max)+1)//2
+  x=(x.astype(float)-midpoint)/midpoint
+ elif np.issubdtype(x.dtype,np.signedinteger):
+  x=x.astype(float)/max(abs(np.iinfo(x.dtype).min),np.iinfo(x.dtype).max)
  y,manifest=reconstruct(x,fs,json.loads(Path(a.capture_json).read_text()),a.regularization,a.max_gain_db)
  wavfile.write(a.output,fs,y.astype(np.float32));Path(a.output+'.json').write_text(json.dumps(manifest,indent=2))
 if __name__=='__main__':main()

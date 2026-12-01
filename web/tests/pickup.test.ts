@@ -12,7 +12,9 @@ test('passive WASM endpoints, automation, rollback and old preset semantics',asy
   const input=new Float64Array(M.HEAPF64.buffer,ip,128);input.forEach((_,i)=>input[i]=.2*Math.sin(i*.04));
   for(const volume of [1,.8,.6,.4,.2,.1,0])for(const tone of [1,.4,0]){
    expect(applyFullConfigToHandle(M,h,{...base,pickup:{...base.pickup,volume,tone}}).ok).toBe(true);
-   M._rangemaster_process_f64(h,ip,op,128);expect(Array.from(new Float64Array(M.HEAPF64.buffer,op,128)).every(Number.isFinite)).toBe(true);
+   M._rangemaster_process_f64(h,ip,op,128);
+   expect(M._rangemaster_get_dynamic_state(h,ptr,18)).toBe(5);
+   expect(Array.from(new Float64Array(M.HEAPF64.buffer,op,128)).every(Number.isFinite)).toBe(true);
   }
   expect(applyFullConfigToHandle(M,h,{...base,pickup:{...base.pickup,inductanceH:NaN}}).ok).toBe(false);
   expect(applyFullConfigToHandle(M,h,NOMINAL_DEFAULT_CONFIG).ok).toBe(true);

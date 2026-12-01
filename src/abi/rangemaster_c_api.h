@@ -131,7 +131,8 @@ int32_t rangemaster_set_solver_profile(RangemasterHandle* handle, int32_t profil
 int32_t rangemaster_set_gp_ablation(RangemasterHandle* handle, uint32_t mask);
 
 // 18 doubles: Veb,Vcb,Vec,Ic,Ib,Vc,Vb,Ve, five cap voltages, five cap currents.
-// Last internal sub-sample of most recently processed block; returns active cap count.
+// Last internal sub-sample of most recently processed block; returns exported count (max 5).
+// Additional passive-source reactive states are not part of this legacy payload.
 int32_t rangemaster_get_dynamic_state(const RangemasterHandle*, double*, uint32_t count);
 
 // Queries

@@ -47,7 +47,18 @@ int main(int argc,char**argv){
  auto h=rangemaster_create();require(rangemaster_prepare(h,48000,128)==1,"ABI prepare");
  RangemasterSourceConfigC cfg{};cfg.extensionVersion=3;cfg.structSize=216;cfg.physical.extensionVersion=2;cfg.physical.base.abiVersion=1;cfg.physical.base.structSize=104;
  require(rangemaster_get_source_config(h,&cfg)==1,"v3 get");cfg.physical.base.engine=3;cfg.passiveEnabled=1;
- require(rangemaster_apply_source_config(h,&cfg)==1,"v3 apply");cfg.inductanceH=-1;require(rangemaster_apply_source_config(h,&cfg)!=1,"v3 invalid");require(rangemaster_get_source_config(h,&cfg)==1&&cfg.inductanceH==2.2,"v3 rollback");
+ require(rangemaster_apply_source_config(h,&cfg)==1,"v3 apply");
+ double input[128]{}, output[128]{}, dynamic[18]{};
+ for(int i=0;i<128;i++)input[i]=.2*std::sin(i*.04);
+ rangemaster_process_f64(h,input,output,128);
+ require(rangemaster_get_dynamic_state(h,dynamic,18)==5,"legacy telemetry count fits five exported pairs with nine reactive states");
+ require(rangemaster_get_dynamic_state(h,dynamic,17)==0,"legacy short payload rejected");
+ auto fewerCaps=cfg;fewerCaps.physical.base.engine=0;fewerCaps.physical.emitterBypassEnabled=0;fewerCaps.cableF=0;
+ require(rangemaster_apply_source_config(h,&fewerCaps)==1,"four capacitor source fixture");
+ rangemaster_process_f64(h,input,output,128);
+ require(rangemaster_get_dynamic_state(h,dynamic,18)==4,"inductor excluded from legacy capacitor telemetry");
+ require(dynamic[12]==0 && dynamic[17]==0,"unused legacy pair zeroed");
+ require(rangemaster_apply_source_config(h,&cfg)==1,"restore nine reactive states");cfg.inductanceH=-1;require(rangemaster_apply_source_config(h,&cfg)!=1,"v3 invalid");require(rangemaster_get_source_config(h,&cfg)==1&&cfg.inductanceH==2.2,"v3 rollback");
  require(rangemaster_apply_physical_config(h,&cfg.physical)==1,"v2 import");require(rangemaster_get_source_config(h,&cfg)==1&&cfg.passiveEnabled==0,"v2 selects legacy");rangemaster_destroy(h);
  for(auto engine:{EngineType::EbersMollDC,EngineType::EbersMollAC,EngineType::GummelPoonDC,EngineType::GummelPoonAC}){
   for(int k=0;k<16;k++){
