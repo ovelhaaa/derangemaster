@@ -22,6 +22,14 @@ jobs:
           python3 tools/analysis/m9_validate.py --ngspice /usr/bin/ngspice --probe build-rel/m9-probe
           python3 tools/analysis/m9_coupled_spice.py /usr/bin/ngspice
           python3 tests/numerical/test_m9_di_pcm.py
+      - name: Independent M91 linear fixtures
+        run: python3 tools/analysis/m91_linear.py
+      - name: Upload M91 qualification
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m91-numerical-qualification
+          path: artifacts/m91/
       - name: Upload electrical qualification records
         uses: actions/upload-artifact@v4
         if: always()

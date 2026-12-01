@@ -71,6 +71,18 @@ int32_t applyCandidateUpdate(RangemasterHandle* handle,
 
 extern "C" {
 
+int32_t rangemaster_set_research_integration(RangemasterHandle* h, uint32_t version, double us, double theta) {
+    return h && h->engine.setResearchIntegration(version,us,theta) ? 1 : 0;
+}
+double rangemaster_get_research_damping_samples(const RangemasterHandle* h) {
+    return h ? static_cast<double>(h->engine.circuit().dampingSamples()) : 0;
+}
+double rangemaster_get_research_events(const RangemasterHandle* h) {
+    return h ? static_cast<double>(h->engine.circuit().integrationEvents()) : 0;
+}
+double rangemaster_get_research_matrix_builds(const RangemasterHandle* h) {
+    return h ? static_cast<double>(h->engine.circuit().alternativeMatrixBuilds()) : 0;
+}
 uint32_t rangemaster_get_config_abi_version(void) { return 1; }
 uint32_t rangemaster_get_config_struct_size(void) { return sizeof(RangemasterConfigC); }
 static int32_t applyFull(RangemasterHandle* h, const RangemasterConfigC* c,

@@ -482,12 +482,13 @@ bool solveLeftRight(std::size_t rows,
 
 static NodalDkMatrices buildMatricesImpl(const CircuitParameters& params,
                                      const TransistorProfile& profile,
-                                     double sampleRateHz, double testLoad) noexcept {
+                                     double sampleRateHz, double testLoad, double theta = 0.5) noexcept {
     NodalDkMatrices mat{};
-    if (!std::isfinite(sampleRateHz) || sampleRateHz <= 0.0) {
+    if (!std::isfinite(sampleRateHz) || sampleRateHz <= 0.0 || !std::isfinite(theta) || theta < 0.5 || theta > 1.0) {
         return mat;
     }
 
+    sampleRateHz /= 2 * theta; // companion C/(theta*h), L/(theta*h)
     MnaSetup setup = buildMnaSetup(params, profile);
     if (testLoad>0) {
         setup=MnaSetup{}; setup.numNodes=3; setup.numVSources=2;
@@ -613,9 +614,9 @@ static NodalDkMatrices buildMatricesImpl(const CircuitParameters& params,
     }
 
     for (std::size_t i = 0; i < setup.numCaps; ++i) {
-        const double twoGc = (static_cast<int>(i)==mat.inductorIndex ? -2.0 : 2.0) * mat.gC[i];
+        const double twoGc = (static_cast<int>(i)==mat.inductorIndex ? -1.0/theta : 1.0/theta) * mat.gC[i];
         for (std::size_t j = 0; j < setup.numCaps; ++j) {
-            mat.A[i][j] = twoGc * mat.D_C[i][j] - (i == j ? 1.0 : 0.0);
+            mat.A[i][j] = twoGc * mat.D_C[i][j] - (i == j ? (1.0-theta)/theta : 0.0);
             if (!std::isfinite(mat.A[i][j])) return mat;
         }
         for (std::size_t j = 0; j < 2; ++j) {
@@ -678,8 +679,8 @@ static NodalDkMatrices buildMatricesImpl(const CircuitParameters& params,
     return mat;
 }
 
-NodalDkMatrices buildNodalDkMatrices(const CircuitParameters& params,const TransistorProfile& profile,double fs) noexcept {
-    return buildMatricesImpl(params,profile,fs,-1);
+NodalDkMatrices buildNodalDkMatrices(const CircuitParameters& params,const TransistorProfile& profile,double fs,double theta) noexcept {
+    return buildMatricesImpl(params,profile,fs,-1,theta);
 }
 NodalDkMatrices buildPassivePickupTestMatrices(const PassivePickup& pickup,double loadOhms,double fs) noexcept {
     CircuitParameters p; p.pickup=pickup;

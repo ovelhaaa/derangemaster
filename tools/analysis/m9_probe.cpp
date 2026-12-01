@@ -31,6 +31,49 @@ int main(int argc,char**argv){
    std::cout<<fs<<","<<static_cast<int>(os)<<","<<passive<<","<<std::chrono::duration<double,std::nano>(c-b).count()/48000<<","<<std::chrono::duration<double,std::micro>(b-a).count()<<","<<d.meanIterations()<<","<<d.totalNonlinearEvals<<","<<d.regularizations<<","<<d.backtrackEvents<<","<<d.recoveryEvents<<","<<d.convergenceFailures<<","<<sizeof(RangemasterCircuit)<<","<<sizeof(CircuitState)<<"\n";
   }return 0;
  }
+ if(argc>1 && std::string(argv[1])=="m91-audio") {
+  std::string stimulus=argv[2];int policy=std::stoi(argv[3]);
+  ParameterState p;p.circuit.engine=EngineType::GummelPoonAC;p.circuit.bypassOhms=47;p.oversampling=OversamplingFactor::X8;p.inputVolts=1;p.outputRefVolts=9;
+  RangemasterEngine e;if(!e.prepare(48000,128,p)||!e.setResearchIntegration(1,policy%2?20.833333333:0,1))return 3;
+  std::cout<<"t,out,r\n";double r=47;
+  for(int n=0;n<96000;++n){double t=n/48000.,target=t<.25?47:470;
+   if(stimulus=="slow")target=47+423*std::clamp((t-.25)/1.5,0.,1.);
+   if(stimulus=="fast")target=47+423*std::clamp((t-.25)/.05,0.,1.);
+   if(stimulus=="periodic")target=47+423*(.5+.5*std::sin(2*3.141592653589793*3*t));
+   if(n%480==0){double next=policy>=2?r+std::clamp(target-r,-30.,30.):target;if(next!=r){r=next;p.circuit.bypassOhms=r;if(!e.setParameters(p))return 4;}}
+   double u=.12*std::sin(2*3.141592653589793*220*t);
+   if(stimulus=="chords")u=.07*(std::sin(2*3.141592653589793*220*t)+std::sin(2*3.141592653589793*277.18*t)+std::sin(2*3.141592653589793*329.63*t));
+   if(stimulus=="silence")u=0;
+   if(stimulus=="di")u=.25*std::exp(-4*std::fmod(t,.35))*(std::sin(2*3.141592653589793*110*t)+.3*std::sin(2*3.141592653589793*330*t));
+   std::cout<<t<<","<<e.processSample(u)<<","<<r<<"\n";
+  }return 0;
+ }
+ if(argc>1 && std::string(argv[1])=="m91") {
+  // samples theta fs passive amplitude trajectory stimulus
+  unsigned length=std::stoul(argv[2]);double theta=std::stod(argv[3]),fs=std::stod(argv[4]);
+  CircuitParameters p;p.engine=EngineType::GummelPoonAC;p.bypassOhms=47;
+  p.pickup.enabled=std::stoi(argv[5])!=0;p.pickup.volume=.6;p.pickup.tone=.5;
+  double amp=std::stod(argv[6]);std::string trajectory=argv[7],stimulus=argv[8];
+  if(argc>9)p.gpAblation.enableJunctionCaps=std::stoi(argv[9])!=0;
+  RangemasterCircuit c;if(!c.prepare(fs,p)||!c.setEventIntegration(length,theta))return 3;
+  std::cout<<"t,out,vc2,ic2,il,vl,r,be,residual,iterations,converged\n";
+  for(int n=0;n<static_cast<int>(fs*.04);++n) {
+   if(n>=static_cast<int>(fs*.01)) {
+    double r=470;
+    if(trajectory=="slew")r=std::min(470.,47.+30*(1+static_cast<int>((n-fs*.01)/(fs*.001))));
+    if(trajectory=="fixed")r=47;
+    if(r!=p.bypassOhms){p.bypassOhms=r;if(!c.updateParameters(p))return 4;}
+   }
+   double t=n/fs,u=amp*std::sin(2*3.141592653589793*500*t);
+   if(stimulus=="silence")u=0;
+   if(stimulus=="multitone")u+=amp*.25*std::sin(2*3.141592653589793*713*t);
+   if(stimulus=="impulse")u=n==static_cast<int>(fs*.009)?amp:0;
+   if(stimulus=="burst" && (t<.008 || t>.014))u=0;
+   NodeProbe pr;bool be=c.eventSamplesRemaining()>0;double y=c.processSampleWithProbe(u,pr);
+   int k=c.matrices().inductorIndex;
+   std::cout<<t<<","<<y<<","<<c.state().vcLast[1]<<","<<c.state().icLast[1]<<","<<(k<0?0:c.state().vcLast[k])<<","<<(k<0?0:c.state().icLast[k])<<","<<p.bypassOhms<<","<<be<<","<<pr.residual<<","<<pr.iterations<<","<<pr.converged<<"\n";
+  }return 0;
+ }
  if(argc>1 && std::string(argv[1])=="transition") {
   CircuitParameters p;p.engine=EngineType::GummelPoonAC;p.bypassOhms=47;RangemasterCircuit c;if(!c.prepare(384000,p))return 3;
   std::cout<<"t,out,vc2,ic2\n";
