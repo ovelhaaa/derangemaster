@@ -2,8 +2,9 @@
 import io,json,subprocess,argparse
 from pathlib import Path
 import numpy as np
+from m91_validate import default_probe
 ROOT=Path(__file__).resolve().parents[2]
-ap=argparse.ArgumentParser();ap.add_argument('--probe',default=str(ROOT/'build/m9-probe.exe'));args=ap.parse_args()
+ap=argparse.ArgumentParser();ap.add_argument('--probe',default=default_probe());args=ap.parse_args()
 rows=[]
 for passive in [0,1]:
  for caps in [0,1]:

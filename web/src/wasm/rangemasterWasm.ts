@@ -16,6 +16,7 @@ export interface RangemasterWasmModule {
   _rangemaster_get_research_damping_samples(h: number): number;
   _rangemaster_get_research_events(h: number): number;
   _rangemaster_get_research_matrix_builds(h: number): number;
+  _rangemaster_get_research_storage_state(h: number, version: number, ptr: number, count: number): number;
   _rangemaster_get_source_config(h: number, ptr: number): number;
   _rangemaster_apply_source_config(h: number, ptr: number): number;
   _rangemaster_get_source_probe(h: number, ptr: number, count: number): number;

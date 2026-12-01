@@ -1,6 +1,6 @@
 # Dynamic Controls & Transition Quality
 
-The app has a session with that name. Start audio, select Research, expand Dynamic Integration Lab, and apply the desired policy. Confirmation comes from processed-block telemetry. Policy is global/session-only, not encoded in A/B slot presets. Use the original policy as reference and hold stimulus, input voltage, monitoring/cabinet and output gain fixed.
+The M9.1 branch has a session with that name. Public Pages remains merged M9 until this branch is merged and deployed. Start audio, select Research, expand Dynamic Integration Lab, and apply the desired policy. Confirmation comes from processed-block telemetry. Policy is global/session-only, not encoded in A/B slot presets. Use the original policy as reference and hold stimulus, input voltage, monitoring/cabinet and output gain fixed.
 
 1. Character: sustain a note; compare 47/68/220/470 ohm edits with slew off/on and original/BE. Include silence and small edits. Record clicks and zipper noise separately from a legitimate attack/bias transient.
 2. Guitar Volume: at a passive pickup, test 100->60, 80->20 and 100->0->100. Listen for saturation cleanup, endpoint replay delay, attacks and responsiveness.

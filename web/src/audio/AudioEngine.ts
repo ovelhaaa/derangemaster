@@ -109,6 +109,8 @@ export class RangemasterAudioEngine {
         this.callbacks.onConfigApplied?.(initialConfig, initialSlot, 'initialized');
         this.callbacks.onReady(msg.sampleRate);
         if (this.startupRequest) { this.workletNode?.port.postMessage(this.startupRequest); this.startupRequest = null; }
+      } else if (msg.type === 'research-rejected') {
+        this.callbacks.onError(msg.reason);
       } else if (msg.type === 'wasm-error') {
         this.callbacks.onError(msg.error);
       } else if (msg.type === 'telemetry') {

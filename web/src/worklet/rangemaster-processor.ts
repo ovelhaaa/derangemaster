@@ -333,18 +333,33 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
   // Called only at the beginning of a quantum. Message handlers only validate/coalesce.
   private advanceBoundary(n: number): void {
     if (!this.M) return;
-    if(this.pendingResearch) {
-      const p=this.pendingResearch;this.pendingResearch=null;
-      const ok=this.M._rangemaster_set_research_integration(this.hActive,1,p.microseconds,p.theta)===1;
-      if(ok && this.M._rangemaster_set_research_integration(this.hCand,1,p.microseconds,p.theta)===1) {
+    if(this.pendingResearch && !this.xfadeActive && !['WARMUP','PREPARE_CANDIDATE','COMMIT'].includes(this.state)) {
+      const p=this.pendingResearch,previous=this.researchPolicy;this.pendingResearch=null;
+      // Preflight the inaudible handle first. A failed active transaction leaves
+      // active physical/history state intact; restore only the inactive policy.
+      const candidateOk=this.M._rangemaster_set_research_integration(this.hCand,1,p.microseconds,p.theta)===1;
+      const activeOk=candidateOk && this.M._rangemaster_set_research_integration(this.hActive,1,p.microseconds,p.theta)===1;
+      if(activeOk) {
         this.researchPolicy=p;this.physicalUpdateHz=p.hz;
         this.port.postMessage({type:'research-applied',policy:p});
+      } else {
+        if(candidateOk)this.M._rangemaster_set_research_integration(this.hCand,1,previous.microseconds,previous.theta);
+        this.port.postMessage({type:'research-rejected',reason:'Research matrix policy rejected; retained the active policy.'});
       }
     }
     if (this.state === 'COMMIT') this.finishCrossfade();
     if ((this.state === 'IDLE' || this.state === 'REQUEST_PENDING' || this.state === 'REJECTED') && this.pendingConfig) {
       let p = this.pendingConfig;
       const target=p;
+      // A queued physical ramp must not throttle the independent digital gains.
+      // Keep the currently applied physical circuit and the pending final ID.
+      if(this.researchPolicy.slew && p.slot===this.activeSlot && !isStructuralChange(this.activeConfig,p.config) &&
+         (p.config.inputVolts!==this.activeConfig.inputVolts || p.config.outputRefVolts!==this.activeConfig.outputRefVolts || p.config.outputTrimDb!==this.activeConfig.outputTrimDb)) {
+        const digitalConfig={...this.activeConfig,inputVolts:p.config.inputVolts,outputRefVolts:p.config.outputRefVolts,outputTrimDb:p.config.outputTrimDb};
+        const result=applyFullConfigToHandle(this.M,this.hActive,digitalConfig);
+        if(!result.ok){this.pendingConfig=null;this.rejectUpdate(result.error || 'Digital gain update failed',p.id);return;}
+        this.activeConfig=digitalConfig;this.targetLevelMatchGain=p.gain;
+      }
       let rampPending=false;
       if(this.researchPolicy.slew && p.slot===this.activeSlot && !isStructuralChange(this.activeConfig,p.config)) {
         const current=this.activeConfig.bypassOhms ?? 0,wanted=p.config.bypassOhms ?? 0;
@@ -631,7 +646,7 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
         transitionState: this.state,
         requestedId: this.requestId, activeRequestId: this.activeRequestId, candidateRequestId: this.candidateRequestId,
         matrixRebuildCount: M._rangemaster_get_matrix_rebuild_count(this.hActive),
-        physicalRequestedOhms: this.pendingConfig?.config.bypassOhms ?? this.activeConfig.bypassOhms ?? 0,
+        physicalRequestedOhms: this.pendingConfig?.config.bypassOhms ?? ((this.state==='WARMUP'||this.xfadeActive||this.state==='COMMIT')?this.candConfig.bypassOhms:this.activeConfig.bypassOhms) ?? 0,
         physicalAppliedOhms: this.activeConfig.bypassOhms ?? 0,
         researchPolicy: this.researchPolicy,
         integrationEvents: M._rangemaster_get_research_events?.(this.hActive) ?? 0,

@@ -37,6 +37,7 @@ jobs:
           node tools/analysis/m81_equivalence.mjs
           node tools/analysis/m9_equivalence.mjs
           node tools/analysis/m91_equivalence.mjs
+          node tools/analysis/m91_stack_check.mjs build-wasm/rangemaster_dsp.js
       - name: Sync WASM to Web App & Build
         run: |
           mkdir -p web/src/wasm web/public/wasm

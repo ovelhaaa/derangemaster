@@ -530,3 +530,15 @@ input[type='range'] {
 .guitar-fields { display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:14px 0; }
 .guitar-fields label { display:flex;flex-direction:column;gap:5px; }
 .guitar-fields input,.guitar-fields select { box-sizing:border-box;width:100%; }
+
+
+.dynamic-integration-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  align-items: end;
+  margin: 12px 0;
+}
+.dynamic-integration-controls label { display: flex; flex-direction: column; gap: 6px; }
+.dynamic-integration-controls .dynamic-integration-check { flex-direction: row; align-items: center; }
+.dynamic-integration-controls input[type="number"] { max-width: 180px; }

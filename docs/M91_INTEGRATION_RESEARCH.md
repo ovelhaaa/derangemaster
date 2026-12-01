@@ -22,3 +22,8 @@ Sources inspected on 2026-12-01:
 - [SIMetrix simulator reference](https://www.simetrix.co.uk/Files/manuals/8.0/SimulatorReference.pdf), integration-method discussion: BE restarts, Gear damping and resonant-circuit cautions.
 
 The final production default remains trapezoidal. A numerical error reduction is grounds for further qualification, not evidence of universal click-free operation or musical approval.
+
+
+## Negative result: legitimate high-Q storage response
+
+The exact linear high-Q fixture at 12 kHz (worst over four phases) has maximum stored-energy error normalized by the reference peak of 1.20% with trap, 3.55% with BE1, 20.20% with BE8 and 34.96% with BE16. These are finite-step driven-response errors, not an assertion of net energy creation or a perceptual threshold. The same fixture at 500 Hz is much less affected. Thus increasing the restart duration can materially damage legitimate high-frequency resonant dynamics even when the Rangemaster error trace looks smoother. This is a concrete reason to keep original production integration and to qualify the shortest effective event duration, rather than promote BE8/16 globally.

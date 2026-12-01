@@ -43,7 +43,7 @@ for name in ['RC','RL','RLC-low-Q','RLC-high-Q','multiple-time-constants']:
                         inv=np.linalg.inv(np.eye(size)-h*t*a)
                         modes.append((inv@(np.eye(size)+h*(1-t)*a),inv@(h*b),t))
                     recurrences.append(modes)
-                err=[]; energies=[]; near=[]
+                err=[]; energies=[]; reference_energies=[]; near=[]
                 for n in range(1536):
                     changed=n>=768
                     event=changed and n-768<length
@@ -55,8 +55,9 @@ for name in ['RC','RL','RLC-low-Q','RLC-high-Q','multiple-time-constants']:
                     if changed:
                         err.append(x-ref)
                         energies.append(.5*np.sum(energy*(x*x-ref*ref)))
+                        reference_energies.append(.5*np.sum(energy*ref*ref))
                         if n<800:near.append(x-ref)
                 err=np.array(err)
-                rows.append(dict(fixture=name,phase=float(phase),frequency=frequency,length=length,theta=theta,max_state_error=np.max(abs(err),axis=0).tolist(),rms_state_error=np.sqrt(np.mean(err*err,axis=0)).tolist(),event_max_state_error=np.max(np.abs(near),axis=0).tolist(),max_stored_energy_error_j=float(max(abs(np.array(energies))))))
+                rows.append(dict(fixture=name,phase=float(phase),frequency=frequency,length=length,theta=theta,max_state_error=np.max(abs(err),axis=0).tolist(),rms_state_error=np.sqrt(np.mean(err*err,axis=0)).tolist(),event_max_state_error=np.max(np.abs(near),axis=0).tolist(),max_stored_energy_error_j=float(max(abs(np.array(energies)))),max_reference_stored_energy_j=float(max(reference_energies)),relative_storage_energy_error=float(max(abs(np.array(energies)))/max(1e-30,max(reference_energies)))))
 (OUT/'linear-fixtures.json').write_text(json.dumps(dict(reference='Exact matrix exponential with continuous sine forcing; R changes at an aligned step boundary. State units RC volts, RL amperes, RLC volts/amperes. Energy weights are physical storage values. No transistor or native matrices.',fs=fs,results=rows),indent=2))
 print(len(rows),'independent linear fixtures')

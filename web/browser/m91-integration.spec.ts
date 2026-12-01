@@ -2,8 +2,9 @@ import {test,expect} from '@playwright/test';
 import fs from 'node:fs';
 
 test('M91 real Worklet policy comparison and physical controls',async({page},info)=>{
- await page.goto('/');
- const result=await page.evaluate(async()=>{
+ test.setTimeout(180000);await page.goto('/');
+ if(process.env.M91_DIAGNOSTIC)page.on('console',m=>{if(m.text().startsWith('M91 '))console.log(m.text());});
+ const result=await page.evaluate(async(diagnostic)=>{
   // @ts-ignore qualification import served by Vite
   const {RangemasterAudioEngine}=await import('/src/audio/AudioEngine.ts');
   // @ts-ignore
@@ -15,13 +16,17 @@ test('M91 real Worklet policy comparison and physical controls',async({page},inf
   const wait=(ms:number)=>new Promise(r=>setTimeout(r,ms));
   let c={...NOMINAL_DEFAULT_CONFIG,oversampling:8,bypassOhms:47,pickup:{...PICKUP_PROFILES[0].config,volume:.7,tone:.6}};
   try{
-   await e.init(c);e.setMonitorVolume(0);const rate=e.getContext()!.sampleRate;
+   if(diagnostic)console.log('M91 initializing audio');
+   await Promise.race([e.init(c),wait(15000).then(()=>{throw Error(`Audio initialization exceeded 15 seconds (context ${e.getContext()?.state})`);})]);
+   if(diagnostic)console.log('M91 audio initialized');
+   e.setMonitorVolume(0);const rate=e.getContext()!.sampleRate;
    e.setMonoBuffer(Float32Array.from({length:rate*4},(_,i)=>.3*(Math.sin(i*.0288)+.25*Math.sin(i*.052))),'M91 deterministic induced-voltage approximation');e.play();await wait(300);
    const initial=structuredClone(c);
    for(const policy of ['original','be','slew','combined']){
     c=structuredClone(initial);e.setConfig(c,'A',1);await wait(3000);
     e.setResearchIntegration(policy==='be'||policy==='combined'?20.833333333:0,1,policy==='slew'||policy==='combined',60);await wait(150);
     for(const phase of ['stable','character','bias','boost','volume','tone','range','transistor','pickup','oversampling','ab']){
+     if(diagnostic)console.log(`M91 ${policy}/${phase}`);
      e.resetPerformanceMetrics();const start=performance.now(),ri=records.length,ai=applications.length;
      if(phase==='character')c={...c,bypassOhms:c.bypassOhms===47?470:47};
      if(phase==='bias')c={...c,biasTrim:c.biasTrim===1?1.05:1};
@@ -38,9 +43,9 @@ test('M91 real Worklet policy comparison and physical controls',async({page},inf
     }
    }
    return {rows,errors,userAgent:navigator.userAgent,scope:'Headless callback observations, not physical dropout measurements. Policy update rate held at 60 Hz; same deterministic stimulus and silent monitor. Clock resolution is reported in telemetry.'};
-  }finally{e.dispose();}
- });
- fs.mkdirSync('../artifacts/m91',{recursive:true});fs.writeFileSync(`../artifacts/m91/browser-${info.project.name}.json`,JSON.stringify(result,null,2));
+  }catch(error){return {rows,errors:[...errors,String(error)],userAgent:navigator.userAgent,scope:'Incomplete diagnostic: audio initialization or measurement failed'};}finally{e.dispose();}
+ },Boolean(process.env.M91_DIAGNOSTIC));
+ fs.mkdirSync('../artifacts/m91',{recursive:true});fs.writeFileSync(`../artifacts/m91/${process.env.M91_DIAGNOSTIC?'diagnostic-contended-':''}browser-${info.project.name}.json`,JSON.stringify(result,null,2));
  expect(result.errors).toEqual([]);
  for(const r of result.rows){expect(r.telemetry.length).toBeGreaterThan(0);expect(r.telemetry.every((t:any)=>t.diag.nonFiniteEvents===0)).toBe(true);if(r.phase!=='stable')expect(r.applications.length).toBeGreaterThan(0);}
  expect(result.rows.flatMap(r=>r.telemetry).some((t:any)=>t.dampingSamples>0)).toBe(true);

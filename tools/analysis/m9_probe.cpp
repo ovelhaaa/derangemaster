@@ -31,6 +31,16 @@ int main(int argc,char**argv){
    std::cout<<fs<<","<<static_cast<int>(os)<<","<<passive<<","<<std::chrono::duration<double,std::nano>(c-b).count()/48000<<","<<std::chrono::duration<double,std::micro>(b-a).count()<<","<<d.meanIterations()<<","<<d.totalNonlinearEvals<<","<<d.regularizations<<","<<d.backtrackEvents<<","<<d.recoveryEvents<<","<<d.convergenceFailures<<","<<sizeof(RangemasterCircuit)<<","<<sizeof(CircuitState)<<"\n";
   }return 0;
  }
+ if(argc>1 && std::string(argv[1])=="m91-model") {
+  const auto& t=getTransistorProfile(static_cast<TransistorId>(std::stoi(argv[2])));const auto& p=t.gummelPoon;
+  std::cout<<"Is,betaF,betaR,Nf,Nr,Vt,Vaf,Var,Ikf,Ikr,Ise,Isc,Ne,Nc,Rb,Re,Rc,Ceb,Ccb\n";
+  std::cout<<p.Is<<","<<p.betaF<<","<<p.betaR<<","<<p.Nf<<","<<p.Nr<<","<<p.Vt<<","<<p.Vaf<<","<<p.Var<<","<<p.Ikf<<","<<p.Ikr<<","<<p.Ise<<","<<p.Isc<<","<<p.Ne<<","<<p.Nc<<","<<p.Rb<<","<<p.Re<<","<<p.Rc<<","<<t.capacitances.Ceb<<","<<t.capacitances.Ccb<<"\n";return 0;
+ }
+ if(argc>1 && std::string(argv[1])=="m91-op") {
+  CircuitParameters p;p.engine=EngineType::GummelPoonAC;p.transistor=static_cast<TransistorId>(std::stoi(argv[2]));p.bypassOhms=std::stod(argv[3]);p.pickup.enabled=std::stoi(argv[4])!=0;p.pickup.volume=.6;p.pickup.tone=.5;p.C1=std::stod(argv[5]);p.biasTrim=std::stod(argv[6]);
+  RangemasterCircuit c;if(!c.prepare(384000,p))return 3;const auto& d=c.dcOperatingPoint();
+  std::cout<<"vb,ve,vc,veb,vcb\n"<<d.vb<<","<<d.ve<<","<<d.vc<<","<<d.veb<<","<<d.vcb<<"\n";return 0;
+ }
  if(argc>1 && std::string(argv[1])=="m91-audio") {
   std::string stimulus=argv[2];int policy=std::stoi(argv[3]);
   ParameterState p;p.circuit.engine=EngineType::GummelPoonAC;p.circuit.bypassOhms=47;p.oversampling=OversamplingFactor::X8;p.inputVolts=1;p.outputRefVolts=9;

@@ -2,13 +2,14 @@
 import argparse,gzip,io,json,subprocess,hashlib
 from pathlib import Path
 import numpy as np
+from m91_validate import default_probe
 from scipy.signal import resample_poly
 from scipy.io.wavfile import write
 ROOT=Path(__file__).resolve().parents[2]
 OUT=ROOT/'artifacts/m91'
 
 def main():
- ap=argparse.ArgumentParser();ap.add_argument('--probe',default=str(ROOT/'build/m9-probe.exe'));ap.add_argument('--audio',action='store_true');args=ap.parse_args()
+ ap=argparse.ArgumentParser();ap.add_argument('--probe',default=default_probe());ap.add_argument('--audio',action='store_true');args=ap.parse_args()
  manifest=[]
  existing=OUT/'audio-manifest.json'
  if existing.exists() and not args.audio:manifest=[m for m in json.loads(existing.read_text()) if m['kind']=='PEDAL']

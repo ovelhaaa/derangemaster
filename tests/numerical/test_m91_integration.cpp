@@ -23,6 +23,9 @@ int main(int argc,char** argv) {
    for(int i=0;i<128;++i)x[i]=.4*std::sin((b*128+i)*.057);
    rangemaster_process_f64(h,x,y,128);file.write(reinterpret_cast<char*>(y),sizeof(y));
    check(rangemaster_get_dynamic_state(h,state,18)==5);file.write(reinterpret_cast<char*>(state),sizeof(state));
+   double storage[27];check(rangemaster_get_research_storage_state(h,1,storage,27)==9);file.write(reinterpret_cast<char*>(storage),sizeof(storage));
+   check(rangemaster_get_research_storage_state(h,2,storage,27)==0);check(rangemaster_get_research_storage_state(h,1,storage,26)==0);
+   double source[3];check(rangemaster_get_source_probe(h,source,3)==1);file.write(reinterpret_cast<char*>(source),sizeof(source));
    double damping=rangemaster_get_research_damping_samples(h);file.write(reinterpret_cast<char*>(&damping),sizeof(damping));
   }
   rangemaster_destroy(h);return 0;
@@ -54,6 +57,13 @@ int main(int argc,char** argv) {
   p.bypassOhms=68;check(event.updateParameters(p));event.processSampleVolts(.03);
   p.bypassOhms=220;check(event.updateParameters(p));
   for(unsigned n=0;n<length+1;++n)check(std::isfinite(event.processSampleVolts(.02)));
+  for(int control=0;control<2;++control) {
+   auto physicalBefore=event.state();
+   if(control==0)p.biasTrim=1.02;else p.boost=.7;
+   check(event.updateParameters(p));
+   for(size_t k=0;k<physicalBefore.numCaps;++k)check(event.state().vcLast[k]==physicalBefore.vcLast[k]);
+   for(unsigned n=0;n<length+2;++n)check(std::isfinite(event.processSampleVolts(.01)));
+  }
   check(event.resetToDcOperatingPoint());check(event.eventSamplesRemaining()==0);
  }
  std::cout<<"M91 state continuity, fixed-control identity, bounded restart and rollback passed\n";
