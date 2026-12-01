@@ -479,7 +479,7 @@ export const App: React.FC = () => {
       )}
 
       {!blindLocked && <section className="panel" aria-label="Operating mode">
-        {(['Classic','Extended','Research'] as const).map(mode=><button key={mode} className="btn" aria-pressed={performanceMode===mode} onClick={()=>setPerformanceMode(mode)}>{mode}</button>)}
+        {(['Classic','Extended','Research'] as const).map(mode=><button key={mode} className={`btn ${performanceMode===mode?'btn-active':''}`} aria-pressed={performanceMode===mode} onClick={()=>setPerformanceMode(mode)}>{mode}</button>)}
         <button className="btn" onClick={handleRestoreNominal}>Restore Classic</button>
         <span className="control-sub">Modes change presentation. Restore Classic explicitly resets the active slot.</span>
       </section>}

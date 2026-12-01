@@ -47,4 +47,3 @@ test('M81 presentation, physical exact values and keyboard reset',async({page})=
  await page.getByLabel('Bypass resistor',{exact:true}).fill('2200');await expect(knob).toHaveAttribute('aria-valuenow','100');await expect(page.getByText(/2200.00 Ω/)).toBeVisible();
  await page.screenshot({path:'test-results/m81-performance.png',fullPage:true});
 });
-

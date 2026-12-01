@@ -307,6 +307,19 @@ input[type='range'] {
   gap: 6px;
 }
 
+.pedal-strip .control-cell > label {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pedal-strip input[type='range'] {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+}
+
 .control-title {
   font-size: 11px;
   font-weight: 700;

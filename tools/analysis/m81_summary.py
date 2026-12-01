@@ -19,7 +19,8 @@ def main():
   for policy in ['m8','m81']:
    r=read(f'policy-{policy}-{browser}.json');ms=[x['ms'] for x in r['applied']];policies.append(dict(browser=browser,policy=policy,requests=len(r['requests']),applications=len(ms),median_ms=float(np.median(ms)),p95_ms=float(np.percentile(ms,95)),max_ms=max(ms),kinds=sorted(set(a['kind'] for a in r['applied']))))
  (OUT/'benchmark-summary.json').write_text(json.dumps(dict(phases=bench,policy_comparison=policies),indent=2))
- table='\n'.join(f"| {r['browser']} | {r['kind']} | {r['applications']} | {r['control_p50_ms']} | {r['control_p95_ms']} | {r['callback_p99_us']} | {r['over_budget']} |" for r in bench)
+ def fmt(x):return '—' if x is None else f'{x:.1f}'
+ table='\n'.join(f"| {r['browser']} | {r['kind']} | {r['applications']} | {fmt(r['control_p50_ms'])} | {fmt(r['control_p95_ms'])} | {r['callback_p99_us']} | {r['over_budget']} |" for r in bench)
  write('M81_PERFORMANCE_BENCHMARK.md',f'''# M8.1 performance measurements
 
 Recorded on Windows, local Chromium/Firefox, 48 kHz and 8× reference quality. Browser versions are in each raw JSON. `web/browser/m81-performance.spec.ts` measures stable processing, Character, Drive, Bias, Range, A/B, transistor, IR and oversampling separately. Twelve parametric requests per phase are 100 ms apart; structural phases have two requests 2 s apart. IR selection has no DSP acknowledgement, so control latency is unavailable for that phase. This small run does not establish tail guarantees.
