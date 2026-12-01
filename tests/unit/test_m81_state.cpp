@@ -8,6 +8,29 @@ using namespace rangemaster;
 #define CHECK(x) do { if (!(x)) { std::cerr << #x << " line " << __LINE__ << '\n'; return 1; } } while (0)
 int main(int argc, char** argv) {
   double maxConstraint=0, maxJump=0;
+  // Engine E fixes both supply and emitter branch. Accepted API values for
+  // those fields must not turn an ignored resistance edit into a transient.
+  for (double supply : {3., 9., 12.}) {
+    CircuitParameters p{}; p.engine=EngineType::PublishedCalibratedOC44;
+    p.Vcc=supply; p.bypassOhms=47;
+    RangemasterCircuit changed, reference;
+    CHECK(changed.prepare(48000,p)); CHECK(reference.prepare(48000,p));
+    for (int i=0;i<8192;++i) {
+      const double input=.35*std::sin(i*.057);
+      CHECK(changed.processSampleVolts(input)==reference.processSampleVolts(input));
+    }
+    p.bypassOhms=100; CHECK(changed.updateParameters(p));
+    double maxDifference=0;
+    for (int i=8192;i<16384;++i) {
+      const double input=.35*std::sin(i*.057);
+      const double actual=changed.processSampleVolts(input);
+      const double expected=reference.processSampleVolts(input);
+      CHECK(std::isfinite(actual)); CHECK(std::isfinite(expected));
+      maxDifference=std::max(maxDifference,std::abs(actual-expected));
+    }
+    std::cout << "calibrated_supply=" << supply << " max_difference_V=" << maxDifference << '\n';
+    CHECK(maxDifference==0.);
+  }
   for (int engine : {1,3}) for (double amp : {0.,.01,.35,1.5}) {
     CircuitParameters p{}; p.engine=static_cast<EngineType>(engine); p.bypassOhms=47;
     RangemasterCircuit c; CHECK(c.prepare(384000,p));

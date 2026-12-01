@@ -334,7 +334,10 @@ bool RangemasterCircuit::updateParameters(const CircuitParameters& newParams) no
         return false;
     }
 
-    if (!resetDyn && newParams.bypassOhms != params_.bypassOhms &&
+    // The published calibrated netlist fixes the emitter branch, so an
+    // ignored bypass resistance edit must not reanchor its dynamic states.
+    if (!resetDyn && newParams.engine != EngineType::PublishedCalibratedOC44 &&
+        newParams.bypassOhms != params_.bypassOhms &&
         newParams.C1 == params_.C1 && newParams.C2 == params_.C2 && newParams.C3 == params_.C3 &&
         !reanchorResistance(candMat, newParams, candSolver, evalFn, bjtCtx, candState)) {
         return false;
