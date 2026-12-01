@@ -41,6 +41,17 @@ typedef struct RangemasterPhysicalConfigC {
     uint32_t emitterBypassEnabled;
     uint32_t extensionVersion;
 } RangemasterPhysicalConfigC;
+// Source extension v3, size 216, SI units. Old full configs always select legacy.
+typedef struct RangemasterSourceConfigC {
+    RangemasterPhysicalConfigC physical;
+    uint32_t extensionVersion, structSize, passiveEnabled, volumeTaper;
+    double windingOhms, inductanceH, parasiticF, volumeOhms, volume;
+    double toneOhms, tone, toneF, cableF;
+} RangemasterSourceConfigC;
+int32_t rangemaster_get_source_config(const RangemasterHandle*, RangemasterSourceConfigC*);
+int32_t rangemaster_apply_source_config(RangemasterHandle*, const RangemasterSourceConfigC*);
+// terminal volts, pedal input amps, inductor amps from last internal sub-sample.
+int32_t rangemaster_get_source_probe(const RangemasterHandle*, double*, uint32_t);
 int32_t rangemaster_get_physical_config(const RangemasterHandle*, RangemasterPhysicalConfigC*);
 int32_t rangemaster_apply_physical_config(RangemasterHandle*, const RangemasterPhysicalConfigC*);
 uint32_t rangemaster_get_config_abi_version(void);

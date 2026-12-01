@@ -24,6 +24,20 @@ bool reanchorResistance(const NodalDkMatrices& m, const CircuitParameters& param
         a[i][m.numCaps] = s.vcLast[i] - m.E_C[i][0]*u[0] - m.E_C[i][1]*u[1];
         for (std::size_t j = 0; j < 2; ++j) a[i][m.numCaps+1+j] = m.F_C[i][j];
     }
+    // At ideal pot endpoints, parallel capacitor voltages are redundant.
+    // Replace the redundant voltage row with equal dv/dt (i/C) constraints.
+    // A grounded capacitor has both voltage and current zero. No leakage stamp.
+    const auto constrainParallel=[&](int k,int representative) {
+        for(std::size_t j=0;j<m.numCaps+3;++j)a[k][j]=0;
+        a[k][k]=1; a[k][representative]=-m.gC[k]/m.gC[representative];
+    };
+    if(params.pickup.enabled) {
+        if(params.pickup.tone==0)constrainParallel(m.pickupToneIndex,m.pickupParasiticIndex);
+        if(m.pickupCableIndex>=0 && params.pickup.volume==1)constrainParallel(m.pickupCableIndex,m.pickupParasiticIndex);
+        if(m.pickupCableIndex>=0 && params.pickup.volume==0){
+            const int k=m.pickupCableIndex;for(std::size_t j=0;j<m.numCaps+3;++j)a[k][j]=0;a[k][k]=1;
+        }
+    }
     for (std::size_t k = 0; k < m.numCaps; ++k) {
         std::size_t pivot = k;
         for (std::size_t i=k+1; i<m.numCaps; ++i)
@@ -53,8 +67,9 @@ bool reanchorResistance(const NodalDkMatrices& m, const CircuitParameters& param
         const double xConstraint=a[k][m.numCaps]-a[k][m.numCaps+1]*sol.eval.f[0]-a[k][m.numCaps+2]*sol.eval.f[1];
         // The constraint solve yields incoming history. Convert its current
         // to outgoing history, as processSampleImpl does after each solve.
-        s.icLast[k]=m.gC[k]*s.vcLast[k]-xConstraint;
-        s.x[k]=m.gC[k]*s.vcLast[k]+s.icLast[k];
+        const bool inductor=static_cast<int>(k)==m.inductorIndex;
+        s.icLast[k]=m.gC[k]*s.vcLast[k]+(inductor ? xConstraint : -xConstraint);
+        s.x[k]=(inductor ? -1 : 1)*(m.gC[k]*s.vcLast[k]+s.icLast[k]);
         if (!std::isfinite(s.x[k]) || !std::isfinite(s.icLast[k])) return false;
     }
     s.vnPrev=sol.vn;
@@ -140,7 +155,7 @@ bool solveDcOperatingPointCandidate(const CircuitParameters& params,
             return false;
         }
         vcEq[k] = vcDc;
-        xEq[k] = mat.gC[k] * vcDc;
+        xEq[k] = (static_cast<int>(k)==mat.inductorIndex ? -1 : 1)*mat.gC[k] * vcDc;
     }
 
     std::array<double, 2> pEq{
@@ -294,7 +309,17 @@ bool RangemasterCircuit::updateParameters(const CircuitParameters& newParams) no
         return true;
     }
 
-    const bool structuralChanged =
+    if (!params_.pickup.enabled && !newParams.pickup.enabled) {
+        auto effective=newParams;effective.pickup=params_.pickup;
+        if(effective==params_){params_=newParams;return true;}
+    }
+    auto oldG=params_.pickup, newG=newParams.pickup;
+    oldG.volume=newG.volume; oldG.tone=newG.tone;
+    // L/C/profile changes reset; resistance automation preserves reactive state.
+    const bool guitarEndpointChanged = newG.enabled && (
+        ((params_.pickup.volume==0)!=(newG.volume==0)) || ((params_.pickup.volume==1)!=(newG.volume==1)) ||
+        ((params_.pickup.tone==0)!=(newG.tone==0)));
+    const bool structuralChanged = guitarEndpointChanged || (oldG != newG) ||
         (newParams.emitterBypassEnabled != params_.emitterBypassEnabled) ||
         ((newParams.bypassOhms == 0.0) != (params_.bypassOhms == 0.0)) ||
         (newParams.engine != params_.engine) ||
@@ -324,7 +349,7 @@ bool RangemasterCircuit::updateParameters(const CircuitParameters& newParams) no
             const double icKeep = capValueChanged ? 0.0 : state_.icLast[k];
             candState.vcLast[k] = state_.vcLast[k];
             candState.icLast[k] = icKeep;
-            candState.x[k] = candMat.gC[k] * state_.vcLast[k] + icKeep;
+            candState.x[k] = (static_cast<int>(k)==candMat.inductorIndex ? -1 : 1)*(candMat.gC[k] * state_.vcLast[k] + icKeep);
             if (!std::isfinite(candState.x[k])) {
                 return false;
             }
@@ -340,7 +365,7 @@ bool RangemasterCircuit::updateParameters(const CircuitParameters& newParams) no
     // The published calibrated netlist fixes the emitter branch, so an
     // ignored bypass resistance edit must not reanchor its dynamic states.
     if (!resetDyn && newParams.engine != EngineType::PublishedCalibratedOC44 &&
-        newParams.bypassOhms != params_.bypassOhms &&
+        (newParams.bypassOhms != params_.bypassOhms || (newParams.pickup.enabled && newParams.pickup != params_.pickup)) &&
         newParams.C1 == params_.C1 && newParams.C2 == params_.C2 && newParams.C3 == params_.C3 &&
         !reanchorResistance(candMat, newParams, candSolver, evalFn, bjtCtx, candState)) {
         return false;
@@ -478,7 +503,10 @@ double RangemasterCircuit::processSampleImpl(double vinVolts, NodeProbe* probe) 
 
     for (std::size_t i = 0; i < nc; ++i) {
         const double xPrev = state_.x[i];
-        if (probe) {
+        if (static_cast<int>(i)==mat_.inductorIndex) {
+            state_.vcLast[i]=-.5*(xNext[i]+xPrev)/mat_.gC[i];
+            state_.icLast[i]=.5*(xPrev-xNext[i]);
+        } else if (probe) {
             state_.icLast[i] = mat_.gC[i] * vcNow[i] - xPrev;
             state_.vcLast[i] = vcNow[i];
         } else {
@@ -497,6 +525,9 @@ double RangemasterCircuit::processSampleImpl(double vinVolts, NodeProbe* probe) 
     hasPrevValidP_ = true;
 
     if (probe) {
+        probe->inputTerminalVolts=probes[6];
+        probe->inputCurrentAmps=mat_.gC[0]*probes[7]-(2*mat_.gC[0]*state_.vcLast[0]-state_.x[0]);
+        probe->inductorCurrentAmps=probes[8];
         probe->vout = vout;
         probe->vb = probes[0];
         probe->ve = probes[1];

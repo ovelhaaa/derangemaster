@@ -8,7 +8,7 @@ namespace rangemaster {
 
 namespace {
 
-constexpr std::size_t kMaxMnaDim = 16;
+constexpr std::size_t kMaxMnaDim = 24;
 constexpr std::size_t kMaxRhs = NodalDkMatrices::kMaxCaps + NodalDkMatrices::kNumInputs + NodalDkMatrices::kNumNonlin; // 5 + 2 + 2 = 9
 
 // Equilibrated LU factorization with partial pivoting + iterative refinement.
@@ -247,12 +247,15 @@ struct MnaSetup {
     std::size_t numNodes{8};
     std::size_t numVSources{2};
     std::size_t numCaps{3};
+    int pickupHot{-1}, inductorRow{-1};
+    int pickupParasiticIndex{-1}, pickupToneIndex{-1}, pickupCableIndex{-1};
+    double inductorH{0}, windingOhms{0};
     int nb{2};
     int ne{3};
     int nc{4};
 
     double G_R[kMaxMnaDim][kMaxMnaDim]{};
-    double N_U[6][kMaxMnaDim]{};
+    double N_U[12][kMaxMnaDim]{};
     std::array<CapSpec, NodalDkMatrices::kMaxCaps> caps{};
 };
 
@@ -267,6 +270,32 @@ void addResistor(double G[kMaxMnaDim][kMaxMnaDim], int n1, int n2, double R) noe
     if (n1 >= 0 && n2 >= 0) {
         G[n1][n2] -= g;
         G[n2][n1] -= g;
+    }
+}
+
+void addPassivePickup(MnaSetup& setup, const PassivePickup& g, std::size_t& capIdx) noexcept {
+    {
+        const int hot = static_cast<int>(setup.numNodes++);
+        const int toneNode = static_cast<int>(setup.numNodes++);
+        setup.pickupHot = hot;
+        auto resistorOrShort = [&](int a, int b, double r) {
+            if (r > 0) addResistor(setup.G_R,a,b,r);
+            else { const auto row=setup.numVSources++; setup.N_U[row][a]=1;
+                if (b>=0) setup.N_U[row][b]=-1; }
+        };
+        const double alphaG = applyPotTaper(g.volume,g.volumeTaper);
+        resistorOrShort(hot,1,(1-alphaG)*g.volumeOhms);
+        resistorOrShort(1,-1,alphaG*g.volumeOhms);
+        resistorOrShort(hot,toneNode,g.tone*g.toneOhms);
+        setup.pickupParasiticIndex=static_cast<int>(capIdx);setup.caps[capIdx++]={hot,-1,g.parasiticF};
+        setup.pickupToneIndex=static_cast<int>(capIdx);setup.caps[capIdx++]={toneNode,-1,g.toneF};
+        if (g.cableF>0) {setup.pickupCableIndex=static_cast<int>(capIdx);setup.caps[capIdx++]={1,-1,g.cableF};}
+        setup.inductorRow=static_cast<int>(setup.numVSources++);
+        setup.N_U[setup.inductorRow][0]=1;
+        setup.N_U[setup.inductorRow][hot]=-1;
+        setup.inductorH=g.inductanceH; setup.windingOhms=g.windingOhms;
+        // Final slot uses series voltage history, not capacitor Norton current.
+        setup.caps[capIdx++]={-1,-1,0};
     }
 }
 
@@ -304,7 +333,9 @@ MnaSetup buildMnaSetup(const CircuitParameters& params, const TransistorProfile&
     setup.N_U[0][0] = 1.0;  // v_0 = Vin
     setup.N_U[1][7] = -1.0; // -v_7 = Vcc => v_7 = -Vcc
 
-    if (Rin > 1e-9) {
+    if (params.pickup.enabled) {
+        // Installed below, once pedal nodes and capacitors have stable indices.
+    } else if (Rin > 1e-9) {
         addResistor(setup.G_R, 0, 1, Rin);
     } else {
         const std::size_t row = setup.numVSources++;
@@ -369,6 +400,7 @@ MnaSetup buildMnaSetup(const CircuitParameters& params, const TransistorProfile&
             setup.caps[capIdx++] = {setup.nc, setup.nb, profile.capacitances.Ccb};
         }
     }
+    if (params.pickup.enabled) addPassivePickup(setup,params.pickup,capIdx);
     setup.numCaps = capIdx;
     return setup;
 }
@@ -413,6 +445,10 @@ bool factorMnaSystem(const MnaSetup& setup,
         }
     }
 
+    if (setup.inductorRow>=0) {
+        const auto row=nNodes+setup.inductorRow;
+        S[row][row]=-setup.windingOhms-(includeCaps ? 2*sampleRateHz*setup.inductorH : 0);
+    }
     return outLu.factor(dim, S);
 }
 
@@ -444,15 +480,21 @@ bool solveLeftRight(std::size_t rows,
 
 } // namespace
 
-NodalDkMatrices buildNodalDkMatrices(const CircuitParameters& params,
+static NodalDkMatrices buildMatricesImpl(const CircuitParameters& params,
                                      const TransistorProfile& profile,
-                                     double sampleRateHz) noexcept {
+                                     double sampleRateHz, double testLoad) noexcept {
     NodalDkMatrices mat{};
     if (!std::isfinite(sampleRateHz) || sampleRateHz <= 0.0) {
         return mat;
     }
 
-    const MnaSetup setup = buildMnaSetup(params, profile);
+    MnaSetup setup = buildMnaSetup(params, profile);
+    if (testLoad>0) {
+        setup=MnaSetup{}; setup.numNodes=3; setup.numVSources=2;
+        setup.N_U[0][0]=1;setup.N_U[1][2]=1;
+        std::size_t k=0;addPassivePickup(setup,params.pickup,k);setup.numCaps=k;
+        addResistor(setup.G_R,1,-1,testLoad);
+    }
     const std::size_t nNodes = setup.numNodes;
     const std::size_t dim = nNodes + setup.numVSources;
     if (dim > kMaxMnaDim) {
@@ -460,12 +502,16 @@ NodalDkMatrices buildNodalDkMatrices(const CircuitParameters& params,
     }
 
     mat.numCaps = setup.numCaps;
+    mat.pickupParasiticIndex=setup.pickupParasiticIndex;mat.pickupToneIndex=setup.pickupToneIndex;mat.pickupCableIndex=setup.pickupCableIndex;
     mat.usesInternalNodes = (setup.nb == 8);
+    if (setup.inductorRow>=0) mat.inductorIndex=static_cast<int>(setup.numCaps-1);
 
     for (std::size_t k = 0; k < setup.numCaps; ++k) {
         mat.cVals[k] = setup.caps[k].cVal;
         mat.gC[k] = 2.0 * setup.caps[k].cVal * sampleRateHz;
     }
+
+    if (mat.inductorIndex>=0) mat.gC[mat.inductorIndex]=2*sampleRateHz*setup.inductorH;
 
     EquilibratedLu luDyn{};
     EquilibratedLu luDc{};
@@ -485,6 +531,8 @@ NodalDkMatrices buildNodalDkMatrices(const CircuitParameters& params,
             ZC[k][setup.caps[k].negNode] = -1.0;
         }
     }
+
+    if (mat.inductorIndex>=0) ZC[mat.inductorIndex][nNodes+setup.inductorRow]=1;
 
     double ZU[NodalDkMatrices::kNumInputs][kMaxMnaDim]{};
     ZU[0][nNodes + 0] = 1.0;
@@ -506,6 +554,10 @@ NodalDkMatrices buildNodalDkMatrices(const CircuitParameters& params,
     ZP[3][setup.nb] = 1.0;
     ZP[4][setup.ne] = 1.0;
     ZP[5][setup.nc] = 1.0;
+    ZP[6][1]=1; // pedal input terminal
+    if (mat.inductorIndex>=0) ZP[8][nNodes+setup.inductorRow]=1;
+    // C1 current = gc*(v1-vb)-incoming history; exposed separately in circuit.
+    ZP[7][1]=1; ZP[7][2]=-1;
 
     // Solve only for the required RHS columns: [ZC (numCaps) | ZU (2) | ZN (2)]
     const std::size_t totalRhs = setup.numCaps + 4;
@@ -561,7 +613,7 @@ NodalDkMatrices buildNodalDkMatrices(const CircuitParameters& params,
     }
 
     for (std::size_t i = 0; i < setup.numCaps; ++i) {
-        const double twoGc = 2.0 * mat.gC[i];
+        const double twoGc = (static_cast<int>(i)==mat.inductorIndex ? -2.0 : 2.0) * mat.gC[i];
         for (std::size_t j = 0; j < setup.numCaps; ++j) {
             mat.A[i][j] = twoGc * mat.D_C[i][j] - (i == j ? 1.0 : 0.0);
             if (!std::isfinite(mat.A[i][j])) return mat;
@@ -599,11 +651,11 @@ NodalDkMatrices buildNodalDkMatrices(const CircuitParameters& params,
     }
 
     if (!solveLeftRight<NodalDkMatrices::kNumProbes, NodalDkMatrices::kMaxCaps>(
-            6, setup.numCaps, dim, ZP, solDyn, offC, mat.D_P) ||
+            NodalDkMatrices::kNumProbes, setup.numCaps, dim, ZP, solDyn, offC, mat.D_P) ||
         !solveLeftRight<NodalDkMatrices::kNumProbes, NodalDkMatrices::kNumInputs>(
-            6, 2, dim, ZP, solDyn, offU, mat.E_P) ||
+            NodalDkMatrices::kNumProbes, 2, dim, ZP, solDyn, offU, mat.E_P) ||
         !solveLeftRight<NodalDkMatrices::kNumProbes, NodalDkMatrices::kNumNonlin>(
-            6, 2, dim, ZP, solDyn, offN, mat.F_P)) {
+            NodalDkMatrices::kNumProbes, 2, dim, ZP, solDyn, offN, mat.F_P)) {
         return mat;
     }
 
@@ -616,14 +668,22 @@ NodalDkMatrices buildNodalDkMatrices(const CircuitParameters& params,
         !solveLeftRight<NodalDkMatrices::kMaxCaps, NodalDkMatrices::kNumNonlin>(
             setup.numCaps, 2, dim, ZC, solDc, offN, mat.F_C_dc) ||
         !solveLeftRight<NodalDkMatrices::kNumProbes, NodalDkMatrices::kNumInputs>(
-            6, 2, dim, ZP, solDc, offU, mat.E_P_dc) ||
+            NodalDkMatrices::kNumProbes, 2, dim, ZP, solDc, offU, mat.E_P_dc) ||
         !solveLeftRight<NodalDkMatrices::kNumProbes, NodalDkMatrices::kNumNonlin>(
-            6, 2, dim, ZP, solDc, offN, mat.F_P_dc)) {
+            NodalDkMatrices::kNumProbes, 2, dim, ZP, solDc, offN, mat.F_P_dc)) {
         return mat;
     }
 
     mat.valid = true;
     return mat;
+}
+
+NodalDkMatrices buildNodalDkMatrices(const CircuitParameters& params,const TransistorProfile& profile,double fs) noexcept {
+    return buildMatricesImpl(params,profile,fs,-1);
+}
+NodalDkMatrices buildPassivePickupTestMatrices(const PassivePickup& pickup,double loadOhms,double fs) noexcept {
+    CircuitParameters p; p.pickup=pickup;
+    return buildMatricesImpl(p,defaultTransistorProfile(),fs,loadOhms);
 }
 
 } // namespace rangemaster

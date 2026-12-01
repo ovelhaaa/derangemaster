@@ -98,6 +98,13 @@ struct ParameterLimits {
         !isValidPotTaper(p.potTaper)) {
         return false;
     }
+    const auto& g = p.pickup;
+    if (!inRangeFinite(g.windingOhms,100,50000) || !inRangeFinite(g.inductanceH,.1,15) ||
+        !inRangeFinite(g.parasiticF,10e-12,2e-9) || !inRangeFinite(g.volumeOhms,10000,2e6) ||
+        !inRangeFinite(g.toneOhms,10000,2e6) || !inRangeFinite(g.volume,0,1) ||
+        !inRangeFinite(g.tone,0,1) || !inRangeFinite(g.toneF,1e-9,100e-9) ||
+        !inRangeFinite(g.cableF,0,2e-9) || !isValidPotTaper(g.volumeTaper) ||
+        (g.enabled && p.engine == EngineType::PublishedCalibratedOC44)) return false;
     return inRangeFinite(p.Rin, ParameterLimits::kMinRinOhms, ParameterLimits::kMaxRinOhms) &&
            inRangeFinite(p.R1, ParameterLimits::kMinResistorOhms, ParameterLimits::kMaxResistorOhms) &&
            inRangeFinite(p.R2, ParameterLimits::kMinResistorOhms, ParameterLimits::kMaxResistorOhms) &&

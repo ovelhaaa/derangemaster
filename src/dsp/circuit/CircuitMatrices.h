@@ -12,10 +12,12 @@ struct NodalDkMatrices {
     static constexpr std::size_t kMaxCaps = CircuitState::kMaxCaps;
     static constexpr std::size_t kNumInputs = 2; // u = [Vin, Vcc]^T
     static constexpr std::size_t kNumNonlin = 2; // vn = [Veb, Vcb]^T
-    static constexpr std::size_t kNumProbes = 6; // [vb, ve, vc, vb', ve', vc']
+    static constexpr std::size_t kNumProbes = 9; // [vb,ve,vc,vb',ve',vc',input,C1 voltage,L current]
 
     std::size_t numCaps{3};
     bool usesInternalNodes{false};
+    int pickupParasiticIndex{-1}, pickupToneIndex{-1}, pickupCableIndex{-1};
+    int inductorIndex{-1}; // final reactive slot: vcLast is current, icLast is voltage
     bool valid{false};
 
     // Linear solver conditioning & accuracy diagnostics
@@ -55,6 +57,8 @@ struct NodalDkMatrices {
     double F_P_dc[kNumProbes][kNumNonlin]{};
 };
 
+// Qualification harness: same source stamps, explicit known test load, no BJT.
+NodalDkMatrices buildPassivePickupTestMatrices(const PassivePickup&, double loadOhms, double fs) noexcept;
 NodalDkMatrices buildNodalDkMatrices(const CircuitParameters& params,
                                      const TransistorProfile& profile,
                                      double sampleRateHz) noexcept;
