@@ -136,3 +136,7 @@ Notice that in normal active/cutoff/saturation regimes, both diagonal entries of
    $$x[0] = G_C Z_C v_{\text{dc}}.$$
 2. **Safe Live Parameter Updates**:
    When a circuit parameter ($C_1$, $R_{\text{in}}$, $R_4$, $\alpha$, $f_s$) changes while running, the capacitor voltages prior to the change are recovered from $v_C[n-1] = \frac{1}{2} G_{C,\text{old}}^{-1} (x[n-1] + x_{\text{prev}})$ — or more directly, we cache $v_{C,\text{last}} = Z_C v[n-1]$ and $i_{C,\text{last}} = G_{C,\text{old}} v_{C,\text{last}} - x_{\text{old}}$ after each valid step, and on matrix rebuild we reconstruct $x_{\text{new}} = G_{C,\text{new}} v_{C,\text{last}} + i_{C,\text{last}}$. If $C_k$ changes (e.g., Range switch $C_1$), holding $v_{C,k}$ continuous ($i_{C,k} = 0$ or scaled) prevents voltage jumps across capacitor plates!
+
+## M9 extension
+
+M9 optionally replaces Rin with the integrated pickup/pot/tone/cable MNA network. It adds a signed series inductor companion while preserving the 2x2 nonlinear system. See M9_PICKUP_ELECTRICAL_MODEL.md and M9_DYNAMIC_STATE_TRANSFER.md.

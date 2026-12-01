@@ -74,3 +74,7 @@ No SharedArrayBuffer or special hosting response headers are required.
 The physical extension v2 remains 128 bytes with v1 base 104 bytes; Character adds no ABI field. Resistance is the source of truth. A: input/output digital scaling and monitor gain smoothing. B: same-topology positive Rbypass (plus existing Bias/Boost paths), coalesced at boundaries, 20 Hz rebuild cap. C: zero/positive/open changes, C1/C2, engine/profile/oversampling/ablation, candidate warmup and crossfade. Digital requests no longer advance the physical throttle. Telemetry adds parametric/structural/coalesced counters and histogram P50. Reset-performance-metrics resets timing only; no DSP state is reset.
 
 At positive resistance updates the native core solves the fixed capacitor-voltage constraints and reconstructs x and current under candidate matrices, retaining oversampling histories and alignment rings. Failure is transactional. Old nonlinear homotopy anchors are invalidated after matrix changes. Capacitance switching does not use this path. Detailed derivation: M81_DYNAMIC_STATE_TRANSFER.md. Browser counters and timing are diagnostic, not RT guarantees.
+
+## M9 extension
+
+M9 source extension v3 (216 bytes) preserves v1/v2 full imports as Legacy/Buffered. A/B, offline and Worklet paths share the same source configuration serializer. See M9_COUPLED_CIRCUIT_ARCHITECTURE.md.

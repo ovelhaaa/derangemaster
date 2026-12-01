@@ -15,7 +15,13 @@ export interface GpAblationFlags {
   enableTerminalResistances: boolean;
 }
 
+export interface PickupConfig {
+  enabled: boolean; windingOhms: number; inductanceH: number; parasiticF: number;
+  volumeOhms: number; volume: number; volumeTaper: PotTaperId;
+  toneOhms: number; tone: number; toneF: number; cableF: number;
+}
 export interface DspSlotConfig {
+  pickup?: PickupConfig;
   emitterCapUf?: number; // M8 physical extension; legacy import defaults to 47 uF
   bypassOhms?: number;
   emitterBypassEnabled?: boolean;
@@ -86,6 +92,7 @@ export interface WorkletTelemetry {
   circuitPeak?: number;
   circuitRms?: number;
   dynamicState?: number[];
+  sourceProbe?: number[]; // actual last internal sample: terminal V, input A, inductor A
   capCount?: number;
   transitionState?: string;
   internalLatencySamples?: number;
