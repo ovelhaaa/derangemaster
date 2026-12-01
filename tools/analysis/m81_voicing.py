@@ -38,8 +38,9 @@ def main():
     z,_=render_input(two,amp,args);z=z[24000:48000];n=np.arange(len(z));
     def amplitude(hz):return 2*abs(np.sum(z*np.exp(-2j*np.pi*hz*n/48000)))/len(z)
     fund=np.hypot(amplitude(700),amplitude(900));products=[amplitude(f) for f in [200,500,1100,1400,1600,1800]]
+    harmonics=[products[3],products[5]];products=[products[i] for i in [0,1,2,4]]
     im=float(np.linalg.norm(products)/max(1e-20,fund))
-    maps.append(dict(range_nf=nf,bias_trim=bias,ohms=r,input_v=amp,**audit.metrics(y,fs,500),im_relative=im,im_dbc=float(20*np.log10(max(1e-20,im))),im_products=products,im_fundamentals_rss=float(fund),im_level_matched_products=(np.array(products)/max(1e-20,fund)).tolist()))
+    maps.append(dict(range_nf=nf,bias_trim=bias,ohms=r,input_v=amp,**audit.metrics(y,fs,500),im_relative=im,im_dbc=float(20*np.log10(max(1e-20,im))),im_products=products,im_selected_hz=[200,500,1100,1600],harmonic_products_hz=[1400,1800],harmonic_products=harmonics,im_fundamentals_rss=float(fund),im_level_matched_products=(np.array(products)/max(1e-20,fund)).tolist()))
  (OUT/'voicing-map.json').write_text(json.dumps(dict(note='Computed grid only. IM products normalized to RSS of both fundamentals; matched to unit RSS. Compression relative to 50mV row at same circuit.',rows=maps),indent=2))
  for row in maps:
   small=next(v for v in maps if v['range_nf']==row['range_nf'] and v['bias_trim']==row['bias_trim'] and v['ohms']==row['ohms'] and v['input_v']==.05)

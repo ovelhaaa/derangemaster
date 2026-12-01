@@ -71,12 +71,17 @@ Limit: broad finite/delta bounds are numerical checks, not click/zipper audibili
 
 `voicing-map.json` contains 108 GP-AC/OC44 #2 grid rows: six resistance anchors × six input voltages, for nominal C1/bias, C1=22 nF, and bias multiplier 1.3276624083518982. Each row records H1-H30, THD, H10+ relative energy, positive/negative peak, RMS, and gain compression relative to the 50 mV row in the same physical configuration. Graphs show computed cells; no artistic interpolation is presented as simulation.
 
-Two tones (700/900 Hz, equal input amplitudes) separately measure selected products at 200/500/1100/1400/1600/1800 Hz. IM amplitude is normalized to RSS of both output fundamentals; dBc = 20 log10(product RSS / fundamental RSS). Unit-RSS matched products are retained alongside absolute amplitudes. This separates level reduction from nonlinear-ratio change but is not exhaustive IM energy: unlisted products, spectral weighting and psychoacoustic loudness are not covered. Harmonic products in this selected-product set are explicitly retained, not claimed as pure IM-only energy.
+Two tones (700/900 Hz, equal input amplitudes) separately measure selected IM products at 200/500/1100/1600 Hz, with second harmonics at 1400/1800 Hz stored separately. IM amplitude is normalized to RSS of both output fundamentals; dBc = 20 log10(product RSS / fundamental RSS). Unit-RSS matched products are retained alongside absolute amplitudes. This separates level reduction from nonlinear-ratio change but is not exhaustive IM energy: unlisted products, spectral weighting and psychoacoustic loudness are not covered. The selected IM ratio excludes those second harmonics; neither subset is the exhaustive undesired spectrum.
 
 `dynamic-interactions.json` adds six structured C1/Rbypass/bias combinations: burst recovery, collector excursion and junction-voltage-sign occupancy proxies. These are sparse dynamic measurements, not a full two-dimensional operational-region map. A 400 ms strong 110 Hz burst is followed by a weak 500 Hz sine; recovery is the first 20 ms window within max(0.001 FS, 1% reference peak) of the low-level render. A null means no recovery in the record. See raw thresholds and notes before interpreting time constants. Musical regions/preset names remain audition hypotheses.
 
 Reproduce `python tools/analysis/m81_voicing.py`, then `python tools/analysis/m81_dynamic.py`, then `python tools/analysis/m81_summary.py`. Python needs numpy, scipy, soundfile and matplotlib; native renderer must be built. Files currently default to the local build/m8 renderer path. No additional transistor equations or nonlinear junction charge model is introduced.
 ''')
+ maps=read('voicing-map.json')['rows'];fig,axes=plt.subplots(2,3,figsize=(12,7));nom=[r for r in maps if r['range_nf']==4.7 and r['bias_trim']==1]
+ for ax,key in zip(axes.flat,['fundamental','thd','high_order_energy_ratio','im_dbc','compression_db','positive_peak']):
+  z=np.array([[next(v[key] for v in nom if v['ohms']==r and v['input_v']==a) for r in [0,47,100,220,470,1000]] for a in [.05,.1,.2,.35,.5,.75]])
+  im=ax.imshow(z,origin='lower',aspect='auto');ax.set(title=key,xlabel='Character anchors',ylabel='Drive V/FS');ax.set_xticks(range(6),['0','15','30','50','75','100']);ax.set_yticks(range(6),['.05','.1','.2','.35','.5','.75']);fig.colorbar(im,ax=ax)
+ fig.tight_layout();fig.savefig(OUT/'voicing-map.png');plt.close(fig)
  cabinets=read('cabinets.json');fig,axes=plt.subplots(1,3,figsize=(13,4))
  for row in cabinets:
   h=np.array(row['impulse']);f=np.fft.rfftfreq(8192,1/48000);H=np.fft.rfft(h,8192);phase=np.unwrap(np.angle(H));gd=-np.gradient(phase,2*np.pi*f/48000)
