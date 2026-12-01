@@ -1,0 +1,167 @@
+{
+  "scope": "Measured GP-AC OC44-02, C1=4.7nF, bypass=0, 384kHz, excitation 100uV peak, SC 5.8kohm/2.2H/100pF, pots250k, tone47nF, cable470pF, volume/tone100%. Fixed reference curves, not current control values.",
+  "rows": [
+    {
+      "hz": 50,
+      "mode": "legacy",
+      "loaded_db": -0.00027808017952843443,
+      "loaded_phase": -0.08391620178143455,
+      "zin_ohms": 682602.6754858814,
+      "zin_phase": -88.8000089679284,
+      "reference_db": -0.4227260476491857
+    },
+    {
+      "hz": 50,
+      "mode": "passive",
+      "loaded_db": -0.3687218850597667,
+      "loaded_phase": -1.1395643747536894,
+      "zin_ohms": 682602.6739817199,
+      "zin_phase": -88.80001016845358,
+      "reference_db": -0.4227260476491857
+    },
+    {
+      "hz": 100,
+      "mode": "legacy",
+      "loaded_db": -0.0010634950436606623,
+      "loaded_phase": -0.16755047983771476,
+      "zin_ohms": 341641.50020046456,
+      "zin_phase": -87.68750630975991,
+      "reference_db": -0.4295525925778945
+    },
+    {
+      "hz": 100,
+      "mode": "passive",
+      "loaded_db": -0.3567245738225068,
+      "loaded_phase": -1.8286378715135783,
+      "zin_ohms": 341641.5003347895,
+      "zin_phase": -87.6875067446511,
+      "reference_db": -0.4295525925778945
+    },
+    {
+      "hz": 200,
+      "mode": "legacy",
+      "loaded_db": -0.0041804413942784745,
+      "loaded_phase": -0.3329922486155539,
+      "zin_ohms": 171435.44364880846,
+      "zin_phase": -85.4326594118309,
+      "reference_db": -0.42223814708421176
+    },
+    {
+      "hz": 200,
+      "mode": "passive",
+      "loaded_db": -0.2744302280319256,
+      "loaded_phase": -3.4880628882193463,
+      "zin_ohms": 171435.4437385506,
+      "zin_phase": -85.43265961537134,
+      "reference_db": -0.42223814708421176
+    },
+    {
+      "hz": 500,
+      "mode": "legacy",
+      "loaded_db": -0.024717625913742637,
+      "loaded_phase": -0.7978886755848436,
+      "zin_ohms": 70255.80764062774,
+      "zin_phase": -78.84981063631555,
+      "reference_db": -0.35429588756056957
+    },
+    {
+      "hz": 500,
+      "mode": "passive",
+      "loaded_db": 0.2904861918274748,
+      "loaded_phase": -9.902004790461916,
+      "zin_ohms": 70255.80767772334,
+      "zin_phase": -78.84981073345178,
+      "reference_db": -0.35429588756056957
+    },
+    {
+      "hz": 1000,
+      "mode": "legacy",
+      "loaded_db": -0.08348942304039966,
+      "loaded_phase": -1.397920059058933,
+      "zin_ohms": 37951.76840391692,
+      "zin_phase": -69.1973853992721,
+      "reference_db": -0.1074555214358678
+    },
+    {
+      "hz": 1000,
+      "mode": "passive",
+      "loaded_db": 1.757985189998252,
+      "loaded_phase": -29.63596646507436,
+      "zin_ohms": 37951.76818237528,
+      "zin_phase": -69.197383823082,
+      "reference_db": -0.1074555214358678
+    },
+    {
+      "hz": 2000,
+      "mode": "legacy",
+      "loaded_db": -0.206135342857324,
+      "loaded_phase": -1.9717445669334097,
+      "zin_ohms": 23640.08260752112,
+      "zin_phase": -56.398831470274374,
+      "reference_db": 0.9005218844197883
+    },
+    {
+      "hz": 2000,
+      "mode": "passive",
+      "loaded_db": -0.9417698739982693,
+      "loaded_phase": -89.52550440918813,
+      "zin_ohms": 23640.082662410026,
+      "zin_phase": -56.39882924313795,
+      "reference_db": 0.9005218844197883
+    },
+    {
+      "hz": 4000,
+      "mode": "legacy",
+      "loaded_db": -0.3270059365533182,
+      "loaded_phase": -2.339033005520321,
+      "zin_ohms": 17671.584241669767,
+      "zin_phase": -48.49444131539278,
+      "reference_db": 3.9298901522476317
+    },
+    {
+      "hz": 4000,
+      "mode": "passive",
+      "loaded_db": -10.647615955439619,
+      "loaded_phase": 236.64026113692267,
+      "zin_ohms": 17671.58107615486,
+      "zin_phase": -48.49444615477272,
+      "reference_db": 3.9298901522476317
+    },
+    {
+      "hz": 8000,
+      "mode": "legacy",
+      "loaded_db": -0.3895789069771694,
+      "loaded_phase": -3.197856167010201,
+      "zin_ohms": 13657.062927965373,
+      "zin_phase": -52.82520597930913,
+      "reference_db": -7.656987745854792
+    },
+    {
+      "hz": 8000,
+      "mode": "passive",
+      "loaded_db": -20.376784308608855,
+      "loaded_phase": 217.03814070390217,
+      "zin_ohms": 13657.059037912899,
+      "zin_phase": -52.825212018672076,
+      "reference_db": -7.656987745854792
+    },
+    {
+      "hz": 16000,
+      "mode": "legacy",
+      "loaded_db": -0.43715051632153085,
+      "loaded_phase": -5.500338696859089,
+      "zin_ohms": 8999.023371048204,
+      "zin_phase": -65.10684404841385,
+      "reference_db": -21.475782712064095
+    },
+    {
+      "hz": 16000,
+      "mode": "passive",
+      "loaded_db": -31.21416913958866,
+      "loaded_phase": 201.1185729667962,
+      "zin_ohms": 8999.020216888173,
+      "zin_phase": -65.10684950929591,
+      "reference_db": -21.475782712064095
+    }
+  ]
+}

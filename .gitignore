@@ -37,3 +37,6 @@ artifacts/m8/*.npy
 artifacts/m8/nominal-trajectory.csv
 # Dense M8 stress logs are retained losslessly as .json.gz
 artifacts/m8/stress-*.json
+
+# ngspice scratch files; selected raw traces are retained compressed
+artifacts/m9/spice-tmp/

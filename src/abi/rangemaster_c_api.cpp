@@ -3,6 +3,7 @@
 #include "dsp/core/RangemasterEngine.h"
 
 #include <array>
+#include <algorithm>
 #include <cmath>
 #include <new>
 
@@ -41,9 +42,12 @@ namespace {
 
 void cacheCompletedBlock(RangemasterHandle* h) noexcept {
     const auto& state = h->engine.circuit().state();
-    h->lastCapVoltages = state.vcLast;
-    h->lastCapCurrents = state.icLast;
-    h->lastCapCount = state.numCaps;
+    std::copy_n(state.vcLast.begin(),5,h->lastCapVoltages.begin());
+    std::copy_n(state.icLast.begin(),5,h->lastCapCurrents.begin());
+    // The v1 telemetry payload has exactly five voltage/current pairs.
+    const auto inductorIndex = h->engine.circuit().matrices().inductorIndex;
+    const auto capacitorCount = inductorIndex >= 0 ? static_cast<std::size_t>(inductorIndex) : state.numCaps;
+    h->lastCapCount = std::min(capacitorCount, h->lastCapVoltages.size());
 }
 
 int32_t applyCandidateUpdate(RangemasterHandle* handle,
@@ -70,7 +74,7 @@ extern "C" {
 uint32_t rangemaster_get_config_abi_version(void) { return 1; }
 uint32_t rangemaster_get_config_struct_size(void) { return sizeof(RangemasterConfigC); }
 static int32_t applyFull(RangemasterHandle* h, const RangemasterConfigC* c,
-                         double capUf, double bypassOhms, uint32_t enabled) {
+                         double capUf, double bypassOhms, uint32_t enabled, const rangemaster::PassivePickup* pickup=nullptr) {
     if (!h || !c) return -1;
     if (c->abiVersion != 1 || c->structSize != sizeof(*c)) return -2;
     using namespace rangemaster;
@@ -94,6 +98,7 @@ static int32_t applyFull(RangemasterHandle* h, const RangemasterConfigC* c,
     if (!inRangeFinite(bypassOhms, 0, 1e6)) return -118;
     if (enabled > 1) return -119;
     auto p = h->params;
+    p.circuit.pickup=pickup ? *pickup : PassivePickup{};
     const double capF = capUf * 1e-6;
     if (std::abs(capF - p.circuit.C2) > 1e-15 * p.circuit.C2) p.circuit.C2 = capF;
     p.circuit.bypassOhms = bypassOhms;
@@ -126,6 +131,46 @@ int32_t rangemaster_apply_physical_config(RangemasterHandle* h, const Rangemaste
     if (!h || !c) return -1;
     if (c->extensionVersion != 2) return -2;
     return applyFull(h, &c->base, c->emitterCapUf, c->bypassOhms, c->emitterBypassEnabled);
+}
+static_assert(sizeof(RangemasterSourceConfigC)==216);
+static_assert(offsetof(RangemasterSourceConfigC,windingOhms)==144);
+static_assert(offsetof(RangemasterSourceConfigC,cableF)==208);
+static_assert(offsetof(RangemasterSourceConfigC,extensionVersion)==128);
+static_assert(offsetof(RangemasterSourceConfigC,structSize)==132);
+static_assert(offsetof(RangemasterSourceConfigC,passiveEnabled)==136);
+static_assert(offsetof(RangemasterSourceConfigC,volumeTaper)==140);
+static_assert(offsetof(RangemasterSourceConfigC,inductanceH)==152);
+static_assert(offsetof(RangemasterSourceConfigC,parasiticF)==160);
+static_assert(offsetof(RangemasterSourceConfigC,volumeOhms)==168);
+static_assert(offsetof(RangemasterSourceConfigC,volume)==176);
+static_assert(offsetof(RangemasterSourceConfigC,toneOhms)==184);
+static_assert(offsetof(RangemasterSourceConfigC,tone)==192);
+static_assert(offsetof(RangemasterSourceConfigC,toneF)==200);
+
+int32_t rangemaster_apply_source_config(RangemasterHandle* h, const RangemasterSourceConfigC* c) {
+    if (!h || !c) return -1;
+    if (c->extensionVersion!=3 || c->structSize!=sizeof(*c) || c->physical.extensionVersion!=2) return -2;
+    if (c->passiveEnabled>1 || c->volumeTaper>2) return -120;
+    rangemaster::PassivePickup g{};
+    g.enabled=c->passiveEnabled!=0; g.volumeTaper=static_cast<rangemaster::PotTaper>(c->volumeTaper);
+    g.windingOhms=c->windingOhms; g.inductanceH=c->inductanceH; g.parasiticF=c->parasiticF;
+    g.volumeOhms=c->volumeOhms; g.volume=c->volume; g.toneOhms=c->toneOhms;
+    g.tone=c->tone; g.toneF=c->toneF; g.cableF=c->cableF;
+    return applyFull(h,&c->physical.base,c->physical.emitterCapUf,c->physical.bypassOhms,c->physical.emitterBypassEnabled,&g);
+}
+int32_t rangemaster_get_source_config(const RangemasterHandle* h, RangemasterSourceConfigC* c) {
+    if (!h || !c) return -1;
+    if(c->extensionVersion!=3 || c->structSize!=sizeof(*c)) return -2;
+    const auto rc=rangemaster_get_physical_config(h,&c->physical); if(rc!=1)return rc;
+    const auto& g=h->params.circuit.pickup;
+    c->passiveEnabled=g.enabled; c->volumeTaper=static_cast<uint32_t>(g.volumeTaper);
+    c->windingOhms=g.windingOhms;c->inductanceH=g.inductanceH;c->parasiticF=g.parasiticF;
+    c->volumeOhms=g.volumeOhms;c->volume=g.volume;c->toneOhms=g.toneOhms;c->tone=g.tone;
+    c->toneF=g.toneF;c->cableF=g.cableF;return 1;
+}
+int32_t rangemaster_get_source_probe(const RangemasterHandle* h,double* out,uint32_t count) {
+    if(!h || !out || count<3 || !h->prepared)return 0;
+    out[0]=h->lastProbe.inputTerminalVolts;out[1]=h->lastProbe.inputCurrentAmps;out[2]=h->lastProbe.inductorCurrentAmps;return 1;
 }
 int32_t rangemaster_get_config(const RangemasterHandle* h, RangemasterConfigC* c) {
     if (!h || !c) return -1;

@@ -41,6 +41,17 @@ typedef struct RangemasterPhysicalConfigC {
     uint32_t emitterBypassEnabled;
     uint32_t extensionVersion;
 } RangemasterPhysicalConfigC;
+// Source extension v3, size 216, SI units. Old full configs always select legacy.
+typedef struct RangemasterSourceConfigC {
+    RangemasterPhysicalConfigC physical;
+    uint32_t extensionVersion, structSize, passiveEnabled, volumeTaper;
+    double windingOhms, inductanceH, parasiticF, volumeOhms, volume;
+    double toneOhms, tone, toneF, cableF;
+} RangemasterSourceConfigC;
+int32_t rangemaster_get_source_config(const RangemasterHandle*, RangemasterSourceConfigC*);
+int32_t rangemaster_apply_source_config(RangemasterHandle*, const RangemasterSourceConfigC*);
+// terminal volts, pedal input amps, inductor amps from last internal sub-sample.
+int32_t rangemaster_get_source_probe(const RangemasterHandle*, double*, uint32_t);
 int32_t rangemaster_get_physical_config(const RangemasterHandle*, RangemasterPhysicalConfigC*);
 int32_t rangemaster_apply_physical_config(RangemasterHandle*, const RangemasterPhysicalConfigC*);
 uint32_t rangemaster_get_config_abi_version(void);
@@ -120,7 +131,8 @@ int32_t rangemaster_set_solver_profile(RangemasterHandle* handle, int32_t profil
 int32_t rangemaster_set_gp_ablation(RangemasterHandle* handle, uint32_t mask);
 
 // 18 doubles: Veb,Vcb,Vec,Ic,Ib,Vc,Vb,Ve, five cap voltages, five cap currents.
-// Last internal sub-sample of most recently processed block; returns active cap count.
+// Last internal sub-sample of most recently processed block; returns exported count (max 5).
+// Additional passive-source reactive states are not part of this legacy payload.
 int32_t rangemaster_get_dynamic_state(const RangemasterHandle*, double*, uint32_t count);
 
 // Queries

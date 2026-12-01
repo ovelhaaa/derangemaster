@@ -1,0 +1,22 @@
+M9 passive pickup independent reference load-1000000-v0.2-t0-c1000
+Vexc src 0 AC 1 PWL(0 0 2.6041666666666666e-06 .1)
+Rp src coil 5800
+Lp coil hot 2.2
+Cp hot 0 100p
+Rupper hot wiper 246182.10497093541
+Rlower wiper 0 3817.8950290645944
+Vtone hot tc 0
+Ctone tc 0 47n
+Ccable wiper 0 1.0000000000000001e-09
+Rload wiper 0 1000000
+.control
+set wr_singlescale
+set wr_vecnames
+set numdgt=17
+ac dec 40 20 20000
+wrdata ac.dat v(wiper)
+tran 2.6041666666666666e-06 .03 0 3.2552083333333332e-07
+wrdata tran.dat v(wiper) i(Lp) v(hot) v(tc)
+quit
+.endc
+.end

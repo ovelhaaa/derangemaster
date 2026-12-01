@@ -1,0 +1,11 @@
+{
+  "native_tests": 12,
+  "vitest_tests": 25,
+  "build_metadata_tests": 1,
+  "browser_passed": 42,
+  "browser_explicit_skips": 6,
+  "source_browser_passed": 4,
+  "build": "GNU14.2 Release; Emscripten3.1.62; Node24 local",
+  "musical_approval": false,
+  "physical_dropout_qualification": false
+}

@@ -24,6 +24,7 @@ struct DcOperatingPoint {
 
 struct NodeProbe {
     double vin{0.0};
+    double inputTerminalVolts{0.0}, inputCurrentAmps{0.0}, inductorCurrentAmps{0.0};
     double vout{0.0};
     double vb{0.0};
     double ve{0.0};
@@ -42,12 +43,12 @@ struct NodeProbe {
 };
 
 struct CircuitState {
-    static constexpr std::size_t kMaxCaps = 5;
+    static constexpr std::size_t kMaxCaps = 9;
 
     std::size_t numCaps{3};
-    std::array<double, kMaxCaps> x{};        // Nodal DK capacitor states x[n]
-    std::array<double, kMaxCaps> vcLast{};   // Physical capacitor voltages v_C[n]
-    std::array<double, kMaxCaps> icLast{};   // Physical capacitor currents i_C[n]
+    std::array<double, kMaxCaps> x{};        // Reactive incoming histories for the next solve (slot L uses volts)
+    std::array<double, kMaxCaps> vcLast{};   // Capacitor voltage; final L slot stores amperes
+    std::array<double, kMaxCaps> icLast{};   // Capacitor current; final L slot stores inductor volts
     std::array<double, 2> vnPrev{0.12, -5.5};
     std::array<double, 2> fPrev{0.0, 0.0};
     double lastOutputVolts{0.0};

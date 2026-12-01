@@ -1,4 +1,5 @@
 import createRangemasterModule from './rangemaster_dsp.js';
+import { DEFAULT_PICKUP } from '../state/pickups';
 import { BUILD_INFO } from './build-info';
 import {
   ablationToMask,
@@ -11,6 +12,9 @@ import {
 import { getTransistorMeta } from '../state/transistors';
 
 export interface RangemasterWasmModule {
+  _rangemaster_get_source_config(h: number, ptr: number): number;
+  _rangemaster_apply_source_config(h: number, ptr: number): number;
+  _rangemaster_get_source_probe(h: number, ptr: number, count: number): number;
   HEAPU8: Uint8Array;
   HEAP32: Int32Array;
   HEAPU32: Uint32Array;
@@ -88,16 +92,22 @@ export function applyFullConfigToHandle(
   if (M._rangemaster_get_config_abi_version() !== 1 || M._rangemaster_get_config_struct_size() !== 104) {
     return { ok: false, error: 'Configuration ABI mismatch; rebuild WASM' };
   }
-  const ptr = M._malloc(128);
+  const ptr = M._malloc(216);
   if (!ptr) return { ok: false, error: 'Configuration allocation failed' };
   try {
     writeConfig(new DataView(M.HEAPU8.buffer, ptr, 104), cfg);
-    const v = new DataView(M.HEAPU8.buffer, ptr, 128);
+    const v = new DataView(M.HEAPU8.buffer, ptr, 216);
     const cap = cfg.emitterCapUf === undefined ? 47 : cfg.emitterCapUf, ohms = cfg.bypassOhms === undefined ? 0 : cfg.bypassOhms;
     if (![cap, ohms].every(Number.isFinite) || (cfg.emitterBypassEnabled !== undefined && typeof cfg.emitterBypassEnabled !== 'boolean')) throw new Error('Invalid emitter configuration');
     v.setFloat64(104, cap, true); v.setFloat64(112, ohms, true);
     v.setUint32(120, cfg.emitterBypassEnabled === false ? 0 : 1, true); v.setUint32(124, 2, true);
-    const rc = M._rangemaster_apply_physical_config(h, ptr);
+    const g=cfg.pickup ?? DEFAULT_PICKUP;
+    if(typeof g.enabled!=='boolean' || ![0,1,2].includes(g.volumeTaper)) throw new Error('Invalid pickup fields');
+    v.setUint32(128,3,true);v.setUint32(132,216,true);v.setUint32(136,g.enabled?1:0,true);v.setUint32(140,g.volumeTaper,true);
+    [g.windingOhms,g.inductanceH,g.parasiticF,g.volumeOhms,g.volume,g.toneOhms,g.tone,g.toneF,g.cableF].forEach((x,i)=>{
+      if(!Number.isFinite(x))throw new Error('Invalid pickup value');v.setFloat64(144+8*i,x,true);
+    });
+    const rc = M._rangemaster_apply_source_config(h, ptr);
     return rc === 1 ? { ok: true } : { ok: false, error: `Configuration rejected: ${CONFIG_FIELDS[-rc - 100] ?? 'ABI/core failure'} (${rc})` };
   } catch (err) {
     return { ok: false, error: String(err) };

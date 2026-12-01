@@ -1,0 +1,7 @@
+{
+  "max_output_error_v": 1.1457652115414926e-05,
+  "max_terminal_error_v": 1.9636698235303085e-07,
+  "max_pedal_current_error_a": 5.607197523305483e-11,
+  "max_inductor_current_error_a": 4.6153075148258517e-11,
+  "scope": "One SC profile, volume .6 log, tone .5, cable470pF, GP-AC OC44-02 bypass47 ohm, 0.1V single500Hz, 384kHz versus adaptive SPICE. Behavioral GP currents independent of DK/native derivatives; safe-exp limiting not exercised. Not a universal SPICE BJT equivalence."
+}

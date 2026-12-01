@@ -1,0 +1,342 @@
+{
+  "version": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at https://ngspice.sourceforge.io/bugrep.html\n** Creation Date: Aug 11 2026   13:55:25\n******\n",
+  "cases": [
+    {
+      "load_ohms": 10000,
+      "volume": 1,
+      "tone": 1,
+      "cable_pf": 0.0,
+      "max_ac_complex_error": 3.331391796911832e-16,
+      "max_step_errors": [
+        3.702635776763855e-05,
+        1.824945456920426e-10,
+        3.702635776763855e-05,
+        2.143566327002672e-08
+      ],
+      "peak_energy_j": 1.2376758502204739e-10,
+      "energy_balance_error_j": -5.7732036877372875e-22,
+      "resonance_hz": 20.0
+    },
+    {
+      "load_ohms": 10000,
+      "volume": 0.6,
+      "tone": 0.5,
+      "cable_pf": 470.00000000000006,
+      "max_ac_complex_error": 7.775354953989597e-17,
+      "max_step_errors": [
+        5.2913568833627675e-06,
+        8.369602328503465e-10,
+        0.00018024726527852877,
+        2.956191617198803e-07
+      ],
+      "peak_energy_j": 2.2046836124238578e-10,
+      "energy_balance_error_j": 4.248606421225488e-22,
+      "resonance_hz": 20.0
+    },
+    {
+      "load_ohms": 10000,
+      "volume": 0.2,
+      "tone": 0,
+      "cable_pf": 1000.0000000000001,
+      "max_ac_complex_error": 8.845388854693245e-18,
+      "max_step_errors": [
+        6.524454317910542e-09,
+        7.414536296709211e-11,
+        5.346723352599062e-07,
+        5.346723352599062e-07
+      ],
+      "peak_energy_j": 3.3564037747318355e-10,
+      "energy_balance_error_j": -1.3764802380765226e-22,
+      "resonance_hz": 399.0524629937761
+    },
+    {
+      "load_ohms": 22000,
+      "volume": 1,
+      "tone": 1,
+      "cable_pf": 0.0,
+      "max_ac_complex_error": 3.7238012298709097e-16,
+      "max_step_errors": [
+        7.601122099508921e-05,
+        3.0641584104151215e-10,
+        7.601122099508921e-05,
+        4.486267140869625e-08
+      ],
+      "peak_energy_j": 1.3630988602253518e-10,
+      "energy_balance_error_j": -7.279447884408066e-22,
+      "resonance_hz": 20.0
+    },
+    {
+      "load_ohms": 22000,
+      "volume": 0.6,
+      "tone": 0.5,
+      "cable_pf": 470.00000000000006,
+      "max_ac_complex_error": 1.1974619112552428e-16,
+      "max_step_errors": [
+        7.470197916502592e-06,
+        8.388688851773516e-10,
+        0.00018028451284950002,
+        2.963398481603727e-07
+      ],
+      "peak_energy_j": 2.2076073689086427e-10,
+      "energy_balance_error_j": 8.615603067622629e-23,
+      "resonance_hz": 20.0
+    },
+    {
+      "load_ohms": 22000,
+      "volume": 0.2,
+      "tone": 0,
+      "cable_pf": 1000.0000000000001,
+      "max_ac_complex_error": 7.410741937918042e-18,
+      "max_step_errors": [
+        7.716320142919787e-09,
+        7.414548195192779e-11,
+        5.346723657429681e-07,
+        5.346723657429681e-07
+      ],
+      "peak_energy_j": 3.3567826292951916e-10,
+      "energy_balance_error_j": 7.012940630801138e-23,
+      "resonance_hz": 399.0524629937761
+    },
+    {
+      "load_ohms": 47000,
+      "volume": 1,
+      "tone": 1,
+      "cable_pf": 0.0,
+      "max_ac_complex_error": 3.331798259726381e-16,
+      "max_step_errors": [
+        0.00012377810840974825,
+        4.611743518917539e-10,
+        0.00012377810840974825,
+        7.507131792641577e-08
+      ],
+      "peak_energy_j": 1.56423888472204e-10,
+      "energy_balance_error_j": -6.622097791369832e-22,
+      "resonance_hz": 20.0
+    },
+    {
+      "load_ohms": 47000,
+      "volume": 0.6,
+      "tone": 0.5,
+      "cable_pf": 470.00000000000006,
+      "max_ac_complex_error": 1.5838319836915702e-16,
+      "max_step_errors": [
+        8.80800051567431e-06,
+        8.400828699339976e-10,
+        0.0001803043604568073,
+        2.9679801037084843e-07
+      ],
+      "peak_energy_j": 2.210885136821475e-10,
+      "energy_balance_error_j": 1.161930266695581e-21,
+      "resonance_hz": 20.0
+    },
+    {
+      "load_ohms": 47000,
+      "volume": 0.2,
+      "tone": 0,
+      "cable_pf": 1000.0000000000001,
+      "max_ac_complex_error": 8.697977720075077e-18,
+      "max_step_errors": [
+        8.352626695534529e-09,
+        7.414554782737417e-11,
+        5.346723803160205e-07,
+        5.346723803160205e-07
+      ],
+      "peak_energy_j": 3.3569967713554634e-10,
+      "energy_balance_error_j": -1.0957816670854811e-21,
+      "resonance_hz": 399.0524629937761
+    },
+    {
+      "load_ohms": 100000,
+      "volume": 1,
+      "tone": 1,
+      "cable_pf": 0.0,
+      "max_ac_complex_error": 3.3307142486596306e-16,
+      "max_step_errors": [
+        0.00015902463269364228,
+        6.60663846243119e-10,
+        0.00015902463269364228,
+        1.1287316731708104e-07
+      ],
+      "peak_energy_j": 1.7166084225135138e-10,
+      "energy_balance_error_j": -1.1808261738135893e-21,
+      "resonance_hz": 20.0
+    },
+    {
+      "load_ohms": 100000,
+      "volume": 0.6,
+      "tone": 0.5,
+      "cable_pf": 470.00000000000006,
+      "max_ac_complex_error": 1.969044874880853e-16,
+      "max_step_errors": [
+        9.983120213290144e-06,
+        8.407598079390945e-10,
+        0.00018031447864013176,
+        2.9705342972258393e-07
+      ],
+      "peak_energy_j": 2.2137614131860963e-10,
+      "energy_balance_error_j": 2.6356042267470844e-22,
+      "resonance_hz": 20.0
+    },
+    {
+      "load_ohms": 100000,
+      "volume": 0.2,
+      "tone": 0,
+      "cable_pf": 1000.0000000000001,
+      "max_ac_complex_error": 9.341771812940338e-18,
+      "max_step_errors": [
+        8.67626371042434e-09,
+        7.414558213856128e-11,
+        5.34672387355385e-07,
+        5.34672387355385e-07
+      ],
+      "peak_energy_j": 3.357109532362407e-10,
+      "energy_balance_error_j": -1.703992061859237e-22,
+      "resonance_hz": 399.0524629937761
+    },
+    {
+      "load_ohms": 250000,
+      "volume": 1,
+      "tone": 1,
+      "cable_pf": 0.0,
+      "max_ac_complex_error": 3.342213888644167e-16,
+      "max_step_errors": [
+        0.00018303538083148127,
+        8.627455155274663e-10,
+        0.00018303538083148127,
+        1.5285126798997715e-07
+      ],
+      "peak_energy_j": 1.818848997461153e-10,
+      "energy_balance_error_j": -1.3463139951124794e-21,
+      "resonance_hz": 20.0
+    },
+    {
+      "load_ohms": 250000,
+      "volume": 0.6,
+      "tone": 0.5,
+      "cable_pf": 470.00000000000006,
+      "max_ac_complex_error": 2.1613846999907928e-16,
+      "max_step_errors": [
+        1.0650378834696321e-05,
+        8.411543356844544e-10,
+        0.0001803201093921269,
+        2.9720227399760023e-07
+      ],
+      "peak_energy_j": 2.2160640368306863e-10,
+      "energy_balance_error_j": 3.1877472856262304e-22,
+      "resonance_hz": 20.0
+    },
+    {
+      "load_ohms": 250000,
+      "volume": 0.2,
+      "tone": 0,
+      "cable_pf": 1000.0000000000001,
+      "max_ac_complex_error": 9.813077866773595e-18,
+      "max_step_errors": [
+        8.856009133972041e-09,
+        7.414560144964192e-11,
+        5.346723911662927e-07,
+        5.346723911662927e-07
+      ],
+      "peak_energy_j": 3.3571733856682816e-10,
+      "energy_balance_error_j": 1.7680985593320967e-22,
+      "resonance_hz": 399.0524629937761
+    },
+    {
+      "load_ohms": 500000,
+      "volume": 1,
+      "tone": 1,
+      "cable_pf": 0.0,
+      "max_ac_complex_error": 3.510833468576701e-16,
+      "max_step_errors": [
+        0.0001920593964360583,
+        9.627658831655741e-10,
+        0.0001920593964360583,
+        1.7186153715925122e-07
+      ],
+      "peak_energy_j": 1.856774845066828e-10,
+      "energy_balance_error_j": -1.4522189629134092e-21,
+      "resonance_hz": 20.0
+    },
+    {
+      "load_ohms": 500000,
+      "volume": 0.6,
+      "tone": 0.5,
+      "cable_pf": 470.00000000000006,
+      "max_ac_complex_error": 2.306595211858756e-16,
+      "max_step_errors": [
+        1.0917050499285354e-05,
+        8.412916242654766e-10,
+        0.00018032202635065979,
+        2.972540663421358e-07
+      ],
+      "peak_energy_j": 2.2170219769743432e-10,
+      "energy_balance_error_j": 8.091118860475725e-22,
+      "resonance_hz": 20.0
+    },
+    {
+      "load_ohms": 500000,
+      "volume": 0.2,
+      "tone": 0,
+      "cable_pf": 1000.0000000000001,
+      "max_ac_complex_error": 9.341771812940338e-18,
+      "max_step_errors": [
+        8.917133788758727e-09,
+        7.414560805692243e-11,
+        5.346723924468856e-07,
+        5.346723924468856e-07
+      ],
+      "peak_energy_j": 3.3571953082691124e-10,
+      "energy_balance_error_j": -1.1707449100980993e-21,
+      "resonance_hz": 399.0524629937761
+    },
+    {
+      "load_ohms": 1000000,
+      "volume": 1,
+      "tone": 1,
+      "cable_pf": 0.0,
+      "max_ac_complex_error": 4.441739050683927e-16,
+      "max_step_errors": [
+        0.0001967855941724494,
+        1.0190693741374203e-09,
+        0.0001967855941724494,
+        1.8255701484950193e-07
+      ],
+      "peak_energy_j": 1.876517496099893e-10,
+      "energy_balance_error_j": -1.2143011392278446e-21,
+      "resonance_hz": 20.0
+    },
+    {
+      "load_ohms": 1000000,
+      "volume": 0.6,
+      "tone": 0.5,
+      "cable_pf": 470.00000000000006,
+      "max_ac_complex_error": 2.3714374201337736e-16,
+      "max_step_errors": [
+        1.1042146257275558e-05,
+        8.413613975411627e-10,
+        0.00018032299251248627,
+        2.972803878918052e-07
+      ],
+      "peak_energy_j": 2.2175469185733324e-10,
+      "energy_balance_error_j": -2.9127097319523487e-22,
+      "resonance_hz": 20.0
+    },
+    {
+      "load_ohms": 1000000,
+      "volume": 0.2,
+      "tone": 0,
+      "cable_pf": 1000.0000000000001,
+      "max_ac_complex_error": 8.673617379884035e-18,
+      "max_step_errors": [
+        8.9479269515466e-09,
+        7.414561137983268e-11,
+        5.346723930891312e-07,
+        5.346723930891312e-07
+      ],
+      "peak_energy_j": 3.357206393276452e-10,
+      "energy_balance_error_j": -1.680986101072606e-22,
+      "resonance_hz": 399.0524629937761
+    }
+  ],
+  "scope": "21 linear source configurations; SPICE adaptive transient versus native trapezoidal; GP transistor is excluded, not equated."
+}

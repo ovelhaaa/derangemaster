@@ -89,7 +89,18 @@ inline double applyPotTaper(double x, PotTaper taper, double deltaDb = 40.0) noe
     return 1.0 - applyPotTaper(1.0 - xc, PotTaper::Logarithmic, deltaDb);
 }
 
+// Generic passive source. SI units; values are engineering hypotheses.
+struct PassivePickup {
+    bool enabled{false};
+    double windingOhms{5800}, inductanceH{2.2}, parasiticF{100e-12};
+    double volumeOhms{250e3}, volume{1}, toneOhms{250e3}, tone{1};
+    double toneF{47e-9}, cableF{470e-12};
+    PotTaper volumeTaper{PotTaper::Logarithmic};
+    bool operator==(const PassivePickup&) const noexcept = default;
+};
+
 struct CircuitParameters {
+    PassivePickup pickup{};
     // Physical component values (SI units: Ohms, Farads, Volts)
     double Rin{1.0e3};    // Reference source resistance (1 kOhm, DAFx-17 Fig. 8; 0 for DAFx-16/Ch.6)
     double R1{470.0e3};   // Base bias resistor to -Vcc rail (470 kOhm)

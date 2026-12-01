@@ -1,3 +1,4 @@
+import { GuitarInteraction } from './GuitarInteraction';
 import React, { useState } from 'react';
 import { characterToOhms, ohmsToCharacter } from '../state/character';
 import { ContinuousRange } from './ContinuousRange';
@@ -97,6 +98,7 @@ export const PerformancePanel: React.FC<PerformancePanelProps> = (props) => {
 
   return (
     <section className="panel" aria-label="Performance Controls">
+      <GuitarInteraction config={config} onUpdate={props.onUpdateConfig} advanced={props.mode === 'Research'} probe={telemetry?.sourceProbe} />
       <div className="section-header">
         <h2 className="section-title">Performance &amp; Audio Pipeline</h2>
         {telemetry?.switching && (

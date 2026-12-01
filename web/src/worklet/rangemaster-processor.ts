@@ -1,3 +1,4 @@
+import { DEFAULT_PICKUP } from '../state/pickups';
 import { LAB_LATENCY, readAligned } from '../audio/LatencyAlignment';
 import {
   applyFullConfigToHandle,
@@ -34,11 +35,15 @@ function nowMicros(): number {
 }
 
 function cloneConfig(c: DspSlotConfig): DspSlotConfig {
-  return { ...c, gpAblation: { ...c.gpAblation } };
+  return { ...c, pickup: c.pickup ? { ...c.pickup } : undefined, gpAblation: { ...c.gpAblation } };
 }
 
+function pickupStructure(c: DspSlotConfig): string {
+  const g={...(c.pickup ?? DEFAULT_PICKUP),volume:(c.pickup?.volume ?? 1)===0?0:(c.pickup?.volume ?? 1)===1?1:.5,tone:(c.pickup?.tone ?? 1)===0?0:1}; return JSON.stringify(g);
+}
 function isStructuralChange(a: DspSlotConfig, b: DspSlotConfig): boolean {
   return (
+    pickupStructure(a)!==pickupStructure(b) ||
     (a.emitterCapUf ?? 47) !== (b.emitterCapUf ?? 47) ||
     ((a.bypassOhms ?? 0) === 0) !== ((b.bypassOhms ?? 0) === 0) ||
     (a.emitterBypassEnabled ?? true) !== (b.emitterBypassEnabled ?? true) ||
@@ -53,6 +58,7 @@ function isStructuralChange(a: DspSlotConfig, b: DspSlotConfig): boolean {
 function isCategoryAOnly(a: DspSlotConfig, b: DspSlotConfig): boolean {
   return (
     !isStructuralChange(a, b) &&
+    JSON.stringify(a.pickup ?? DEFAULT_PICKUP)===JSON.stringify(b.pickup ?? DEFAULT_PICKUP) &&
     (a.bypassOhms ?? 0) === (b.bypassOhms ?? 0) &&
     a.boost === b.boost &&
     a.potTaper === b.potTaper &&
@@ -567,6 +573,8 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
     const dcOp = readDcOpFromPtr(M, this.dcPtr);
     const capCount = M._rangemaster_get_dynamic_state(this.hActive, this.diagPtr, 18);
     const dynamicState = Array.from(new Float64Array(M.HEAPF64.buffer, this.diagPtr, 18));
+    M._rangemaster_get_source_probe(this.hActive,this.diagPtr,3);
+    const sourceProbe=Array.from(new Float64Array(M.HEAPF64.buffer,this.diagPtr,3));
     const cond = readConditioning(M, this.hActive, this.condPtr);
 
     const timings = Array.from(this.timingRing.subarray(0, Math.min(this.timingCount, 4096))).sort((a,b) => a-b);
@@ -621,7 +629,7 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
         processTimeMaxUs: this.procUsMax,
         quantumBudgetUs,
         deadlineOverruns: this.deadlineOverruns,
-        dynamicState, capCount,
+        dynamicState, capCount, sourceProbe,
         dcOp,
         diag,
         cond,

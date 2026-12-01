@@ -1,3 +1,4 @@
+import { pickupListening } from '../state/pickups';
 import { M8_CANDIDATES } from '../state/m8Candidates';
 import { M81_PRESETS } from '../state/m81Candidates';
 import React, { useState } from 'react';
@@ -6,7 +7,7 @@ import { NOMINAL_DEFAULT_CONFIG } from '../state/presets';
 import { TRANSISTOR_CATALOG } from '../state/transistors';
 
 const base = (): DspSlotConfig => structuredClone({ ...NOMINAL_DEFAULT_CONFIG, engine: 'gp-ac', transistorId: 'oc44-02', oversampling: 8, rangeNf: 4.7, boost: 1 });
-const CHARACTER_RATINGS = ['Harshness', 'Metallic character', 'Natural saturation', 'Body', 'Clarity', 'Articulation', 'Compression', 'Pick response', 'Chords', 'Listening fatigue'];
+const CHARACTER_RATINGS = ['Harshness', 'Metallic character', 'Natural saturation', 'Body', 'Clarity', 'Articulation', 'Compression', 'Pick response', 'Chords', 'Listening fatigue', 'Volume cleanup', 'Sustain', 'Pickup sensitivity', 'Musical usefulness'];
 export const LISTENING_SESSIONS: Array<{ title: string; note: string; candidates: Array<{ name: string; config: DspSlotConfig }> }> = [
   { title: 'Distortion Character', note: 'Physical hypotheses A-E; no approved winner. Compare Direct, Cabinet and explicit Aux Amp + Cabinet using the same DI or live input, physical input voltage and RMS match. Use Blind Test for concealed identities.', candidates: M8_CANDIDATES },
   { title: '01 · Engine Selection', note: 'EM/GP nominal comparison. Engine E is an independent experimental comparison.',
@@ -21,7 +22,8 @@ export const LISTENING_SESSIONS: Array<{ title: string; note: string; candidates
     candidates: [{ name: 'Full GP', config: base() }, ...Object.keys(base().gpAblation).map(flag => ({ name: `Without ${flag}`, config: { ...base(), gpAblation: { ...base().gpAblation, [flag]: false } } }))] },
   { title: '06 · Oversampling', note: '73 sample laboratory alignment. Use guitar and extreme multitone/sine stimuli.',
     candidates: ([2, 4, 8, 16] as OversamplingFactor[]).map(oversampling => ({ name: `${oversampling}×`, config: { ...base(), oversampling } })) },
-  { title: 'Continuous Character & Voicing', note: 'Exploratory, not approved. Character: compare 100/220/470 Ω to original. Bias: Sweet Bias. Range/Wide Drive: Midrange and Wide. Monitoring: explicitly compare linear reference and minimum-phase Balanced using the cabinet buttons; monitoring is not hidden in a DSP preset. Use Blind Test, ties and no audible difference.', candidates: [M81_PRESETS[0],M81_PRESETS[2],M81_PRESETS[3],M81_PRESETS[1],M81_PRESETS[4],M81_PRESETS[5]] },
+  { title: 'Pickup Loading & Guitar Cleanup', note: 'Experiments A-E: buffered/passive, physical volume versus equal digital attenuation (set Drive manually), pickup, cable and Character. Same excitation approximation and monitoring. Start Raw Level; repeat RMS Match and Blind Test. No musical winner selected.', candidates: pickupListening(base()) },
+  { title: 'Continuous Character & Voicing', note: 'Exploratory, not approved. Character: compare 100/220/470 Ω to original. Bias: Sweet Bias. Range/Wide Drive: Midrange and Wide. Monitoring: explicitly compare linear reference and minimum-phase Balanced using the cabinet buttons; monitoring is not hidden in a DSP preset. Use Blind Test, ties and no audible difference.', candidates: [M81_PRESETS[0],M81_PRESETS[2],M81_PRESETS[3],M81_PRESETS[1],M81_PRESETS[4],M81_PRESETS[5], M81_PRESETS[6]] },
 ];
 
 export const ListeningSession: React.FC<{ context: Record<string, unknown>; onCompare: (a: DspSlotConfig, b: DspSlotConfig) => void }> = ({ onCompare, context }) => {
@@ -32,7 +34,7 @@ export const ListeningSession: React.FC<{ context: Record<string, unknown>; onCo
   const [log, setLog] = useState<unknown[]>(() => { try { return JSON.parse(localStorage.getItem('derangemaster-listening-v1') || '[]'); } catch { return []; } });
   const current = LISTENING_SESSIONS[session];
   const save = () => {
-    const next = [...log, { session: current.title, candidates: [current.candidates[0], current.candidates[candidate]], preference, ...(current.title === 'Distortion Character' ? { ratings } : {}), notes, timestamp: new Date().toISOString(), context: structuredClone(context) }];
+    const next = [...log, { session: current.title, candidates: [current.candidates[0], current.candidates[candidate]], preference, ...(['Distortion Character','Pickup Loading & Guitar Cleanup'].includes(current.title) ? { ratings } : {}), notes, timestamp: new Date().toISOString(), context: structuredClone(context) }];
     setLog(next);
     try { localStorage.setItem('derangemaster-listening-v1', JSON.stringify(next)); setStorageError(''); }
     catch { setStorageError('Local storage unavailable. Export session JSON to retain these results.'); }
@@ -47,7 +49,7 @@ export const ListeningSession: React.FC<{ context: Record<string, unknown>; onCo
       <select aria-label="Listening candidate" value={candidate} onChange={e => { setCandidate(Number(e.target.value)); setRatings({}); }}>{current.candidates.map((c, i) => <option key={c.name} value={i}>{c.name}</option>)}</select>
       <button className="btn" onClick={() => onCompare(current.candidates[0].config, current.candidates[candidate].config)}>Load baseline A / candidate B</button>
       <select aria-label="Listening preference" value={preference} onChange={e => setPreference(e.target.value)}><option value="tie">Tie / no audible difference</option><option value="A">Prefer baseline A</option><option value="B">Prefer candidate B</option><option value="undecided">Undecided / partial session</option></select>
-      {current.title === 'Distortion Character' && <div style={{display:'flex',gap:12,flexWrap:'wrap'}}>{CHARACTER_RATINGS.map(name=><label key={name}>{name}<select aria-label={name} value={ratings[name] || ''} onChange={e=>setRatings({...ratings,[name]:e.target.value})}><option value="">Not assessed</option><option>A stronger</option><option>B stronger</option><option>No audible difference</option><option>Undecided</option></select></label>)}</div>}
+      {['Distortion Character','Pickup Loading & Guitar Cleanup'].includes(current.title) && <div style={{display:'flex',gap:12,flexWrap:'wrap'}}>{CHARACTER_RATINGS.map(name=><label key={name}>{name}<select aria-label={name} value={ratings[name] || ''} onChange={e=>setRatings({...ratings,[name]:e.target.value})}><option value="">Not assessed</option><option>A stronger</option><option>B stronger</option><option>No audible difference</option><option>Undecided</option></select></label>)}</div>}
       <textarea aria-label="Listening notes" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Clarity, dynamics, articulation, treble aggression, body, saturation, pick attack, chords, amplifier interaction…" />
       <button className="btn" onClick={save}>Save locally ({log.length})</button>
       <button className="btn" onClick={() => { const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 'M8-physical-extension-2', entries: log }, null, 2)], { type: 'application/json' })); const a = document.createElement('a'); a.href = url; a.download = 'derangemaster-listening.json'; a.click(); URL.revokeObjectURL(url); }}>Export session JSON</button>

@@ -1,0 +1,254 @@
+[
+  {
+    "kind": "sine",
+    "noise_rms": 0,
+    "L_error_factor": 1,
+    "relative_rms_error": 0.01069207111473097,
+    "peak_inverse_gain": 3.951892792953606
+  },
+  {
+    "kind": "sine",
+    "noise_rms": 0,
+    "L_error_factor": 1.2,
+    "relative_rms_error": 0.017485026142024372,
+    "peak_inverse_gain": 4.221026314992498
+  },
+  {
+    "kind": "sine",
+    "noise_rms": 0.0001,
+    "L_error_factor": 1,
+    "relative_rms_error": 0.011011821715100184,
+    "peak_inverse_gain": 3.951892792953606
+  },
+  {
+    "kind": "sine",
+    "noise_rms": 0.0001,
+    "L_error_factor": 1.2,
+    "relative_rms_error": 0.017709449287884246,
+    "peak_inverse_gain": 4.221026314992498
+  },
+  {
+    "kind": "sine",
+    "noise_rms": 0.001,
+    "L_error_factor": 1,
+    "relative_rms_error": 0.02846785762659898,
+    "peak_inverse_gain": 3.951892792953606
+  },
+  {
+    "kind": "sine",
+    "noise_rms": 0.001,
+    "L_error_factor": 1.2,
+    "relative_rms_error": 0.03319942543955978,
+    "peak_inverse_gain": 4.221026314992498
+  },
+  {
+    "kind": "noise",
+    "noise_rms": 0,
+    "L_error_factor": 1,
+    "relative_rms_error": 0.6745949134990978,
+    "peak_inverse_gain": 3.951892792953606
+  },
+  {
+    "kind": "noise",
+    "noise_rms": 0,
+    "L_error_factor": 1.2,
+    "relative_rms_error": 0.6897279123673451,
+    "peak_inverse_gain": 4.221026314992498
+  },
+  {
+    "kind": "noise",
+    "noise_rms": 0.0001,
+    "L_error_factor": 1,
+    "relative_rms_error": 0.6746611327212991,
+    "peak_inverse_gain": 3.951892792953606
+  },
+  {
+    "kind": "noise",
+    "noise_rms": 0.0001,
+    "L_error_factor": 1.2,
+    "relative_rms_error": 0.6898030342930411,
+    "peak_inverse_gain": 4.221026314992498
+  },
+  {
+    "kind": "noise",
+    "noise_rms": 0.001,
+    "L_error_factor": 1,
+    "relative_rms_error": 0.6809018303519949,
+    "peak_inverse_gain": 3.951892792953606
+  },
+  {
+    "kind": "noise",
+    "noise_rms": 0.001,
+    "L_error_factor": 1.2,
+    "relative_rms_error": 0.6967616506579655,
+    "peak_inverse_gain": 4.221026314992498
+  },
+  {
+    "kind": "multitone",
+    "noise_rms": 0,
+    "L_error_factor": 1,
+    "relative_rms_error": 0.009643571960952411,
+    "peak_inverse_gain": 3.951892792953606
+  },
+  {
+    "kind": "multitone",
+    "noise_rms": 0,
+    "L_error_factor": 1.2,
+    "relative_rms_error": 0.18154343646239543,
+    "peak_inverse_gain": 4.221026314992498
+  },
+  {
+    "kind": "multitone",
+    "noise_rms": 0.0001,
+    "L_error_factor": 1,
+    "relative_rms_error": 0.010577340243035777,
+    "peak_inverse_gain": 3.951892792953606
+  },
+  {
+    "kind": "multitone",
+    "noise_rms": 0.0001,
+    "L_error_factor": 1.2,
+    "relative_rms_error": 0.18159023088814263,
+    "peak_inverse_gain": 4.221026314992498
+  },
+  {
+    "kind": "multitone",
+    "noise_rms": 0.001,
+    "L_error_factor": 1,
+    "relative_rms_error": 0.04514621800279982,
+    "peak_inverse_gain": 3.951892792953606
+  },
+  {
+    "kind": "multitone",
+    "noise_rms": 0.001,
+    "L_error_factor": 1.2,
+    "relative_rms_error": 0.1875136493670368,
+    "peak_inverse_gain": 4.221026314992498
+  },
+  {
+    "kind": "impulse",
+    "noise_rms": 0,
+    "L_error_factor": 1,
+    "relative_rms_error": 0.6720377274495459,
+    "peak_inverse_gain": 3.951892792953606
+  },
+  {
+    "kind": "impulse",
+    "noise_rms": 0,
+    "L_error_factor": 1.2,
+    "relative_rms_error": 0.6872943726359234,
+    "peak_inverse_gain": 4.221026314992498
+  },
+  {
+    "kind": "impulse",
+    "noise_rms": 0.0001,
+    "L_error_factor": 1,
+    "relative_rms_error": 0.7772211190153737,
+    "peak_inverse_gain": 3.951892792953606
+  },
+  {
+    "kind": "impulse",
+    "noise_rms": 0.0001,
+    "L_error_factor": 1.2,
+    "relative_rms_error": 0.8040590341876643,
+    "peak_inverse_gain": 4.221026314992498
+  },
+  {
+    "kind": "impulse",
+    "noise_rms": 0.001,
+    "L_error_factor": 1,
+    "relative_rms_error": 3.9135164261419164,
+    "peak_inverse_gain": 3.951892792953606
+  },
+  {
+    "kind": "impulse",
+    "noise_rms": 0.001,
+    "L_error_factor": 1.2,
+    "relative_rms_error": 4.178701126303242,
+    "peak_inverse_gain": 4.221026314992498
+  },
+  {
+    "kind": "note",
+    "noise_rms": 0,
+    "L_error_factor": 1,
+    "relative_rms_error": 0.010886386067863373,
+    "peak_inverse_gain": 3.951892792953606
+  },
+  {
+    "kind": "note",
+    "noise_rms": 0,
+    "L_error_factor": 1.2,
+    "relative_rms_error": 0.012527492799188057,
+    "peak_inverse_gain": 4.221026314992498
+  },
+  {
+    "kind": "note",
+    "noise_rms": 0.0001,
+    "L_error_factor": 1,
+    "relative_rms_error": 0.012948781032588182,
+    "peak_inverse_gain": 3.951892792953606
+  },
+  {
+    "kind": "note",
+    "noise_rms": 0.0001,
+    "L_error_factor": 1.2,
+    "relative_rms_error": 0.01460614817813698,
+    "peak_inverse_gain": 4.221026314992498
+  },
+  {
+    "kind": "note",
+    "noise_rms": 0.001,
+    "L_error_factor": 1,
+    "relative_rms_error": 0.07072516559554118,
+    "peak_inverse_gain": 3.951892792953606
+  },
+  {
+    "kind": "note",
+    "noise_rms": 0.001,
+    "L_error_factor": 1.2,
+    "relative_rms_error": 0.07574225979833907,
+    "peak_inverse_gain": 4.221026314992498
+  },
+  {
+    "kind": "chord",
+    "noise_rms": 0,
+    "L_error_factor": 1,
+    "relative_rms_error": 0.010911659820246737,
+    "peak_inverse_gain": 3.951892792953606
+  },
+  {
+    "kind": "chord",
+    "noise_rms": 0,
+    "L_error_factor": 1.2,
+    "relative_rms_error": 0.01170605151361413,
+    "peak_inverse_gain": 4.221026314992498
+  },
+  {
+    "kind": "chord",
+    "noise_rms": 0.0001,
+    "L_error_factor": 1,
+    "relative_rms_error": 0.013682363313789454,
+    "peak_inverse_gain": 3.951892792953606
+  },
+  {
+    "kind": "chord",
+    "noise_rms": 0.0001,
+    "L_error_factor": 1.2,
+    "relative_rms_error": 0.014667473403501809,
+    "peak_inverse_gain": 4.221026314992498
+  },
+  {
+    "kind": "chord",
+    "noise_rms": 0.001,
+    "L_error_factor": 1,
+    "relative_rms_error": 0.08314185305593688,
+    "peak_inverse_gain": 3.951892792953606
+  },
+  {
+    "kind": "chord",
+    "noise_rms": 0.001,
+    "L_error_factor": 1.2,
+    "relative_rms_error": 0.08865794700164845,
+    "peak_inverse_gain": 4.221026314992498
+  }
+]

@@ -1,0 +1,25 @@
+{
+  "max_output_error_v": 0.32387814856044583,
+  "max_cap_voltage_error_v": 2.3583553554473724e-07,
+  "max_cap_current_error_a": 1.970707684286423e-05,
+  "scope": "GP behavioral terminal currents, native constant junction caps, explicit terminal resistances; time-varying 47 to 470 ohm resistor. SPICE adaptive MNA independent of DK companion history. Safe-exp limiting not exercised at 0.1 V excitation. Abrupt switching excites trapezoidal ringing; not qualified click-free.",
+  "max_output_error_away_from_switch_v": 0.003160331559615731,
+  "policies": [
+    {
+      "policy": "instant",
+      "max_adjacent_output_step_v": 0.9544249515733021
+    },
+    {
+      "policy": "increments",
+      "max_adjacent_output_step_v": 0.102991575105986
+    },
+    {
+      "policy": "adaptive",
+      "max_adjacent_output_step_v": 0.37222937507833254
+    },
+    {
+      "policy": "slew",
+      "max_adjacent_output_step_v": 0.17212781113607933
+    }
+  ]
+}
