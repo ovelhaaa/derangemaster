@@ -1,5 +1,4 @@
 import { test,expect } from 'vitest';
-import fs from 'node:fs';
 import { syntheticCabinet } from '../src/audio/MonitoringGraph';
 test('cepstral cabinets preserve reference passband and concentrate early energy',()=>{
  const sampleRate=48000;
@@ -16,5 +15,5 @@ test('cepstral cabinets preserve reference passband and concentrate early energy
   if(kind==='balanced'){expect(maxPassbandDb).toBeLessThan(.2);expect(centroid).toBeLessThan(100);expect(t50).toBeLessThan(100);}
   rows.push({kind,taps:h.length,centroid_samples:centroid,t50_samples:t50,max_reference_passband_difference_db:maxPassbandDb,response:points,impulse:Array.from(h)});
  }
- fs.mkdirSync('../artifacts/m81',{recursive:true});fs.writeFileSync('../artifacts/m81/cabinets.json',JSON.stringify(rows,null,2));
+ expect(rows).toHaveLength(4);
 });

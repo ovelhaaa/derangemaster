@@ -137,7 +137,8 @@ export class MonitoringGraph {
     };
     smooth(this.preAmp.gain,amp ? settings.ampDrive : 1);
     smooth(this.postAmp.gain,amp ? settings.ampOutput : 1);
-    smooth(this.postCabinet.gain,cabinet ? settings.cabinetLevel * (settings.compensate && this.ir ? this.compensationGain : 1) : 1);
+    if (rewire) { this.postCabinet.gain.cancelScheduledValues(this.ctx.currentTime); this.postCabinet.gain.setValueAtTime(cabinet ? settings.cabinetLevel * (settings.compensate && this.ir ? this.compensationGain : 1) : 1,this.ctx.currentTime); }
+    else smooth(this.postCabinet.gain,cabinet ? settings.cabinetLevel * (settings.compensate && this.ir ? this.compensationGain : 1) : 1);
     if (this.ctx instanceof AudioContext) this.output.gain.setTargetAtTime(volume, this.ctx.currentTime, .015);
     else this.output.gain.value = volume;
   }
@@ -150,7 +151,8 @@ export class StereoMeter {
   private peakHold=0;
   private overloadWindows=0;
   reset() { this.peakHold=0;this.overloadWindows=0; }
-  constructor(ctx: BaseAudioContext, node: AudioNode) {
+  private lastReadTime=-1;
+  constructor(private ctx: BaseAudioContext, node: AudioNode) {
     const splitter = ctx.createChannelSplitter(2); node.connect(splitter);
     this.analysers = [0, 1].map(c => { const a = ctx.createAnalyser(); a.fftSize = 2048; splitter.connect(a, c); return a; });
   }
@@ -161,7 +163,7 @@ export class StereoMeter {
       for (const x of this.data) { peak = Math.max(peak, Math.abs(x)); sum += x * x; }
       rms = Math.max(rms, Math.sqrt(sum / this.data.length));
     }
-    this.peakHold=Math.max(peak,this.peakHold);if(peak>1)++this.overloadWindows;
+    if (this.ctx.state === 'running' && this.ctx.currentTime > this.lastReadTime) { this.peakHold=Math.max(peak,this.peakHold);if(peak>1)++this.overloadWindows;this.lastReadTime=this.ctx.currentTime; }
     return { peak, rms, over: peak > 1, peakHold:this.peakHold,overloadWindows:this.overloadWindows,overloadLatched:this.overloadWindows>0 };
   }
 }

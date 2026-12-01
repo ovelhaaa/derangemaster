@@ -39,7 +39,7 @@ export function MonitoringAudit({ engine, ready }: { engine: RangemasterAudioEng
     </svg>
     <p className="mono">{status?.response.map(p=>`${p.hz} Hz: ${p.db.toFixed(1)} dB`).join(' · ')}</p>
     <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap' }}>{Object.entries(levels).map(([name, v]) => <div key={name} style={{ color: v.over ? '#ff6050' : undefined }}>
-      <strong>{name}</strong><br />{v.peak > 0 ? (20 * Math.log10(v.peak)).toFixed(1) : '−∞'} dBFS pk · RMS {v.rms.toFixed(4)} {v.over && 'OVER FS'} · Hold {(v.peakHold ?? v.peak).toFixed(3)} FS · Windows {v.overloadWindows ?? 0} {v.overloadLatched && 'OVERLOAD LATCHED'}
+      <strong>{name}</strong><br />{v.peak > 0 ? (20 * Math.log10(v.peak)).toFixed(1) : '−∞'} dBFS pk · RMS {v.rms.toFixed(4)} {v.over && 'OVER FS'} · Hold {(v.peakHold === undefined ? 'Not measured' : v.peakHold.toFixed(3))} FS · Windows {v.overloadWindows ?? 'Not measured'} {v.overloadLatched && 'OVERLOAD LATCHED'}
     </div>)}</div>
     <p>Meters report maximum channel peak/RMS in recent windows; they do not certify absence of brief overloads. Circuit Output + Match includes Output Trim and Level Match. Input Calibration remains V/FS; Circuit Output is controlled by Output Trim.</p>
   </section>;

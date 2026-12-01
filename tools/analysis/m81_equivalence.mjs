@@ -6,7 +6,7 @@ import {pathToFileURL} from 'node:url';
 const {default:create}=await import(pathToFileURL(path.resolve('build-wasm/rangemaster_dsp.js')));
 const M=await create(),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'m81-'));
 try {
- const executable=['build/m8/test_m81_state.exe','build/test_m81_state.exe','build/test_m81_state'].find(p=>fs.existsSync(p));if(!executable)throw Error('Build test_m81_state first');
+ const executable=['build/m8/test_m81_state.exe','build/m8/test_m81_state','build/test_m81_state.exe','build/test_m81_state'].find(p=>fs.existsSync(p));if(!executable)throw Error('Build test_m81_state first');
  const file=path.join(tmp,'trace.bin');execFileSync(path.resolve(executable),[file]);const native=fs.readFileSync(file);
  const h=M._rangemaster_create(),c=M._malloc(128),ip=M._malloc(1024),op=M._malloc(1024),v=new DataView(M.HEAPU8.buffer,c,128);
  v.setUint32(0,1,true);v.setUint32(4,104,true);v.setUint32(124,2,true);
