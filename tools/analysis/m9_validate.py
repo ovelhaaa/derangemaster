@@ -6,6 +6,10 @@ from scipy.interpolate import interp1d
 ROOT=Path(__file__).resolve().parents[2]
 OUT=ROOT/'artifacts/m9'; OUT.mkdir(parents=True,exist_ok=True)
 NET=ROOT/'tests/spice/m9'; NET.mkdir(parents=True,exist_ok=True)
+def find_probe():
+ for name in ['build/m8/m9-probe.exe','build/m8/m9-probe','build/m9-probe.exe','build/m9-probe']:
+  if (ROOT/name).is_file():return ROOT/name
+ raise FileNotFoundError('Build the m9-probe CMake target first')
 def run(exe,*args):return subprocess.check_output([str(exe),*map(str,args)],cwd=ROOT,text=True)
 def native(exe,*args):return np.genfromtxt(io.StringIO(run(exe,*args)),delimiter=',',names=True)
 def reference(f,load,volume,tone,cable):
@@ -17,8 +21,8 @@ def reference(f,load,volume,tone,cable):
  return h
 
 def main():
- ap=argparse.ArgumentParser();ap.add_argument('--ngspice',required=True);ap.add_argument('--probe',default='build/m8/m9-probe.exe');args=ap.parse_args()
- spice=Path(args.ngspice).resolve();exe=Path(args.probe).resolve();version=run(spice,'--version');(OUT/'ngspice-version.txt').write_text(version)
+ ap=argparse.ArgumentParser();ap.add_argument('--ngspice',required=True);ap.add_argument('--probe',default=None);args=ap.parse_args()
+ spice=Path(args.ngspice).resolve();exe=Path(args.probe).resolve() if args.probe else find_probe();version=run(spice,'--version');(OUT/'ngspice-version.txt').write_text(version)
  rows=[];fs=384000;dt=1/fs
  for load in [10000,22000,47000,100000,250000,500000,1000000]:
   for volume,tone,cable in [(1,1,0),(.6,.5,470e-12),(.2,0,1000e-12)]:

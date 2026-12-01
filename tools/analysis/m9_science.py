@@ -1,9 +1,9 @@
 import json,sys
 from pathlib import Path
 import numpy as np
-from m9_validate import native,reference
+from m9_validate import native,reference,find_probe
 from m9_interaction import amplitude
-root=Path(__file__).resolve().parents[2];out=root/'artifacts/m9';exe=root/'build/m8/m9-probe.exe'
+root=Path(__file__).resolve().parents[2];out=root/'artifacts/m9';exe=find_probe()
 rows=[]
 for f in [50,100,200,500,1000,2000,4000,8000,16000]:
  for mode in ['legacy','passive']:

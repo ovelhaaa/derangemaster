@@ -4,8 +4,8 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import resample_poly
 root=Path(__file__).resolve().parents[2];sys.path.insert(0,str(root/'tools/analysis'))
-from m9_validate import native,reference
-out=root/'artifacts/m9';exe=root/'build/m8/m9-probe.exe'
+from m9_validate import native,reference,find_probe
+out=root/'artifacts/m9';exe=find_probe()
 def amplitude(x,t,f):
  w=np.hanning(len(x));return 2*np.sum((x-np.mean(x))*w*np.exp(-2j*np.pi*f*t))/sum(w)
 def metrics(n):
