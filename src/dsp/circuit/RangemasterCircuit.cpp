@@ -10,6 +10,55 @@ namespace rangemaster {
 
 namespace {
 
+// Solve the capacitor-voltage constraints at the switching instant. Eliminating
+// x from vC = DC*x + EC*u + FC*f gives a two-port algebraic BJT problem.
+// No integration step, charge change, or old capacitor current is used.
+bool reanchorResistance(const NodalDkMatrices& m, const CircuitParameters& params,
+                        const NewtonSolver& solver, BjtEvalFn fn, const void* ctx,
+                        CircuitState& s) noexcept {
+    constexpr auto N = CircuitState::kMaxCaps;
+    double a[N][N + 3]{};
+    const double u[2]{s.lastInputVolts, params.Vcc};
+    for (std::size_t i = 0; i < m.numCaps; ++i) {
+        for (std::size_t j = 0; j < m.numCaps; ++j) a[i][j] = m.D_C[i][j];
+        a[i][m.numCaps] = s.vcLast[i] - m.E_C[i][0]*u[0] - m.E_C[i][1]*u[1];
+        for (std::size_t j = 0; j < 2; ++j) a[i][m.numCaps+1+j] = m.F_C[i][j];
+    }
+    for (std::size_t k = 0; k < m.numCaps; ++k) {
+        std::size_t pivot = k;
+        for (std::size_t i=k+1; i<m.numCaps; ++i)
+            if (std::abs(a[i][k]) > std::abs(a[pivot][k])) pivot=i;
+        if (!std::isfinite(a[pivot][k]) || std::abs(a[pivot][k]) < 1e-20) return false;
+        for (std::size_t j=0; j<m.numCaps+3; ++j) std::swap(a[k][j], a[pivot][j]);
+        const double d=a[k][k];
+        for (std::size_t j=k; j<m.numCaps+3; ++j) a[k][j]/=d;
+        for (std::size_t i=0; i<m.numCaps; ++i) if (i!=k) {
+            const double c=a[i][k];
+            for (std::size_t j=k; j<m.numCaps+3; ++j) a[i][j]-=c*a[k][j];
+        }
+    }
+    std::array<double,2> p{};
+    double f[2][2]{};
+    for (std::size_t i=0; i<2; ++i) {
+        p[i]=m.E_N[i][0]*u[0]+m.E_N[i][1]*u[1];
+        for (std::size_t j=0; j<2; ++j) f[i][j]=m.F_N[i][j];
+        for (std::size_t k=0; k<m.numCaps; ++k) {
+            p[i]+=m.D_N[i][k]*a[k][m.numCaps];
+            for (std::size_t j=0; j<2; ++j) f[i][j]-=m.D_N[i][k]*a[k][m.numCaps+1+j];
+        }
+    }
+    const auto sol=solver.solve(p,f,s.vnPrev,s.vnPrev,p,fn,ctx,nullptr);
+    if (!sol.converged || !sol.eval.valid) return false;
+    for (std::size_t k=0; k<m.numCaps; ++k) {
+        s.x[k]=a[k][m.numCaps]-a[k][m.numCaps+1]*sol.eval.f[0]-a[k][m.numCaps+2]*sol.eval.f[1];
+        s.icLast[k]=s.x[k]-m.gC[k]*s.vcLast[k];
+        if (!std::isfinite(s.x[k]) || !std::isfinite(s.icLast[k])) return false;
+    }
+    s.vnPrev=sol.vn;
+    s.fPrev={sol.eval.f[0], sol.eval.f[1]};
+    return true;
+}
+
 BjtEvaluation evalEmThunk(double veb, double vcb, const void* ctx) noexcept {
     const auto* p = static_cast<const EbersMollParams*>(ctx);
     return evaluateEbersMoll(veb, vcb, *p);
@@ -118,6 +167,7 @@ bool solveDcOperatingPointCandidate(const CircuitParameters& params,
         outState.vnPrev = res.vn;
         outState.fPrev = {res.eval.f[0], res.eval.f[1]};
         outState.lastOutputVolts = 0.0;
+        outState.lastInputVolts = 0.0;
     }
     (void)profile;
     (void)effectiveGp;
@@ -284,6 +334,12 @@ bool RangemasterCircuit::updateParameters(const CircuitParameters& newParams) no
         return false;
     }
 
+    if (!resetDyn && newParams.bypassOhms != params_.bypassOhms &&
+        newParams.C1 == params_.C1 && newParams.C2 == params_.C2 && newParams.C3 == params_.C3 &&
+        !reanchorResistance(candMat, newParams, candSolver, evalFn, bjtCtx, candState)) {
+        return false;
+    }
+
     // Commit atomically
     params_ = newParams;
     profile_ = candProfile;
@@ -428,6 +484,7 @@ double RangemasterCircuit::processSampleImpl(double vinVolts, NodeProbe* probe) 
     state_.vnPrev = sol.vn;
     state_.fPrev = {f0, f1};
     state_.lastOutputVolts = vout;
+    state_.lastInputVolts = vinVolts;
 
     pPrevValid_ = p;
     vnPrevValid_ = sol.vn;

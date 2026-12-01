@@ -25,7 +25,7 @@ function block(p: any, phase: number, kind = 'sine') {
   const input = new Float32Array(128), out = new Float32Array(128);
   for (let i = 0; i < 128; ++i) {
     const t = phase * 128 + i;
-    input[i] = kind === 'impulse' ? (t === 0 ? 0.5 : 0) : kind === 'noise' ? Math.sin(t * 123.4567) * .3 : kind === 'multitone' ? .2 * (Math.sin(t * .02) + Math.sin(t * .131)) : .4 * Math.sin(t * .057);
+    input[i] = kind === 'silence' ? 0 : kind === 'impulse' ? (t === 0 ? 0.5 : 0) : kind === 'noise' ? Math.sin(t * 123.4567) * .3 : kind === 'multitone' ? .2 * (Math.sin(t * .02) + Math.sin(t * .131)) : kind === 'di' ? Math.exp(-(t%12000)/3000)*.3*(Math.sin(t*.02)+.5*Math.sin(t*.04)) : .4 * Math.sin(t * .057);
   }
   p.process([[input]], [[out]]); expect(Array.from(out).every(Number.isFinite)).toBe(true); return out;
 }
@@ -199,3 +199,31 @@ test('M8 physical topology transitions, rejection and restoration', async () => 
   const telemetry=p.port.messages.filter((m:any)=>m.type==='telemetry').at(-1).telemetry;
   expect(telemetry.capCount).toBe(5);expect(telemetry.dynamicState.every(Number.isFinite)).toBe(true);
 });
+
+test('M81 positive resistance automation, rates and measured discontinuities', async () => {
+  const rows:any[]=[];
+  for (const hz of [10,20,30,60]) for (const stimulus of ['sine','impulse','multitone','noise','di','silence']) {
+    const p=new Processor(); const initial={...cfg(),bypassOhms:47,oversampling:8};
+    await p.initWasm(new Uint8Array(wasm).buffer,initial,'A');p.physicalUpdateHz=hz;
+    let id=0,previous=0,maxDelta=0,peak=0;const latencies:number[]=[];
+    for(let b=0;b<300;b++) {
+      if(b%6===0) {
+        p.handleMessage({type:'set-config',requestId:++id,slot:'A',config:{...initial,bypassOhms:47+800*(.5+.5*Math.sin(b*.04))},levelMatchGain:1});
+        p.handleMessage({type:'set-config',requestId:++id,slot:'A',config:{...initial,bypassOhms:-1},levelMatchGain:1});
+      }
+      const out=block(p,b,stimulus);
+      for(const y of out){maxDelta=Math.max(maxDelta,Math.abs(y-previous));peak=Math.max(peak,Math.abs(y));previous=y;}
+      expect(['WARMUP','CROSSFADE']).not.toContain(p.state);
+    }
+    p.handleMessage({type:'set-config',requestId:++id,slot:'A',config:{...initial,bypassOhms:220},levelMatchGain:1});
+    let waited=0;while(p.activeRequestId!==id && waited<50){block(p,300+waited,stimulus);waited++;}
+    expect(p.activeRequestId).toBe(id);latencies.push(waited*128/48);
+    expect(p.structuralTransitions).toBe(0);expect(p.parametricApplications).toBeGreaterThan(1);
+    const t=p.port.messages.filter((m:any)=>m.type==='telemetry').at(-1).telemetry;
+    expect(t.diag.nonFiniteEvents).toBe(0);expect(t.diag.convergenceFailures).toBe(0);
+    expect(peak).toBeLessThan(2); // numerical excursion bound, not a perceptual click threshold
+    rows.push({hz,stimulus,max_adjacent_delta_fs:maxDelta,peak_fs:peak,final_request_ms:latencies[0],applications:p.parametricApplications,coalesced:p.coalescedRequests});
+    p.handleMessage({type:'dispose'});
+  }
+  fs.mkdirSync('../artifacts/m81',{recursive:true});fs.writeFileSync('../artifacts/m81/automation.json',JSON.stringify(rows,null,2));
+},120000);
