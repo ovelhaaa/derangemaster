@@ -50,8 +50,11 @@ bool reanchorResistance(const NodalDkMatrices& m, const CircuitParameters& param
     const auto sol=solver.solve(p,f,s.vnPrev,s.vnPrev,p,fn,ctx,nullptr);
     if (!sol.converged || !sol.eval.valid) return false;
     for (std::size_t k=0; k<m.numCaps; ++k) {
-        s.x[k]=a[k][m.numCaps]-a[k][m.numCaps+1]*sol.eval.f[0]-a[k][m.numCaps+2]*sol.eval.f[1];
-        s.icLast[k]=s.x[k]-m.gC[k]*s.vcLast[k];
+        const double xConstraint=a[k][m.numCaps]-a[k][m.numCaps+1]*sol.eval.f[0]-a[k][m.numCaps+2]*sol.eval.f[1];
+        // The constraint solve yields incoming history. Convert its current
+        // to outgoing history, as processSampleImpl does after each solve.
+        s.icLast[k]=m.gC[k]*s.vcLast[k]-xConstraint;
+        s.x[k]=m.gC[k]*s.vcLast[k]+s.icLast[k];
         if (!std::isfinite(s.x[k]) || !std::isfinite(s.icLast[k])) return false;
     }
     s.vnPrev=sol.vn;

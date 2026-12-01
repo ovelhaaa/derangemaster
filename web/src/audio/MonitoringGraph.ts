@@ -60,6 +60,8 @@ export class MonitoringGraph {
   private readonly cabinetInput: GainNode;
   private readonly cabinetBus: GainNode;
   private cabinetMix: GainNode;
+  private irSwapEnd: number | null = null;
+  private pendingIr: AudioBuffer | null = null;
   private readonly shaper: WaveShaperNode;
   private volume = 1;
   private wired = false;
@@ -79,19 +81,36 @@ export class MonitoringGraph {
   setIr(ir: AudioBuffer) {
     if (![1, 2].includes(ir.numberOfChannels) || ir.sampleRate !== this.ctx.sampleRate) throw new Error('IR must be mono/stereo at context sample rate (decodeAudioData resamples files)');
     for (let c = 0; c < ir.numberOfChannels; c++) if (!ir.getChannelData(c).every(Number.isFinite)) throw new Error('Non-finite IR');
+    // Complete the complementary two-path fade before installing the latest
+    // queued IR. Retiming only one of several fading paths breaks unity gain.
+    if (this.irSwapEnd !== null) { this.pendingIr = ir; return; }
     // Replace only after validation; previous IR survives failures.
+    const installingFirstIr=this.ir === null;
     const compensationGain = irInfo(ir).compensationGain;
     if(this.ir && this.ctx instanceof AudioContext && this.ctx.state==='running') {
       const old=this.convolver,oldMix=this.cabinetMix;
       const next=this.ctx.createConvolver(),mix=this.ctx.createGain();next.normalize=false;next.buffer=ir;
       this.cabinetInput.connect(next);next.connect(mix);mix.connect(this.cabinetBus);
       const now=this.ctx.currentTime;
+      const end=now+.025;
+      this.irSwapEnd=end;
       mix.gain.setValueAtTime(0,now);mix.gain.linearRampToValueAtTime(1,now+.025);
       oldMix.gain.cancelScheduledValues(now);oldMix.gain.setValueAtTime(oldMix.gain.value,now);oldMix.gain.linearRampToValueAtTime(0,now+.025);
       this.convolver=next;this.cabinetMix=mix;
-      setTimeout(()=>{this.cabinetInput.disconnect(old);old.disconnect();oldMix.disconnect();},60);
+      const finish=()=>{
+        // Audio time can pause independently of the main-thread timer.
+        if (this.ctx.state !== 'closed' && this.ctx.currentTime < end) {
+          setTimeout(finish,Math.max(5,(end-this.ctx.currentTime)*1000));return;
+        }
+        this.cabinetInput.disconnect(old);old.disconnect();oldMix.disconnect();
+        this.irSwapEnd=null;
+        const pending=this.pendingIr;this.pendingIr=null;
+        if (pending && this.ctx.state !== 'closed') this.setIr(pending);
+      };
+      setTimeout(finish,25);
     } else this.convolver.buffer = ir;
-    this.ir = ir; this.compensationGain = compensationGain; this.wired = false;
+    this.ir = ir; this.compensationGain = compensationGain;
+    if (installingFirstIr) this.wired = false;
     this.configure(this.mode, this.settings, this.volume);
   }
   configure(mode: MonitorMode, settings: MonitoringSettings, volume: number) {

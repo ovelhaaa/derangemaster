@@ -38,16 +38,25 @@ int main(int argc, char** argv) {
     for (double r : {10.,22.,33.,47.,68.,100.,150.,220.,330.,470.,680.,1000.,1500.,2200.,47.}) {
       const auto before=c.state(); p.bypassOhms=r; CHECK(c.updateParameters(p)); const auto after=c.state();
       const auto& m=c.matrices();
+      // D_C consumes incoming history (gC*vC - iC). Stored x is outgoing
+      // history (gC*vC + iC), ready for the next integration sample.
+      std::array<double, CircuitState::kMaxCaps> incoming{};
+      for (std::size_t k=0;k<m.numCaps;++k)
+        incoming[k]=m.gC[k]*after.vcLast[k]-after.icLast[k];
       for (std::size_t i=0;i<m.numCaps;++i) {
         CHECK(after.vcLast[i]==before.vcLast[i]);
         CHECK(m.cVals[i]*after.vcLast[i]==m.cVals[i]*before.vcLast[i]);
         double v=m.E_C[i][0]*after.lastInputVolts+m.E_C[i][1]*p.Vcc;
-        for (std::size_t k=0;k<m.numCaps;++k) v+=m.D_C[i][k]*after.x[k];
+        for (std::size_t k=0;k<m.numCaps;++k) v+=m.D_C[i][k]*incoming[k];
         for (int j=0;j<2;++j) v+=m.F_C[i][j]*after.fPrev[j];
         maxConstraint=std::max(maxConstraint,std::abs(v-after.vcLast[i]));
         CHECK(std::abs(v-after.vcLast[i])<1e-7);
         CHECK(std::abs(after.x[i]-m.gC[i]*after.vcLast[i]-after.icLast[i])<1e-12);
       }
+      double emitter=m.E_P[1][0]*after.lastInputVolts+m.E_P[1][1]*p.Vcc;
+      for (std::size_t k=0;k<m.numCaps;++k) emitter+=m.D_P[1][k]*incoming[k];
+      for (int j=0;j<2;++j) emitter+=m.F_P[1][j]*after.fPrev[j];
+      CHECK(std::abs(after.icLast[1]-(emitter-after.vcLast[1])/r)<1e-9);
       const double y=c.processSampleVolts(after.lastInputVolts);
       maxJump=std::max(maxJump,std::abs(y-before.lastOutputVolts)); CHECK(std::isfinite(y));
       for (int i=0;i<256;++i) CHECK(std::isfinite(c.processSampleVolts(amp*std::sin(i*.013))));

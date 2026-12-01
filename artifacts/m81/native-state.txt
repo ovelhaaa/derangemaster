@@ -1,1 +1,4 @@
-max_cap_constraint_V=3.13638e-15 max_first_sample_delta_V=0.672033
+calibrated_supply=3 max_difference_V=0
+calibrated_supply=9 max_difference_V=0
+calibrated_supply=12 max_difference_V=0
+max_cap_constraint_V=3.55271e-15 max_first_sample_delta_V=4.48244
