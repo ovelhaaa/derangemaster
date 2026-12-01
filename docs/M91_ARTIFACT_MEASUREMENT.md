@@ -1,0 +1,11 @@
+# Transition measurements
+
+Independent validation uses the same piecewise resistance trajectory, excitation, GP equations, fixed capacitances and terminal resistances in native and ngspice. Each native timestamp is interpolated from the finer independent trace. Native changes resistance before advancing from the previous endpoint; therefore the reference event is at .01-1/internalFs seconds, matching M9's convention. Moving the reference event to .01 would introduce a timing error.
+
+Windows: before [0,.01-dt), immediate [.01-dt,.0103), recovery [.0103,.025), settled [.025,.04). A long slew has further events in recovery; that window is not falsely called a single-event free decay. Records include max/RMS and output-relative error, signed DC residual, integrated output residual V^2*s, Hann-window high-frequency residual above 20 kHz, C2 voltage/current and pickup L current/voltage. Legacy L columns are placeholders and must not be interpreted physically.
+
+Output residual energy is not joules. `linear-fixtures.json` separately evaluates physical storage energy with C/L weights against exact matrix-exponential solutions. Full nonlinear energy balance including every source/dissipator is not yet qualified. Windowed HF energy depends on length/window and is comparative only within identical trajectories. Maximum adjacent step and alternating projection are diagnostic, not isolated click measures.
+
+`transition-audit.json` removes junction caps as an explicit physics ablation, exercises silence, small/moderate/intense sine, impulse, burst and multitone, and reports convergence. There is no oversampler or input scaling in that audit: an artifact present there cannot originate exclusively from the decimator or changing V/FS. Decimated listening files separately use the production engine and filters. Cross-trajectory differences cannot isolate numerical error.
+
+`m91_present.py` exports every measured event sample into Viewer JSON. It renders no fabricated trace and does not smooth peaks. Diagnostic residual WAVs are named RESIDUAL-not-pedal, have explicit reference subtraction and 9 V scaling, and are distinct from normal listening audio. Automation sideband sweeps, psychoacoustic audibility thresholds and a single universal recovery-time criterion remain unqualified.

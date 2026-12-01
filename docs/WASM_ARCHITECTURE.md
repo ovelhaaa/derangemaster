@@ -78,3 +78,10 @@ At positive resistance updates the native core solves the fixed capacitor-voltag
 ## M9 extension
 
 M9 source extension v3 (216 bytes) preserves v1/v2 full imports as Legacy/Buffered. A/B, offline and Worklet paths share the same source configuration serializer. See M9_COUPLED_CIRCUIT_ARCHITECTURE.md.
+
+
+## M9.1 dynamic integration research
+
+Research-only policy v1 configures physical-time localized BE/theta integration without changing circuit configuration ABI v1/v2/v3. The DSP prepares distinct companion matrix sets during configuration, preserves physical C/L endpoints and transforms histories without advancing time. Default policy is unchanged trapezoidal. Character slew is bounded at callback boundaries; requested/applied/final-confirmed states are distinct, and later valid IDs supersede ramps. Research settings are session-only. See [event integration](M91_EVENT_LOCALIZED_INTEGRATION.md) and [physical smoothing](M91_PHYSICAL_SMOOTHING.md).
+
+WASM keeps fixed 16 MiB memory, reserves 256 KiB stack and enables overflow checking to accommodate bounded alternate-matrix transactions. Existing oversampling limits, 2x2 Newton solve, structural replay/crossfade and sample-loop allocation policy remain. Research telemetry reports processed damping samples, entered events and alternate matrix preparations at the established telemetry interval.

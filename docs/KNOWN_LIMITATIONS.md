@@ -95,3 +95,8 @@ Cepstral cabinets reduce energy delay; group delay remains frequency-dependent a
 ## M9 extension
 
 M9 adds a hypothetical passive electrical source, not a physical string/magnetic model. Abrupt physical updates can excite short trapezoidal ringing; the new high-Q replay/warmup range is not comprehensively qualified. DI reconstruction is an offline bounded electrical estimate. See M9_IMPLEMENTATION_REPORT.md and M9_DI_RECONSTRUCTION.md.
+
+
+## M9.1 qualification boundary
+
+Localized BE reduces selected matched-reference Character transition errors; it is experimental and does not establish universal absence of clicks or musical approval. Original integration remains the production default. Full nonlinear SPICE coverage of the transistor/source/Range catalog, alternative slew laws, total nonlinear energy accounting, automation sidebands and long real-time browser soak remain partial. Ideal Volume/Tone endpoints still use structural replay and can respond more slowly. The 16,384-sample warmup remains conservative rather than an automatically shortened pole estimate. See [M9.1 implementation and acceptance status](M91_IMPLEMENTATION_REPORT.md).

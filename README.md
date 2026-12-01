@@ -149,3 +149,8 @@ Eight experimental presets, Continuous Character & Voicing, and synthetic minimu
 ## M9 physical source experiment
 
 Legacy/Buffered remains the default. Guitar Interaction optionally resolves a passive pickup, physical volume/tone pots and cable inside the pedal MNA network. Research exposes electrical values and measured reference curves; the Pickup Loading & Guitar Cleanup session supplies exploratory comparisons. A common DI can be colored twice in passive mode. DI load reconstruction is an experimental offline CLI, not a realtime input mode. See [implementation and open qualification items](docs/M9_IMPLEMENTATION_REPORT.md) and [listening guide](docs/M9_LISTENING_GUIDE.md).
+
+
+## M9.1 — Dynamic Integration Lab (experimental)
+
+M9.1 adds opt-in event-localized Backward Euler/theta integration, bounded physical Character slew, measured transition viewing and the **Dynamic Controls & Transition Quality** listening session in Research. Original production integration and sound remain the default. See [implementation and acceptance status](docs/M91_IMPLEMENTATION_REPORT.md), [independent reference qualification](docs/M91_SPICE_VALIDATION.md) and the [short listening guide](docs/M91_LISTENING_GUIDE.md). Numerical results are not musical approval.

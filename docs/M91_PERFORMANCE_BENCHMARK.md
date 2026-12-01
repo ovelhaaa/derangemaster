@@ -1,0 +1,11 @@
+# Performance and robustness methodology
+
+`m91-bench` records 48/96 kHz, 4/8/16x, Legacy/passive, original/BE/slew/combined. It uses steady_clock, identical deterministic input, 100 Hz scheduled physical updates and 0.2 seconds of audio per row. Reported sample/block times **include** amortized parameter updates; separate mean physical update and configuration preparation are also reported. These short offline measurements do not measure physical audio dropout and are not percentile callback statistics.
+
+An M9 baseline binary can be built from `m91_bench.cpp` using M91_BASELINE and the core library at commit 68d453c; it runs the original policy only. New/default circuit bytes, candidate preparation cost and nonlinear evaluation/iteration counts are retained. No allocation occurs in the native sample loop. Research stores one additional matrix set per circuit; fixed WASM memory remains 16 MiB, stack reserve rises to 256 KiB with overflow checks.
+
+`web/browser/m91-integration.spec.ts` runs a real AudioWorklet in Chromium and Firefox, stores whole-run P50/P95/P99/P99.9/max, budget overruns, clock resolution, coalescence and structural/rebuild counters from existing telemetry, and separates stable, Character, Bias, Boost, Volume, Tone, Range, transistor, pickup, oversampling and A/B phases. Policy rate is held at 60 Hz; same initial circuit/stimulus and muted monitoring are used. Application latency is measured from request to acknowledgment. Histogram percentile resolution remains 100 us; Firefox's clock may be coarser. Do not overinterpret sub-resolution differences.
+
+Benchmarks should run serially after electrical/reference and audio-render processes finish. No adaptive catch-up or silent temporary oversampling reduction is selected. Native tests cover invalid/nonfinite policy/configuration, interrupted events, physical state continuity, rollback and fixed-control identity; real WASM tests include exact endpoint/topology regressions and policy decision equivalence.
+
+Short browser phases and offline renders are not ten-minute real-time soak qualification. A full long Chromium/Firefox automation soak at 4/8x, both sources, maximum stack profiling and full nonlinear energy accounting remain open unless a separately labeled measured artifact is present. No timing estimate is labeled a physical dropout measurement.
