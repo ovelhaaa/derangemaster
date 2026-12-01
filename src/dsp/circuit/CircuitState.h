@@ -51,6 +51,7 @@ struct CircuitState {
     std::array<double, 2> vnPrev{0.12, -5.5};
     std::array<double, 2> fPrev{0.0, 0.0};
     double lastOutputVolts{0.0};
+    double lastInputVolts{0.0};
     DcOperatingPoint dcOp{};
 };
 

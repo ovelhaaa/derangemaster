@@ -40,7 +40,7 @@ function cloneConfig(c: DspSlotConfig): DspSlotConfig {
 function isStructuralChange(a: DspSlotConfig, b: DspSlotConfig): boolean {
   return (
     (a.emitterCapUf ?? 47) !== (b.emitterCapUf ?? 47) ||
-    (a.bypassOhms ?? 0) !== (b.bypassOhms ?? 0) ||
+    ((a.bypassOhms ?? 0) === 0) !== ((b.bypassOhms ?? 0) === 0) ||
     (a.emitterBypassEnabled ?? true) !== (b.emitterBypassEnabled ?? true) ||
     a.engine !== b.engine ||
     a.transistorId !== b.transistorId ||
@@ -53,6 +53,7 @@ function isStructuralChange(a: DspSlotConfig, b: DspSlotConfig): boolean {
 function isCategoryAOnly(a: DspSlotConfig, b: DspSlotConfig): boolean {
   return (
     !isStructuralChange(a, b) &&
+    (a.bypassOhms ?? 0) === (b.bypassOhms ?? 0) &&
     a.boost === b.boost &&
     a.potTaper === b.potTaper &&
     a.boostLinearApprox === b.boostLinearApprox &&
@@ -98,6 +99,10 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
   private warmOutView: Float64Array | null = null;
   private validationHandle = 0;
   private physicalNextSample = 0;
+  private physicalUpdateHz = 20;
+  private coalescedRequests = 0;
+  private structuralTransitions = 0;
+  private parametricApplications = 0;
 
   private activeSlot: SlotId = 'A';
   private candSlot: SlotId = 'A';
@@ -176,6 +181,12 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
     if (!this.ready || !this.M) {
       return;
     }
+    if (type === 'reset-performance-metrics') {
+      this.timingRing.fill(0);this.timingHistogram.fill(0);this.timingCount=0;this.timingWrite=0;
+      this.wholeRunUs=0;this.wholeRunMaxUs=0;this.deadlineOverruns=0;
+      this.procUsSum=0;this.procUsMax=0;this.blockCountStats=0;
+      return;
+    }
     if (type === 'cancel-capture') {
       this.captureLength = 0; this.capturePosition = 0;
     } else if (type === 'capture-reference') {
@@ -201,6 +212,7 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
         this.rejectUpdate(checked.error || 'Invalid match gain', id);
         return;
       }
+      if (this.pendingConfig) ++this.coalescedRequests;
       this.pendingConfig = { config: cloneConfig(cfg), slot, gain: matchGain, id };
       if (this.state === 'IDLE' || this.state === 'REJECTED') this.state = 'REQUEST_PENDING';
     } else if (type === 'set-bypass') {
@@ -314,12 +326,13 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
       if (!digital && this.historyTotal < this.physicalNextSample) return;
       this.pendingConfig = null;
       this.state = 'PREPARE_CANDIDATE';
-      this.physicalNextSample = this.historyTotal + Math.round(sampleRate / 20); // physical cap 20 Hz
+      if (!digital) this.physicalNextSample = this.historyTotal + Math.round(sampleRate / this.physicalUpdateHz);
       if (JSON.stringify(p.config) === JSON.stringify(this.activeConfig) ||
           (p.slot === this.activeSlot && !isStructuralChange(this.activeConfig, p.config))) {
         const result = applyFullConfigToHandle(this.M, this.hActive, p.config);
         if (!result.ok) { this.rejectUpdate(result.error || 'Update failed', p.id); return; }
         this.activeConfig = cloneConfig(p.config);
+        if (!digital) ++this.parametricApplications;
         this.activeSlot = p.slot;
         this.activeRequestId = p.id;
         this.targetLevelMatchGain = p.gain;
@@ -341,6 +354,7 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
       this.candDelayRing.fill(0); // inactive candidate only; fully populated before fade
       this.candDelayWrite = 0;
       this.state = 'WARMUP';
+      ++this.structuralTransitions;
       this.port.postMessage({ type: 'transition-start', requestId: p.id });
     }
     if (this.state === 'WARMUP' && this.warmView && this.warmOutView) {
@@ -582,6 +596,8 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
         transitionState: this.state,
         requestedId: this.requestId, activeRequestId: this.activeRequestId, candidateRequestId: this.candidateRequestId,
         matrixRebuildCount: M._rangemaster_get_matrix_rebuild_count(this.hActive),
+        coalescedRequests: this.coalescedRequests, structuralTransitions: this.structuralTransitions,
+        parametricApplications: this.parametricApplications,
         activeSlot: this.activeSlot,
         bypassed: this.bypassed,
         switching: this.state !== 'IDLE' && this.state !== 'REJECTED',
@@ -596,7 +612,7 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
         callbackCount: this.timingCount,
         wholeRunMeanUs: this.wholeRunUs / Math.max(1, this.timingCount),
         wholeRunMaxUs: this.wholeRunMaxUs,
-        wholeRunP95Us: wholePercentile(.95), wholeRunP99Us: wholePercentile(.99), wholeRunP999Us: wholePercentile(.999),
+        wholeRunP50Us: wholePercentile(.5), wholeRunP95Us: wholePercentile(.95), wholeRunP99Us: wholePercentile(.99), wholeRunP999Us: wholePercentile(.999),
         histogramBinUs: 100, histogramOverflowUs: 102300,
         wasmMemoryBytes: M.HEAPU8.byteLength,
         processP95Us: percentile(0.95), processP99Us: percentile(0.99), processP999Us: percentile(0.999),

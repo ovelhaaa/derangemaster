@@ -139,3 +139,9 @@ Review: [draft PR #1](https://github.com/ovelhaaa/derangemaster/pull/1).
 ## M8 distortion and monitoring investigation
 
 The local M8 implementation adds a qualified shared monitoring graph, synthetic cabinet reference, stage meters, physical emitter degeneration, candidate listening session and reproducible measurements. Start with [the implementation report](docs/M8_IMPLEMENTATION_REPORT.md) and [listening guide](docs/M8_LISTENING_GUIDE.md). The [candidate catalogue](docs/M8_CANDIDATE_CATALOG.md) contains hypotheses for audition, with no approved winner. M8 has not yet been published to GitHub Pages.
+
+## M8.1 continuous physical controls
+
+Character represents the physical emitter bypass resistance (0–1 kΩ main range, exact Advanced Ω and open branch retained). Positive resistance updates preserve capacitor voltage/charge and recompute algebraic currents without replay; zero crossings and C1/C2 changes retain candidate transitions. Extended is the initial presentation; Classic and Research change visibility, and Restore Classic explicitly resets the active slot. Drive = input V/FS, Boost = physical collector pot, Bias = R2, Level = post-circuit trim. C1 applies on gesture release.
+
+Eight experimental presets, Continuous Character & Voicing, and synthetic minimum-phase cabinets are available; nominal startup and M8 A–E remain. Use 8× for reference listening. See [implementation](docs/M81_IMPLEMENTATION_REPORT.md), [mapping](docs/M81_CHARACTER_MAPPING.md), [state transfer](docs/M81_DYNAMIC_STATE_TRANSFER.md), [benchmark](docs/M81_PERFORMANCE_BENCHMARK.md), and [listening guide](docs/M81_LISTENING_GUIDE.md). Raw data/scripts are in artifacts/m81 and tools/analysis/m81_*. These are measured exploratory changes, not user-approved tone or strict realtime/no-click certification.

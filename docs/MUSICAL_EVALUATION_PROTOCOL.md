@@ -31,3 +31,7 @@ For blind trials, calibrate first. Hidden controls and diagnostics remain hidden
 until the decision is revealed. Keep the same loop and monitoring chain. A tie is
 a valid result. Repeat at another input level before selecting product defaults.
 No engine is designated a final winner by these numerical tests.
+
+## M8.1 Continuous Character & Voicing
+
+Use the named session at 8×, repeated DI and fixed monitoring. Compare 0/100/220/470 Ω with nominal bias/C1, then isolate Bias, then Range/Wide Drive. Begin Raw, repeat with recalibrated RMS Match; lower absolute IM amplitude alone does not demonstrate a cleaner nonlinearity. Compare normalized dBc and fundamental gain separately. Compare linear reference and explicitly selected minimum-phase Balanced cabinet, then Open/Dark; cabinet selection is not hidden in a DSP preset. Preserve blind trials, ties, no audible difference and undecided. Record physical JSON and monitoring context; no new default without user feedback.

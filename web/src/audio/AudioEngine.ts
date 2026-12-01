@@ -40,7 +40,7 @@ export class RangemasterAudioEngine {
   private monitoring: MonitoringGraph | null = null;
   private monitoringSettings = { ...DEFAULT_MONITORING };
   private meters: Record<string, StereoMeter> = {};
-  private irName = 'Neutral unit impulse — no cabinet';
+  private irName = 'Neutral unit impulse â€” no cabinet';
   private irError: string | null = null;
   private cabinetAnalysis: (ReturnType<typeof irInfo> & { response: ReturnType<typeof irResponse> }) | null = null;
 
@@ -187,7 +187,9 @@ export class RangemasterAudioEngine {
     this.monitoring?.configure(this.monitorMode, settings, this.monitorVol);
     this.monitoringSettings = { ...settings };
   }
+  resetMonitoringMeters(): void { Object.values(this.meters).forEach(m=>m.reset()); }
   getMonitoringSettings(): MonitoringSettings { return { ...this.monitoringSettings }; }
+  resetPerformanceMetrics(): void { this.workletNode?.port.postMessage({type:'reset-performance-metrics'}); }
   getStageLevels() { return { ...Object.fromEntries(Object.entries(this.meters).map(([k, m]) => [k, m.read()])), 'Circuit Output (pre-match)': this.circuitLevel }; }
   private installCabinetIr(b: AudioBuffer): void {
     const analysis = { ...irInfo(b), response: irResponse(b) };
@@ -198,11 +200,12 @@ export class RangemasterAudioEngine {
     return { name: this.irName, error: this.irError, active: this.monitorMode !== 'direct' && !this.monitoringSettings.cabinetBypassed,
       hash: this.cabinetIrHash, response: [], ...this.cabinetAnalysis };
   }
-  selectCabinet(kind: 'neutral' | 'synthetic'): void {
+  selectCabinet(kind: 'neutral' | 'synthetic' | 'open' | 'balanced' | 'dark'): void {
     if (!this.ctx || !this.monitoring) return;
-    const b = kind === 'neutral' ? this.createDefaultSyntheticDebugNoticeIr(this.ctx.sampleRate) : syntheticCabinet(this.ctx);
+    const b = kind === 'neutral' ? this.createDefaultSyntheticDebugNoticeIr(this.ctx.sampleRate) : syntheticCabinet(this.ctx,kind==='synthetic'?'linear':kind);
     this.installCabinetIr(b); this.cabinetIrHash = null; this.irError = null;
-    this.irName = kind === 'neutral' ? 'Neutral unit impulse — no cabinet' : 'Synthetic guitar speaker FIR v1 (not a cabinet capture)';
+    this.irName = kind === 'neutral' ? 'Neutral unit impulse â€” no cabinet' : 'Synthetic guitar speaker FIR v1 (not a cabinet capture)';
+    if(kind!=='neutral' && kind!=='synthetic')this.irName=`Synthetic ${kind} minimum-phase FIR (not a cabinet capture)`;
   }
 
   async toggleContextSuspend(): Promise<void> {

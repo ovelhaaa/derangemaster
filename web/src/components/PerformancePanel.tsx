@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { characterToOhms, ohmsToCharacter } from '../state/character';
+import { ContinuousRange } from './ContinuousRange';
 import {
   DspSlotConfig,
   MonitorMode,
@@ -13,6 +15,7 @@ import { RotaryKnob } from './RotaryKnob';
 import { WaveformView } from './WaveformView';
 
 interface PerformancePanelProps {
+  mode?: 'Classic' | 'Extended' | 'Research';
   audioReady: boolean;
   config: DspSlotConfig;
   telemetry: WorkletTelemetry | null;
@@ -323,6 +326,12 @@ export const PerformancePanel: React.FC<PerformancePanelProps> = (props) => {
         <div className="pedal-strip">
           <LevelMeter label="IN" peak={inPeak} rms={inRms} />
 
+          {props.mode !== 'Classic' && config.engine !== 'calibrated-oc44' && (config.emitterBypassEnabled ?? true) && <RotaryKnob
+            label="CHARACTER" value={ohmsToCharacter(config.bypassOhms ?? 0)} min={0} max={100} defaultValue={0}
+            displayValue={`${ohmsToCharacter(config.bypassOhms ?? 0).toFixed(1)}%`}
+            subLabel={`${(config.bypassOhms ?? 0).toFixed(2)} Ω${(config.bypassOhms ?? 0)>1000 ? ' · Advanced value' : ' · Emitter degeneration'}`}
+            onChange={v=>props.onUpdateConfig({bypassOhms:characterToOhms(v)})} />}
+
           <RotaryKnob
             label="BOOST"
             value={config.boost}
@@ -353,10 +362,16 @@ export const PerformancePanel: React.FC<PerformancePanelProps> = (props) => {
               })}
             </div>
             <div className="control-sub">Relative C1 passband</div>
+            {props.mode !== 'Classic' && <ContinuousRange value={config.rangeNf} onCommit={rangeNf=>props.onUpdateConfig({rangeNf})} />}
           </div>
 
+          <RotaryKnob label="BIAS" value={config.biasTrim} min={0.25} max={4} defaultValue={1} logarithmic
+            displayValue={`${(68*config.biasTrim).toFixed(2)} kΩ`}
+            subLabel="Physical R2 · no automatic rebias"
+            onChange={biasTrim=>props.onUpdateConfig({biasTrim})} />
+
           <RotaryKnob
-            label="INPUT"
+            label="DRIVE"
             value={config.inputVolts}
             min={0.05}
             max={2.0}
@@ -368,17 +383,17 @@ export const PerformancePanel: React.FC<PerformancePanelProps> = (props) => {
           />
 
           <RotaryKnob
-            label="OUTPUT"
+            label="LEVEL"
             value={config.outputTrimDb}
             min={-36}
             max={24}
             defaultValue={0}
             displayValue={`${config.outputTrimDb >= 0 ? '+' : ''}${config.outputTrimDb.toFixed(1)} dB`}
-            subLabel={telemetry?.clipped ? 'CLIPPING (>0 dBFS)' : 'Smoothed post-trim'}
+            subLabel={telemetry?.clipped ? 'Above 1 FS · destination overload risk' : 'Smoothed post-trim'}
             onChange={(v) => props.onUpdateConfig({ outputTrimDb: Number(v.toFixed(2)) })}
           />
 
-          <div className="control-cell" style={{ gap: '8px' }}>
+          <div className="control-cell" style={{ gap: '8px', gridColumn: 'span 2' }}>
             <button
               className={`bypass-btn ${bypassed ? 'bypassed' : ''}`}
               onClick={props.onToggleBypass}

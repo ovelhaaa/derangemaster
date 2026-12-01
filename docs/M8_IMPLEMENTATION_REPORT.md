@@ -1,6 +1,6 @@
 # M8 — Implementation report
 
-Baseline: `d5c5a77`, later M7.1 revision than the requested baseline. Local work dated 2026-11-27. Existing untracked research PDFs/download scripts were not modified. This is an experimental M8 implementation and measured candidate delivery, not musical approval or a hardware-equivalence claim.
+Baseline: `d5c5a77` (M7.1), incorporated by the requested merge commit `29898b6`; it is not a later revision. Local work dated 2026-11-27. Existing untracked research PDFs/download scripts were not modified. This is an experimental M8 implementation and measured candidate delivery, not musical approval or a hardware-equivalence claim.
 
 Implemented:
 

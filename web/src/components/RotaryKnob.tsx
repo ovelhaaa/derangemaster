@@ -89,10 +89,12 @@ export const RotaryKnob: React.FC<RotaryKnobProps> = ({
   const handleKeyDown = (e: React.KeyboardEvent<SVGSVGElement>) => {
     if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
       e.preventDefault();
-      onChange(fromNorm(norm + 0.025));
+      onChange(fromNorm(norm + (e.shiftKey ? 0.0025 : 0.025)));
     } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
       e.preventDefault();
-      onChange(fromNorm(norm - 0.025));
+      onChange(fromNorm(norm - (e.shiftKey ? 0.0025 : 0.025)));
+    } else if (e.key === 'Home' && defaultValue !== undefined) {
+      e.preventDefault(); onChange(defaultValue);
     }
   };
 
@@ -109,7 +111,7 @@ export const RotaryKnob: React.FC<RotaryKnobProps> = ({
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuenow={Number(value.toFixed(4))}
-        style={{ cursor: dragging ? 'ns-resize' : 'grab', outline: 'none', touchAction: 'none' }}
+        style={{ cursor: dragging ? 'ns-resize' : 'grab', touchAction: 'none' }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

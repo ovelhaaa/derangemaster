@@ -1,0 +1,34 @@
+{
+  "native_ctest": {
+    "passed": 11,
+    "failed": 0
+  },
+  "vitest": {
+    "passed": 24,
+    "failed": 0
+  },
+  "metadata_test": {
+    "passed": 1
+  },
+  "browser": {
+    "passed": 36,
+    "failed": 0,
+    "skipped": 6,
+    "skips": "M8 listening render, 60s M8 soak, 10min device qualification; each browser",
+    "scope": "Historical full suite before review corrections"
+  },
+  "nominal_bitwise_equal": true,
+  "native_wasm_automation_max_error_fs": 8.27532486979976e-14,
+  "strict_realtime_approved": false,
+  "musical_approved": false,
+  "perceptual_no_click_approved": false,
+  "review_followup": {
+    "native_ctest_passed": 11,
+    "vitest_passed": 24,
+    "metadata_test_passed": 1,
+    "targeted_browser_passed": 6,
+    "browser_scope": "Chromium/Firefox overlapping IR swap and existing convolution/capture tests",
+    "constraint_test": "Incoming history reconstructed from vC/iC, outgoing history identity and independent emitter KCL",
+    "effective_calibrated_supply_regression": "Exact zero output difference at Vcc=3/9/12"
+  }
+}

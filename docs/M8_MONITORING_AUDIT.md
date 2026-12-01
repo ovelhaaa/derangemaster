@@ -1,6 +1,6 @@
 # M8 — Monitoring chain audit
 
-Baseline: `d5c5a77` (M7.1), a revision after the requested `29898b6`. Audit date: 2026-11-27. No user recordings were available for the originally reported harshness.
+Baseline: `d5c5a77` (M7.1), incorporated by merge `29898b6`, not a revision after it. Audit date: 2026-11-27. No user recordings were available for the originally reported harshness.
 
 The initial Cabinet path contained a unit impulse, not a speaker simulation. The Aux Amp accepted the normalized circuit output directly. Its browser WaveShaper has a nominal input interval of ±1; signals outside this interval clamp to the curve endpoints. Circuit headroom and digital headroom therefore must be assessed separately. These findings identify plausible external contributions, not the cause of the user's particular observation.
 

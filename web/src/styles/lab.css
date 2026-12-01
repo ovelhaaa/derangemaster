@@ -283,7 +283,7 @@ input[type='range'] {
 
 .pedal-strip {
   display: grid;
-  grid-template-columns: 44px 1fr 1fr 1fr 1fr 185px 44px;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 12px;
   align-items: stretch;
 }
@@ -295,6 +295,8 @@ input[type='range'] {
 }
 
 .control-cell {
+  min-width: 0;
+  min-height: 180px;
   background: var(--panel-dark);
   border-radius: 5px;
   padding: 10px 8px;
@@ -303,6 +305,19 @@ input[type='range'] {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
+}
+
+.pedal-strip .control-cell > label {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pedal-strip input[type='range'] {
+  display: block;
+  width: 100%;
+  max-width: 100%;
 }
 
 .control-title {

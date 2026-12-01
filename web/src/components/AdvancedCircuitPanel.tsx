@@ -36,7 +36,7 @@ export const AdvancedCircuitPanel: React.FC<AdvancedCircuitPanelProps> = ({
         {config.engine === 'calibrated-oc44' && <p>The published calibrated netlist fixes this emitter branch.</p>}
         <p>Emitter / Rbypass / C2 / Ground branch, parallel to R3 = 3.9 kOhm.</p>
         <label>C2 (uF)<select disabled={config.engine === 'calibrated-oc44'} aria-label="Emitter capacitor" value={config.emitterCapUf ?? 47} onChange={e=>onUpdateConfig({emitterCapUf:Number(e.target.value)})}>{[.1,.47,1,2.2,4.7,10,22,47,100].map(c=><option key={c}>{c}</option>)}</select></label>
-        <label>Rbypass (Ohm)<select disabled={config.engine === 'calibrated-oc44'} aria-label="Bypass resistor" value={config.bypassOhms ?? 0} onChange={e=>onUpdateConfig({bypassOhms:Number(e.target.value)})}>{[0,47,100,220,470,1000,2200].map(r=><option key={r}>{r}</option>)}</select></label>
+        <label>Rbypass (Ohm)<input type="number" min="0" max="1000000" step="any" disabled={config.engine === 'calibrated-oc44'} aria-label="Bypass resistor" value={config.bypassOhms ?? 0} onChange={e=>{ if(e.target.value !== '') onUpdateConfig({bypassOhms:Number(e.target.value)}); }} /></label>
         <label><input type="checkbox" disabled={config.engine === 'calibrated-oc44'} checked={config.emitterBypassEnabled !== false} onChange={e=>onUpdateConfig({emitterBypassEnabled:e.target.checked})} />Emitter bypass branch connected</label>
       </div>
       {/* Physical Circuit Parameters */}

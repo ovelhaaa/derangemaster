@@ -1,3 +1,4 @@
+import { M81_PRESETS } from '../state/m81Candidates';
 import React, { useState } from 'react';
 import {
   DspSlotConfig,
@@ -115,7 +116,7 @@ export const ComparisonPanel: React.FC<ComparisonPanelProps> = (props) => {
             }}
           >
             <option value="">Load Preset...</option>
-            {PRESET_LIST.map((p) => (
+            {[...PRESET_LIST,...M81_PRESETS].map((p) => (
               <option key={p.id} value={p.id}>{p.name}</option>
             ))}
           </select>

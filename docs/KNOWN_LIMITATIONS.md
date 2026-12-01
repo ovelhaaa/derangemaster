@@ -85,3 +85,9 @@ Este documento registra com transparência as limitações físicas, numéricas 
   use 8x as a first listening setting and inspect this machine's callback telemetry.
 - The optional monitoring export is mono; stereo IR/live monitoring need not null
   exactly against that fold-down. IR hash, channels, sample rate and gain are recorded.
+
+## M8.1 qualification limits
+
+Positive Rbypass updates now reconstruct capacitor currents from voltage constraints, with quantum-boundary transactions and a 20 Hz cap. Short-browser response measurements are available; zero/positive transitions, C1/C2, engine, transistor and oversampling still replay. Large-step adjacent deltas are quantified but not a perceptual no-click/zipper certificate. The mapping/1 kΩ endpoint and preset names await user audition. Full long-duration realtime/device-dropout qualification, complete operational-region maps and exhaustive normalized IM spectra remain open. Bias remains direct R2 rather than a target-voltage search.
+
+Cepstral cabinets reduce energy delay; group delay remains frequency-dependent and browser/hardware latency is not measured. FIR length/cost remains 1,025 taps. Live IR crossfade fades the old path for 25 ms, not its full arbitrary tail; rapid IR changes queue the latest buffer until the active fade completes. Meter event counts are sampled overlapping over-FS windows, not unique clipping events. Phase-independent exact power matching, real DI evidence and subjective musical approval are absent. See M81 reports for measured scope.

@@ -98,6 +98,7 @@ test('WAV manifest uses the monitoring state captured before asynchronous render
 
 test('published calibrated engine locks its fixed emitter branch controls', async ({page}) => {
   await page.goto('/');
+  await page.getByRole('button',{name:'Research',exact:true}).click();
   await page.getByRole('button',{name:'Advanced & GP Ablation',exact:true}).click();
   const engine = page.locator('select:has(option[value="calibrated-oc44"])');
   await engine.selectOption('calibrated-oc44');

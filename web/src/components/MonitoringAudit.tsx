@@ -16,6 +16,9 @@ export function MonitoringAudit({ engine, ready }: { engine: RangemasterAudioEng
   function update(patch: Partial<MonitoringSettings>) { const next = { ...(engine?.getMonitoringSettings() ?? settings), ...patch }; engine?.setMonitoringSettings(next); setSettings(next); }
   return <section className="panel" aria-label="Monitoring audit">
     <h2 className="section-title">Monitoring qualification</h2>
+    <button className="btn" onClick={()=>engine?.resetMonitoringMeters()}>Reset peak holds</button>
+    <p>Overload windows are sampled observations, not distinct clipping events. Above 1 FS indicates destination risk; Aux Amp input outside ±1 is WaveShaper overload.</p>
+    {(['open','balanced','dark'] as const).map(kind=><button key={kind} disabled={!ready} className="btn" onClick={()=>engine?.selectCabinet(kind)}>Synthetic {kind} minimum-phase</button>)}
     <button className="btn" disabled={!ready} onClick={async()=>{ const ctx=engine?.getContext();if(!ctx)return;setSelfTest('Testing...');try{setSelfTest(await convolutionSelfTest(ctx));}catch(e){setSelfTest(String(e));} }}>Convolution self-test</button><p role="status">{selfTest}</p>
     <p>Aux Amp: empirical asymmetric tanh, 2× browser oversampling. WaveShaper clamps inputs outside ±1. No hidden limiter.</p>
     <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
@@ -34,9 +37,9 @@ export function MonitoringAudit({ engine, ready }: { engine: RangemasterAudioEng
       <path d="M 0 15 H 500 M 0 90 H 500" stroke="#777" />
       <polyline fill="none" stroke="#E88132" strokeWidth="2" points={status?.response.map((p, i) => `${i * 500 / 7},${Math.max(0, Math.min(90, (12 - p.db) * 90 / 72))}`).join(' ')} />
     </svg>
-    <p className="mono">{status?.response.map(p=>`${p.hz} Hz: ${p.db.toFixed(1)} dB`).join(' � ')}</p>
+    <p className="mono">{status?.response.map(p=>`${p.hz} Hz: ${p.db.toFixed(1)} dB`).join(' · ')}</p>
     <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap' }}>{Object.entries(levels).map(([name, v]) => <div key={name} style={{ color: v.over ? '#ff6050' : undefined }}>
-      <strong>{name}</strong><br />{v.peak > 0 ? (20 * Math.log10(v.peak)).toFixed(1) : '−∞'} dBFS pk · RMS {v.rms.toFixed(4)} {v.over && 'OVER FS'}
+      <strong>{name}</strong><br />{v.peak > 0 ? (20 * Math.log10(v.peak)).toFixed(1) : '−∞'} dBFS pk · RMS {v.rms.toFixed(4)} {v.over && 'OVER FS'} · Hold {(v.peakHold ?? v.peak).toFixed(3)} FS · Windows {v.overloadWindows ?? 0} {v.overloadLatched && 'OVERLOAD LATCHED'}
     </div>)}</div>
     <p>Meters report maximum channel peak/RMS in recent windows; they do not certify absence of brief overloads. Circuit Output + Match includes Output Trim and Level Match. Input Calibration remains V/FS; Circuit Output is controlled by Output Trim.</p>
   </section>;
