@@ -1,0 +1,6 @@
+{
+  "url": "https://ovelhaaa.github.io/derangemaster/",
+  "worker": "https://ovelhaaa.github.io/derangemaster/assets/offline-worker-CE9_afqm.js",
+  "metadata_excerpt": "e(),i=f,i}})();const P={core_version:\"0.1.0\",milestone:\"M8.1\",web_source_sha256:\"a5b3d692181489703c9bf965c5aae6d7edddc0df85dacfef18e3fb08eb46aca5\",emscripten:\"emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.62 (34c1aa36052b1882058f22aa1916437ba0872690)\",commit:\"a39f2f1215ce5daf9c9cbf5358fe003da888e689\",dirty:!1,source_sha256:\"67e8f208e2aa3b769a066f990285d01f5fbf8e199bcf52c4ddc99e690c6bc203\",wasm_sha256:\"be99407b5411b012825358cc078364b4ee31e9ea6d75fd488a7b5ece729a45e0\",abi:1},z={\"em-dc\":{id:0,label:\"EM-DC (Engine A)\",shortLabel:\"EM-DC\",description:\"Static PNP Ebe",
+  "baseline_verified": true
+}

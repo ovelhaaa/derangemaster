@@ -1,0 +1,17 @@
+{
+  "winding_ohms": 5800,
+  "inductance_h": 2.2,
+  "parasitic_pf": 100,
+  "volume_ohms": 250000,
+  "volume": 1,
+  "volume_taper": "log",
+  "tone_ohms": 250000,
+  "tone": 1,
+  "tone_nf": 47,
+  "cable_pf": 470,
+  "interface_ohms": 1000000,
+  "interface_pf": 100,
+  "acquisition_gain": 1,
+  "volts_per_fs": 1,
+  "provenance": "estimated"
+}

@@ -1,0 +1,28 @@
+[
+  {
+    "file": "passive-volume-1-multitone.wav",
+    "source_trace": "nonlinear-1.csv.gz",
+    "sample_rate": 48000,
+    "output_ref_volts": 9,
+    "volume": 1,
+    "mode": "passive",
+    "excitation": "0.35 V times [sin500Hz + .25 sin713Hz]",
+    "duration_s": 0.2,
+    "level_match": false,
+    "monitoring": false,
+    "note": "Short electrical fixture, not musical approval or a complete guitar listening pack"
+  },
+  {
+    "file": "passive-volume-0.6-multitone.wav",
+    "source_trace": "nonlinear-0.6.csv.gz",
+    "sample_rate": 48000,
+    "output_ref_volts": 9,
+    "volume": 0.6,
+    "mode": "passive",
+    "excitation": "0.35 V times [sin500Hz + .25 sin713Hz]",
+    "duration_s": 0.2,
+    "level_match": false,
+    "monitoring": false,
+    "note": "Short electrical fixture, not musical approval or a complete guitar listening pack"
+  }
+]
