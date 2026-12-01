@@ -189,6 +189,10 @@ export class RangemasterAudioEngine {
   }
   resetMonitoringMeters(): void { Object.values(this.meters).forEach(m=>m.reset()); }
   getMonitoringSettings(): MonitoringSettings { return { ...this.monitoringSettings }; }
+  setResearchIntegration(microseconds: number, theta: number, slew: boolean, hz: number): void {
+    this.workletNode?.port.postMessage({type:'research-integration', microseconds, theta, slew, hz});
+  }
+
   resetPerformanceMetrics(): void { this.workletNode?.port.postMessage({type:'reset-performance-metrics'}); }
   getStageLevels() { return { ...Object.fromEntries(Object.entries(this.meters).map(([k, m]) => [k, m.read()])), 'Circuit Output (pre-match)': this.circuitLevel }; }
   private installCabinetIr(b: AudioBuffer): void {

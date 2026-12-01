@@ -1,3 +1,4 @@
+import { DynamicIntegrationLab } from './components/DynamicIntegrationLab';
 import { M81_PRESETS } from './state/m81Candidates';
 import { MonitoringAudit } from './components/MonitoringAudit';
 import { applyFullConfigToHandle } from './wasm/rangemasterWasm';
@@ -592,7 +593,7 @@ export const App: React.FC = () => {
         {offlineProgress !== null && <p role="status">Offline {Math.round(offlineProgress * 100)}% <button className="btn" onClick={() => offlineAbort.current?.abort()}>Cancel processing</button></p>}
         {audioReady && <p className="mono">Requested slot {activeSlot}; confirmed DSP slot {confirmed.slot} · {confirmed.config.engine} · {telemetry?.transitionState ?? 'IDLE'}</p>}
       </section>}
-      {!blindLocked && <ListeningSession context={{ confirmedSlotA: confirmedSlots.current.A, confirmedSlotB: confirmedSlots.current.B, levelMethod: levelMatched ? 'RMS Match' : 'Raw Level', matchGainA, matchGainB, monitorMode, monitorVolume, monitoringSettings: engineRef.current?.getMonitoringSettings(), cabinet: engineRef.current?.getCabinetStatus(), monitorMuted, source: fileName, reference: captureStatus, referenceSamples: reference?.length ?? 0, sampleRate: engineRef.current?.getContext()?.sampleRate, loopStartSec, loopEndSec }} onCompare={(a, b) => {
+      {!blindLocked && <ListeningSession context={{ researchPolicy: telemetry?.researchPolicy, physicalRequestedOhms: telemetry?.physicalRequestedOhms, physicalAppliedOhms: telemetry?.physicalAppliedOhms, confirmedSlotA: confirmedSlots.current.A, confirmedSlotB: confirmedSlots.current.B, levelMethod: levelMatched ? 'RMS Match' : 'Raw Level', matchGainA, matchGainB, monitorMode, monitorVolume, monitoringSettings: engineRef.current?.getMonitoringSettings(), cabinet: engineRef.current?.getCabinetStatus(), monitorMuted, source: fileName, reference: captureStatus, referenceSamples: reference?.length ?? 0, sampleRate: engineRef.current?.getContext()?.sampleRate, loopStartSec, loopEndSec }} onCompare={(a, b) => {
         setSlotA(cloneConfig(a)); setSlotB(cloneConfig(b)); setActiveSlot('A');
         syncToWorklet(a, 'A', false, 1, 1);
       }} />}
@@ -609,6 +610,7 @@ export const App: React.FC = () => {
       />
 
       {/* RESEARCH & DIAGNOSTICS DRAWER */}
+      {!blindLocked && performanceMode === 'Research' && <DynamicIntegrationLab telemetry={telemetry} onApply={(us,theta,slew,hz)=>engineRef.current?.setResearchIntegration(us,theta,slew,hz)} />}
       {!blindLocked && performanceMode === 'Research' && <section className="panel" aria-label="Research and Scientific Diagnostics">
         <div className="section-header" style={{ marginBottom: researchOpen ? '12px' : 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
