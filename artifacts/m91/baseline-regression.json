@@ -1,0 +1,34 @@
+[
+  {
+    "args": [
+      "transition"
+    ],
+    "identical": true,
+    "baseline_sha256": "cfa807f071dde3d6ee0a404606251b2ef52e998279dfef7bee181e6e38f20a08",
+    "current_sha256": "cfa807f071dde3d6ee0a404606251b2ef52e998279dfef7bee181e6e38f20a08"
+  },
+  {
+    "args": [
+      "legacy"
+    ],
+    "identical": true,
+    "baseline_sha256": "3f725fe48c8674cce89700a7cec4dd59b122941668b8481271f250ba45057b75",
+    "current_sha256": "3f725fe48c8674cce89700a7cec4dd59b122941668b8481271f250ba45057b75"
+  },
+  {
+    "args": [
+      "passive",
+      ".6",
+      "47",
+      "4.7e-10",
+      "4.7e-9",
+      ".1",
+      "500",
+      ".25",
+      ".5"
+    ],
+    "identical": true,
+    "baseline_sha256": "f2df95f354c2b1d94f6efff976adaa35c79de9b450ccbf0a3aeac93a47d4ad05",
+    "current_sha256": "f2df95f354c2b1d94f6efff976adaa35c79de9b450ccbf0a3aeac93a47d4ad05"
+  }
+]

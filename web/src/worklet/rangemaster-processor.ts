@@ -193,6 +193,7 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
       const us=Number(msg.microseconds),theta=Number(msg.theta),hz=Number(msg.hz);
       if(Number.isFinite(us)&&us>=0&&us<=1000&&Number.isFinite(theta)&&theta>=.5&&theta<=1&&[20,30,60,100].includes(hz))
         this.pendingResearch={microseconds:us,theta,slew:msg.slew===true,hz};
+      else this.port.postMessage({type:'research-rejected',reason:'Invalid research integration policy; retained the valid policy.'});
       return;
     }
     if (type === 'reset-performance-metrics') {

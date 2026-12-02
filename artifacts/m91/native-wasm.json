@@ -1,0 +1,30 @@
+[
+  {
+    "theta": 1,
+    "damping_samples": 160,
+    "max_output_error_fs": 6.7584826624056404e-15,
+    "max_legacy_state_error": 3.197442310920451e-14,
+    "max_full_storage_and_history_error": 3.019806626980426e-14,
+    "max_source_probe_error_v_a_a": [
+      1.4849232954361469e-15,
+      2.168404344971009e-18,
+      4.658681209898652e-21
+    ],
+    "samples": 10240,
+    "scope": "Passive GP-AC, 8x, repeated localized integration and stepped resistance automation; ABI rollback and policy version rejection; five capacitor states exported by legacy telemetry plus pickup current/terminal/source-current probes. All nine physical/conjugate/history slots checked after processed blocks; exact damping sample count decisions."
+  },
+  {
+    "theta": 0.55,
+    "damping_samples": 160,
+    "max_output_error_fs": 6.7584826624056404e-15,
+    "max_legacy_state_error": 3.552713678800501e-14,
+    "max_full_storage_and_history_error": 3.552713678800501e-14,
+    "max_source_probe_error_v_a_a": [
+      1.3634926521177704e-15,
+      2.6020852139652106e-18,
+      6.776263578034403e-21
+    ],
+    "samples": 10240,
+    "scope": "Passive GP-AC, 8x, repeated localized integration and stepped resistance automation; ABI rollback and policy version rejection; five capacitor states exported by legacy telemetry plus pickup current/terminal/source-current probes. All nine physical/conjugate/history slots checked after processed blocks; exact damping sample count decisions."
+  }
+]

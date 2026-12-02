@@ -1,0 +1,36 @@
+{
+  "baseline": "68d453ca35656fccfd3a0f4e26774ac6eba4fc87",
+  "cases": 768,
+  "base_samples_per_case": 512,
+  "total_base_samples": 393216,
+  "profiles": 8,
+  "sources": [
+    "Legacy",
+    "passive SC .6 volume .5 tone"
+  ],
+  "range_nf": [
+    4.7,
+    22
+  ],
+  "bypass_ohms": [
+    0,
+    47,
+    220,
+    470
+  ],
+  "oversampling": [
+    4,
+    8,
+    16
+  ],
+  "sample_rates": [
+    48000,
+    96000
+  ],
+  "bit_identical": true,
+  "sha256": {
+    "m9.bin": "87e1316c410e59a7f2b06526490aede9b177769ee45074a6467369422e7d4211",
+    "m91-original.bin": "87e1316c410e59a7f2b06526490aede9b177769ee45074a6467369422e7d4211",
+    "m91-event-free.bin": "87e1316c410e59a7f2b06526490aede9b177769ee45074a6467369422e7d4211"
+  }
+}

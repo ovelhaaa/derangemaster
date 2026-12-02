@@ -1,0 +1,44 @@
+M9 passive guitar coupled to behavioral GP-AC
+Vexc src 0 SIN(0 0.1 500)
+Rp src coil 5800
+Lp coil hot 2.2
+Cp hot 0 100p
+Rupper hot input 212502.69716007289
+Rlower input 0 37497.302839927106
+Rtone hot tc 125k
+Ctone tc 0 47n
+Ccable input 0 470p
+Vcc rail 0 -9
+C1 input base 4.7n
+R1 base rail 470k
+R2 base 0 68k
+R3 emit 0 3.9k
+Bres emit bypass I={v(emit,bypass)/(time<0.0099973958333333338?47:470)}
+C2 bypass 0 47u
+Rpot coll rail 10k
+C3 coll output 10n
+R4 output 0 1meg
+.func If(v) {2.245e-6*(exp(v/(1.067*.0255))-1)}
+.func Ir(v) {2.245e-6*(exp(v/(1.080*.0255))-1)}
+.func Ibe(v) {If(v)/283.5+94.06e-9*(exp(v/(1.548*.0255))-1)}
+.func Ibc(v) {Ir(v)/24.10+344.3e-9*(exp(v/(1.494*.0255))-1)}
+.func Icc(a,b) {(1-a/12.40-b/6.863)*2/(1+sqrt(1+4*(If(a)/.05793+Ir(b)/1.012)))*(If(a)-Ir(b))}
+Btransport ei ci I={Icc(v(ei,bi),v(ci,bi))}
+Bemitter ei bi I={Ibe(v(ei,bi))}
+Bcollector ci bi I={Ibc(v(ci,bi))}
+Rb base bi 23.60
+Re emit ei .6049
+Rc coll ci 22.63u
+Ceb ei bi 410p
+Ccb ci bi 10.5p
+.save v(output) v(bypass) @c2[i] v(coil) v(hot) i(Lp)
+.options savecurrents method=gear maxord=2 reltol=1e-9 abstol=1e-14 vntol=1e-10
+.control
+set wr_singlescale
+set wr_vecnames
+set numdgt=17
+tran 2.6041666666666666e-06 .04 0 8.1380208333333331e-08
+wrdata reference.dat v(output) v(bypass) @c2[i] i(Lp) v(coil,hot)
+quit
+.endc
+.end

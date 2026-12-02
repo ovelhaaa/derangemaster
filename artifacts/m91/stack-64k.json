@@ -1,0 +1,7 @@
+{
+  "expected_overflow": true,
+  "detected_overflow": true,
+  "completed_endpoint_blocks": 0,
+  "error": "RuntimeError: Aborted(stack overflow (Attempt to set SP to 0x000036d0, with stack limits [0x00003cf0 - 0x00013cf0]). If you require more stack space build with -sSTACK_SIZE=<bytes>). Build with -sASSERTIONS for more info.",
+  "scope": "Controlled stack-bound regression, not measured maximum production stack use"
+}

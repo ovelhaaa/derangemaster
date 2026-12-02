@@ -1,0 +1,7 @@
+{
+  "expected_overflow": false,
+  "detected_overflow": false,
+  "completed_endpoint_blocks": 21,
+  "error": null,
+  "scope": "Controlled stack-bound regression, not measured maximum production stack use"
+}

@@ -1,0 +1,36 @@
+M9 passive guitar coupled to behavioral GP-AC
+Vexc src 0 0
+Rin src input 1000
+Vcc rail 0 -9
+C1 input base 2.2e-08
+R1 base rail 470k
+R2 base 0 68000.0
+R3 emit 0 3.9k
+Rbypass emit bypass 47
+C2 bypass 0 47u
+Rpot coll rail 10k
+C3 coll output 10n
+R4 output 0 1meg
+.func If(v) {2.245e-06*(exp(v/(1.067*0.0255))-1)}
+.func Ir(v) {2.245e-06*(exp(v/(1.08*0.0255))-1)}
+.func Ibe(v) {If(v)/283.5+9.406e-08*(exp(v/(1.548*0.0255))-1)}
+.func Ibc(v) {Ir(v)/24.1+3.443e-07*(exp(v/(1.494*0.0255))-1)}
+.func Icc(a,b) {(1-a/12.4-b/6.863)*2/(1+sqrt(1+4*(If(a)/0.05793+Ir(b)/1.012)))*(If(a)-Ir(b))}
+Btransport ei ci I={Icc(v(ei,bi),v(ci,bi))}
+Bemitter ei bi I={Ibe(v(ei,bi))}
+Bcollector ci bi I={Ibc(v(ci,bi))}
+Rb base bi 23.6
+Re emit ei 0.6049
+Rc coll ci 2.263e-05
+Ceb ei bi 4.1e-10
+Ccb ci bi 1.05e-11
+.options reltol=1e-9 abstol=1e-13 vntol=1e-10
+.control
+set wr_singlescale
+set wr_vecnames
+set numdgt=17
+op
+wrdata dc.dat v(base) v(emit) v(coll) v(ei,bi) v(ci,bi)
+quit
+.endc
+.end

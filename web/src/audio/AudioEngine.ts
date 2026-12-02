@@ -102,6 +102,7 @@ export class RangemasterAudioEngine {
       outputChannelCount: [2],
     });
 
+    this.workletNode.onprocessorerror = () => this.callbacks.onError('AudioWorklet processor failed; reload the laboratory to restart audio.');
     this.workletNode.port.onmessage = (ev: MessageEvent) => {
       const msg = ev.data;
       if (msg.type === 'wasm-ready') {
