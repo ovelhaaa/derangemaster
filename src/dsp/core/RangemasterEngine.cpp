@@ -29,6 +29,10 @@ bool RangemasterEngine::setResearchIntegration(unsigned version, double us, doub
     researchMicroseconds_=us;researchTheta_=theta;return true;
 }
 
+bool RangemasterEngine::setThermalConfiguration(const ThermalConfiguration& config) noexcept {
+    return prepared_ && circuit_.setThermalConfiguration(config);
+}
+
 bool RangemasterEngine::prepare(double sampleRateHz,
                                 std::size_t maxBlockSize,
                                 const ParameterState& params) noexcept {
@@ -45,6 +49,8 @@ bool RangemasterEngine::prepare(double sampleRateHz,
     if (!candCircuit.prepare(internalFs, params.circuit)) {
         return false;
     }
+    if (circuit_.thermalConfiguration() != ThermalConfiguration{} &&
+        !candCircuit.setThermalConfiguration(circuit_.thermalConfiguration())) return false;
 
     const double tgtOutGain = params.outputGainLinear();
     if (!std::isfinite(tgtOutGain)) {
@@ -115,6 +121,8 @@ bool RangemasterEngine::setParameters(const ParameterState& params) noexcept {
         if (!candCircuit.prepare(internalFs, params.circuit)) {
             return false;
         }
+        if (circuit_.thermalConfiguration() != ThermalConfiguration{} &&
+            !candCircuit.setThermalConfiguration(circuit_.thermalConfiguration())) return false;
 
         if(!candCircuit.setEventIntegration(static_cast<unsigned>(std::ceil(researchMicroseconds_*1e-6*internalFs)),researchTheta_))return false;
         params_ = params;

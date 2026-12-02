@@ -234,8 +234,101 @@ BjtEvalFn RangemasterCircuit::selectEvalFn(const CircuitParameters& params,
 }
 
 void RangemasterCircuit::setSolverProfile(SolverProfile profile) noexcept {
-    const NewtonSolverConfig scfg = buildSolverConfigForCircuit(params_, *profile_, profile);
+    auto effectiveProfile = *profile_;
+    effectiveProfile.gummelPoon = effectiveGpParams_;
+    const NewtonSolverConfig scfg = buildSolverConfigForCircuit(params_, effectiveProfile, profile);
     solver_.setConfig(scfg);
+}
+
+bool RangemasterCircuit::setThermalConfiguration(const ThermalConfiguration& config) noexcept {
+    if (!prepared_) return false;
+    const bool gp = params_.engine == EngineType::GummelPoonDC || params_.engine == EngineType::GummelPoonAC;
+    if (!gp && config.model != ThermalModel::Reference) return false;
+    GummelPoonParams transformed{};
+    if (!thermalGummelPoon(*profile_, config.model, config.temperatureK, config.coefficients, transformed)) return false;
+    const auto effective = applyGpAblation(transformed, params_.gpAblation);
+    if (config == thermal_) return true;
+    if (effective == effectiveGpParams_) {
+        thermal_ = config;
+        return true;
+    }
+    auto profile = *profile_;
+    profile.gummelPoon = effective;
+    const auto cfg = buildSolverConfigForCircuit(params_, profile, solver_.config().profile);
+    const NewtonSolver candidateSolver(cfg);
+    // Convert any active experimental integration history in a local candidate.
+    auto candidate = *this;
+    if (candidate.eventActive_) candidate.changeHistory(false);
+    CircuitState next = candidate.state_;
+    std::array<double, 2> equilibrium{};
+    const void* ctx = nullptr;
+    const auto fn = selectEvalFn(params_, *profile_, effective, ctx);
+    if (!solveDcOperatingPointCandidate(params_, *profile_, effective, mat_, candidateSolver,
+                                        fn, ctx, false, next, next, equilibrium) ||
+        !reanchorResistance(mat_, params_, candidateSolver, fn, ctx, next)) return false;
+    thermal_ = config;
+    effectiveGpParams_ = effective;
+    solver_.setConfig(cfg);
+    state_ = next;
+    pEqBase_ = equilibrium;
+    eventActive_ = false;
+    eventRemaining_ = 0;
+    hasPrevValidP_ = false;
+    return true;
+}
+
+RebiasResult RangemasterCircuit::setThermalRebiased(const ThermalConfiguration& config, double targetVc,
+                                                     double minR2, double maxR2) noexcept {
+    RebiasResult result{};
+    if (!prepared_ || !std::isfinite(targetVc) || !std::isfinite(minR2) || !std::isfinite(maxR2) ||
+        minR2 < 1000.0 || maxR2 > 1e7 || minR2 >= maxR2) return result;
+    // Starting each evaluation from the same circuit avoids path-dependent
+    // candidates. No mutation reaches the live circuit until final validation.
+    const auto evaluate = [&](double r, RangemasterCircuit& candidate) {
+        candidate = *this;
+        if (!candidate.setThermalConfiguration(config)) return false;
+        auto p = candidate.parameters(); p.R2 = r; p.biasTrim = 1.0;
+        return candidate.updateParameters(p) && std::isfinite(candidate.dcOperatingPoint().vc);
+    };
+    constexpr int count = 64;
+    const double logMin=std::log(minR2), logMax=std::log(maxR2);
+    double prevV=0, prevR=0, lo=0, hi=0, vlo=0;
+    int direction=0, brackets=0;
+    for (int i=0; i<=count; ++i) {
+        const double r=std::exp(logMin+(logMax-logMin)*i/count);
+        RangemasterCircuit candidate;
+        if (!evaluate(r, candidate)) { result.status=RebiasStatus::CandidateFailed; return result; }
+        const double v=candidate.dcOperatingPoint().vc;
+        if (i) {
+            const double d=v-prevV;
+            if (std::abs(d)>1e-9) {
+                const int sign=d>0 ? 1 : -1;
+                if (direction && direction != sign) { result.status=RebiasStatus::NonMonotonic; return result; }
+                direction=sign;
+            }
+            if ((prevV-targetVc)*(v-targetVc)<=0) { ++brackets; lo=prevR; hi=r; vlo=prevV; }
+        }
+        prevR=r; prevV=v;
+    }
+    if (brackets != 1 || !direction) {
+        result.status=brackets > 1 ? RebiasStatus::NonMonotonic : RebiasStatus::TargetOutOfRange;
+        return result;
+    }
+    for (int i=0; i<60; ++i) {
+        const double mid=std::sqrt(lo*hi);
+        RangemasterCircuit candidate;
+        if (!evaluate(mid, candidate)) { result.status=RebiasStatus::CandidateFailed; return result; }
+        const double v=candidate.dcOperatingPoint().vc;
+        if (std::abs(v-targetVc) <= 1e-6) {
+            *this=candidate;
+            result.status=RebiasStatus::Success; result.effectiveR2=mid; result.collectorVoltage=v;
+            return result;
+        }
+        if ((vlo-targetVc)*(v-targetVc)<=0) hi=mid;
+        else { lo=mid; vlo=v; }
+    }
+    result.status=RebiasStatus::NotConverged;
+    return result;
 }
 
 bool RangemasterCircuit::setEventIntegration(unsigned samples, double theta) noexcept {
@@ -278,14 +371,19 @@ bool RangemasterCircuit::prepare(double sampleRateHz, const CircuitParameters& p
     }
 
     const TransistorProfile* candProfile = &getTransistorProfile(params.transistor);
-    const GummelPoonParams candGp = applyGpAblation(candProfile->gummelPoon, params.gpAblation);
+    GummelPoonParams transformed{};
+    if (thermal_.model != ThermalModel::Reference && params.engine != EngineType::GummelPoonDC && params.engine != EngineType::GummelPoonAC) return false;
+    if (!thermalGummelPoon(*candProfile, thermal_.model, thermal_.temperatureK, thermal_.coefficients, transformed)) return false;
+    const GummelPoonParams candGp = applyGpAblation(transformed, params.gpAblation);
     const NodalDkMatrices candMat = buildNodalDkMatrices(params, *candProfile, sampleRateHz);
     if (!candMat.valid) {
         return false;
     }
 
+    auto solverProfile = *candProfile;
+    solverProfile.gummelPoon = candGp;
     const NewtonSolverConfig candSolverCfg =
-        buildSolverConfigForCircuit(params, *candProfile, solver_.config().profile);
+        buildSolverConfigForCircuit(params, solverProfile, solver_.config().profile);
     const NewtonSolver candSolver(candSolverCfg);
 
     const void* bjtCtx = nullptr;
@@ -369,14 +467,19 @@ bool RangemasterCircuit::updateParameters(const CircuitParameters& newParams) no
         (newParams.gpAblation != params_.gpAblation);
 
     const TransistorProfile* candProfile = &getTransistorProfile(newParams.transistor);
-    const GummelPoonParams candGp = applyGpAblation(candProfile->gummelPoon, newParams.gpAblation);
+    GummelPoonParams transformed{};
+    if (thermal_.model != ThermalModel::Reference && newParams.engine != EngineType::GummelPoonDC && newParams.engine != EngineType::GummelPoonAC) return false;
+    if (!thermalGummelPoon(*candProfile, thermal_.model, thermal_.temperatureK, thermal_.coefficients, transformed)) return false;
+    const GummelPoonParams candGp = applyGpAblation(transformed, newParams.gpAblation);
     const NodalDkMatrices candMat = buildNodalDkMatrices(newParams, *candProfile, sampleRateHz_);
     if (!candMat.valid) {
         return false;
     }
 
+    auto solverProfile = *candProfile;
+    solverProfile.gummelPoon = candGp;
     const NewtonSolverConfig candSolverCfg =
-        buildSolverConfigForCircuit(newParams, *candProfile, solver_.config().profile);
+        buildSolverConfigForCircuit(newParams, solverProfile, solver_.config().profile);
     const NewtonSolver candSolver(candSolverCfg);
 
     const void* bjtCtx = nullptr;

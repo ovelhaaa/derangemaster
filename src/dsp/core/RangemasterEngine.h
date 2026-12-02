@@ -17,6 +17,8 @@ public:
     bool reset() noexcept;
     bool setResearchIntegration(unsigned version, double microseconds, double theta) noexcept;
     bool setParameters(const ParameterState& params) noexcept;
+    // Explicit experimental control, called outside the audio callback.
+    bool setThermalConfiguration(const ThermalConfiguration& config) noexcept;
 
     void setSolverProfile(SolverProfile profile) noexcept { circuit_.setSolverProfile(profile); }
     [[nodiscard]] SolverProfile solverProfile() const noexcept { return circuit_.solverProfile(); }

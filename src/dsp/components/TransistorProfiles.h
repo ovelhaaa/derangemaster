@@ -40,6 +40,7 @@ struct GummelPoonParams {
     double Rb{0.0};
     double Re{0.0};
     double Rc{0.0};
+    bool operator==(const GummelPoonParams&) const noexcept = default;
 };
 
 struct JunctionCapacitances {
