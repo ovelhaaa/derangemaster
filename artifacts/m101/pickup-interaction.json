@@ -1,0 +1,344 @@
+{
+  "method": "Central 1 mV impulse difference, zero-state GP-AC, 65536 samples at 192 kHz. Peak search 400 to 12000 Hz. Q reported when both -3 dB crossings exist.",
+  "fixtures": [
+    {
+      "temperature_K": 296.45,
+      "source": 0,
+      "volume": 1,
+      "range_nF": 10,
+      "character_ohm": 220,
+      "response_peak": null,
+      "terminal_peak": null,
+      "impulse_tail_to_peak": 2.069296267985902e-11
+    },
+    {
+      "temperature_K": 296.45,
+      "source": 1,
+      "volume": 0.6,
+      "range_nF": 10,
+      "character_ohm": 220,
+      "response_peak": {
+        "frequency_Hz": 1432.6171875,
+        "dB": 4.482249567807836,
+        "Q_from_3dB": 0.221932603274756
+      },
+      "terminal_peak": null,
+      "impulse_tail_to_peak": 1.877140230328807e-10
+    },
+    {
+      "temperature_K": 296.45,
+      "source": 1,
+      "volume": 1,
+      "range_nF": 10,
+      "character_ohm": 220,
+      "response_peak": {
+        "frequency_Hz": 1054.6875,
+        "dB": 26.331957639033487,
+        "Q_from_3dB": 0.49556042127242983
+      },
+      "terminal_peak": {
+        "frequency_Hz": 430.6640625,
+        "dB": -0.44322509843576463,
+        "Q_from_3dB": null
+      },
+      "impulse_tail_to_peak": 2.1331136335989654e-10
+    },
+    {
+      "temperature_K": 296.45,
+      "source": 2,
+      "volume": 0.6,
+      "range_nF": 10,
+      "character_ohm": 220,
+      "response_peak": {
+        "frequency_Hz": 1781.25,
+        "dB": 1.0281859977113286,
+        "Q_from_3dB": 0.27915991771551324
+      },
+      "terminal_peak": null,
+      "impulse_tail_to_peak": 1.923742223051255e-09
+    },
+    {
+      "temperature_K": 296.45,
+      "source": 2,
+      "volume": 1,
+      "range_nF": 10,
+      "character_ohm": 220,
+      "response_peak": {
+        "frequency_Hz": 741.2109375,
+        "dB": 25.938320461792784,
+        "Q_from_3dB": 0.633817596151989
+      },
+      "terminal_peak": {
+        "frequency_Hz": 442.3828125,
+        "dB": 0.19139928271464363,
+        "Q_from_3dB": null
+      },
+      "impulse_tail_to_peak": 1.1785464216013636e-09
+    },
+    {
+      "temperature_K": 296.45,
+      "source": 0,
+      "volume": 1,
+      "range_nF": 22,
+      "character_ohm": 220,
+      "response_peak": {
+        "frequency_Hz": 8797.8515625,
+        "dB": 28.574551750950402,
+        "Q_from_3dB": null
+      },
+      "terminal_peak": null,
+      "impulse_tail_to_peak": 1.696663158550284e-11
+    },
+    {
+      "temperature_K": 296.45,
+      "source": 1,
+      "volume": 0.6,
+      "range_nF": 22,
+      "character_ohm": 220,
+      "response_peak": {
+        "frequency_Hz": 984.375,
+        "dB": 4.7499773079779875,
+        "Q_from_3dB": 0.15327044236194085
+      },
+      "terminal_peak": null,
+      "impulse_tail_to_peak": 3.233621608128757e-09
+    },
+    {
+      "temperature_K": 296.45,
+      "source": 1,
+      "volume": 1,
+      "range_nF": 22,
+      "character_ohm": 220,
+      "response_peak": {
+        "frequency_Hz": 726.5625,
+        "dB": 26.60839472665483,
+        "Q_from_3dB": 0.33992769740046724
+      },
+      "terminal_peak": null,
+      "impulse_tail_to_peak": 1.2828088927917853e-09
+    },
+    {
+      "temperature_K": 296.45,
+      "source": 2,
+      "volume": 0.6,
+      "range_nF": 22,
+      "character_ohm": 220,
+      "response_peak": {
+        "frequency_Hz": 1350.5859375,
+        "dB": 1.1926890894689688,
+        "Q_from_3dB": 0.209503871780788
+      },
+      "terminal_peak": null,
+      "impulse_tail_to_peak": 7.642948139749769e-10
+    },
+    {
+      "temperature_K": 296.45,
+      "source": 2,
+      "volume": 1,
+      "range_nF": 22,
+      "character_ohm": 220,
+      "response_peak": {
+        "frequency_Hz": 512.6953125,
+        "dB": 26.197599837349905,
+        "Q_from_3dB": 0.43606354169092787
+      },
+      "terminal_peak": null,
+      "impulse_tail_to_peak": 9.221438009710852e-10
+    },
+    {
+      "temperature_K": 313.15,
+      "source": 0,
+      "volume": 1,
+      "range_nF": 10,
+      "character_ohm": 220,
+      "response_peak": null,
+      "terminal_peak": null,
+      "impulse_tail_to_peak": 4.827981818264671e-11
+    },
+    {
+      "temperature_K": 313.15,
+      "source": 1,
+      "volume": 0.6,
+      "range_nF": 10,
+      "character_ohm": 220,
+      "response_peak": {
+        "frequency_Hz": 1429.6875,
+        "dB": 4.607057051862716,
+        "Q_from_3dB": 0.22187849774513693
+      },
+      "terminal_peak": null,
+      "impulse_tail_to_peak": 3.9723798873943993e-10
+    },
+    {
+      "temperature_K": 313.15,
+      "source": 1,
+      "volume": 1,
+      "range_nF": 10,
+      "character_ohm": 220,
+      "response_peak": {
+        "frequency_Hz": 1054.6875,
+        "dB": 26.431359018289232,
+        "Q_from_3dB": 0.4923719884058767
+      },
+      "terminal_peak": {
+        "frequency_Hz": 427.734375,
+        "dB": -0.4489611928552619,
+        "Q_from_3dB": null
+      },
+      "impulse_tail_to_peak": 9.385448964909547e-10
+    },
+    {
+      "temperature_K": 313.15,
+      "source": 2,
+      "volume": 0.6,
+      "range_nF": 10,
+      "character_ohm": 220,
+      "response_peak": {
+        "frequency_Hz": 1766.6015625,
+        "dB": 1.1636963838633783,
+        "Q_from_3dB": 0.2773564456716165
+      },
+      "terminal_peak": null,
+      "impulse_tail_to_peak": 3.22441738435351e-09
+    },
+    {
+      "temperature_K": 313.15,
+      "source": 2,
+      "volume": 1,
+      "range_nF": 10,
+      "character_ohm": 220,
+      "response_peak": {
+        "frequency_Hz": 741.2109375,
+        "dB": 26.042296630999054,
+        "Q_from_3dB": 0.6296419080197105
+      },
+      "terminal_peak": {
+        "frequency_Hz": 439.453125,
+        "dB": 0.17983187295564376,
+        "Q_from_3dB": null
+      },
+      "impulse_tail_to_peak": 2.190775600040641e-09
+    },
+    {
+      "temperature_K": 313.15,
+      "source": 0,
+      "volume": 1,
+      "range_nF": 22,
+      "character_ohm": 220,
+      "response_peak": {
+        "frequency_Hz": 8756.8359375,
+        "dB": 28.657265502200705,
+        "Q_from_3dB": null
+      },
+      "terminal_peak": null,
+      "impulse_tail_to_peak": 2.7912201047596746e-11
+    },
+    {
+      "temperature_K": 313.15,
+      "source": 1,
+      "volume": 0.6,
+      "range_nF": 22,
+      "character_ohm": 220,
+      "response_peak": {
+        "frequency_Hz": 984.375,
+        "dB": 4.874422911311628,
+        "Q_from_3dB": 0.15354731825783818
+      },
+      "terminal_peak": null,
+      "impulse_tail_to_peak": 1.5908740703318403e-09
+    },
+    {
+      "temperature_K": 313.15,
+      "source": 1,
+      "volume": 1,
+      "range_nF": 22,
+      "character_ohm": 220,
+      "response_peak": {
+        "frequency_Hz": 726.5625,
+        "dB": 26.70492793831139,
+        "Q_from_3dB": 0.33757278314825157
+      },
+      "terminal_peak": null,
+      "impulse_tail_to_peak": 1.4522451788646196e-09
+    },
+    {
+      "temperature_K": 313.15,
+      "source": 2,
+      "volume": 0.6,
+      "range_nF": 22,
+      "character_ohm": 220,
+      "response_peak": {
+        "frequency_Hz": 1335.9375,
+        "dB": 1.328628565515602,
+        "Q_from_3dB": 0.20762022910127348
+      },
+      "terminal_peak": null,
+      "impulse_tail_to_peak": 3.292325131328155e-09
+    },
+    {
+      "temperature_K": 313.15,
+      "source": 2,
+      "volume": 1,
+      "range_nF": 22,
+      "character_ohm": 220,
+      "response_peak": {
+        "frequency_Hz": 512.6953125,
+        "dB": 26.298610543056974,
+        "Q_from_3dB": 0.43297929467020724
+      },
+      "terminal_peak": null,
+      "impulse_tail_to_peak": 1.0180605196669341e-10
+    }
+  ],
+  "synthetic_hard_first_note": [
+    {
+      "file": "synthetic-di.wav",
+      "peak_20ms_FS": 0.566680908203125,
+      "rms_20ms_FS": 0.18162098729505194,
+      "rms_body_FS": 0.17701573489784964,
+      "attack_body_dB": 0.22308319481878186
+    },
+    {
+      "file": "01-direct-raw.wav",
+      "peak_20ms_FS": 0.15606689453125,
+      "rms_20ms_FS": 0.052566870793009944,
+      "rms_body_FS": 0.050984134398831406,
+      "attack_body_dB": 0.2655414948130944
+    },
+    {
+      "file": "02-direct-raw.wav",
+      "peak_20ms_FS": 0.16070556640625,
+      "rms_20ms_FS": 0.052120006460095895,
+      "rms_body_FS": 0.05027721230802967,
+      "attack_body_dB": 0.31266542534604247
+    },
+    {
+      "file": "03-direct-raw.wav",
+      "peak_20ms_FS": 0.14630126953125,
+      "rms_20ms_FS": 0.05343828501623485,
+      "rms_body_FS": 0.05225886825510439,
+      "attack_body_dB": 0.19385023559817885
+    },
+    {
+      "file": "04-direct-raw.wav",
+      "peak_20ms_FS": 0.15606689453125,
+      "rms_20ms_FS": 0.05189594409131102,
+      "rms_body_FS": 0.0501263420618425,
+      "attack_body_dB": 0.30134807286463267
+    },
+    {
+      "file": "05-direct-raw.wav",
+      "peak_20ms_FS": 0.074462890625,
+      "rms_20ms_FS": 0.022883343142373218,
+      "rms_body_FS": 0.02145716338131487,
+      "attack_body_dB": 0.5589432990103608
+    },
+    {
+      "file": "06-direct-raw.wav",
+      "peak_20ms_FS": 0.006317138671875,
+      "rms_20ms_FS": 0.0020016234308613805,
+      "rms_body_FS": 0.001968698123275949,
+      "attack_body_dB": 0.14406497823440764
+    }
+  ]
+}

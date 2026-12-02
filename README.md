@@ -79,6 +79,10 @@ python tools/analysis/m7_validate_and_aliasing.py
 
 ## Documentação
 
+### M10.1B — Germanium Thermal Lab
+
+No modo **Research**, selecione GP-AC ou GP-DC e abra **Germanium Thermal Lab**. Escolha T0–T3, a temperatura de junção e a política de bias. Use **Apply Thermal Configuration** para aplicar ou calcular R2. Em **Listening Session → Germanium Temperature & Bias**, compare as configurações em Direct e Cabinet Balanced ou use o pacote de WAVs com a mesma DI. Os coeficientes são hipóteses de pesquisa e a sonoridade padrão continua em Reference. [Roteiro de audição](docs/M101_LISTENING_GUIDE.md) · [Pacote WAV](artifacts/m101/listening-pack.zip) · [Relatório técnico e evidências](docs/M101_IMPLEMENTATION_REPORT.md)
+
 ### Etapa M7 (Endurecimento Numérico & Laboratório WASM)
 - [docs/M7_IMPLEMENTATION_REPORT.md](docs/M7_IMPLEMENTATION_REPORT.md) — Resumo arquitetural da etapa M7.
 - [docs/M7_NUMERICAL_AUDIT.md](docs/M7_NUMERICAL_AUDIT.md) — Auditoria das correções P0 (transacionalidade, LM, homotopia, LU equilibrada, orçamento global).

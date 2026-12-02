@@ -1,0 +1,104 @@
+{
+  "wasm_sha256": "75cf7ae6c7bffb7402b859e85f4de3688b541871b39e0acbc9d62000330fa056",
+  "differences": [
+    {
+      "stage": "warm",
+      "kind": "warm",
+      "values": 14,
+      "max_abs": 0,
+      "normalized_error": 0
+    },
+    {
+      "stage": "warm",
+      "kind": "state",
+      "values": 27,
+      "max_abs": 0,
+      "normalized_error": 0
+    },
+    {
+      "stage": "warm-audio",
+      "kind": "warm-audio",
+      "values": 128,
+      "max_abs": 3.1363800445660672e-15,
+      "normalized_error": 3.1363800445660672e-15
+    },
+    {
+      "stage": "root",
+      "kind": "root",
+      "values": 2,
+      "max_abs": 0,
+      "normalized_error": 0
+    },
+    {
+      "stage": "rebiased",
+      "kind": "rebiased",
+      "values": 14,
+      "max_abs": 0,
+      "normalized_error": 0
+    },
+    {
+      "stage": "rebiased",
+      "kind": "state",
+      "values": 27,
+      "max_abs": 5.329070518200751e-15,
+      "normalized_error": 1.273850336106231e-15
+    },
+    {
+      "stage": "rollback",
+      "kind": "rollback",
+      "values": 14,
+      "max_abs": 0,
+      "normalized_error": 0
+    },
+    {
+      "stage": "rollback",
+      "kind": "state",
+      "values": 27,
+      "max_abs": 5.329070518200751e-15,
+      "normalized_error": 1.273850336106231e-15
+    },
+    {
+      "stage": "rebiased-audio",
+      "kind": "rebiased-audio",
+      "values": 128,
+      "max_abs": 1.8457457784393227e-15,
+      "normalized_error": 1.8457457784393227e-15
+    },
+    {
+      "stage": "reprepared",
+      "kind": "reprepared",
+      "values": 14,
+      "max_abs": 0,
+      "normalized_error": 0
+    },
+    {
+      "stage": "reprepared",
+      "kind": "state",
+      "values": 27,
+      "max_abs": 0,
+      "normalized_error": 0
+    },
+    {
+      "stage": "extended-without-leakage",
+      "kind": "extended-without-leakage",
+      "values": 14,
+      "max_abs": 0,
+      "normalized_error": 0
+    },
+    {
+      "stage": "extended-without-leakage",
+      "kind": "state",
+      "values": 27,
+      "max_abs": 0,
+      "normalized_error": 0
+    },
+    {
+      "stage": "extended-audio",
+      "kind": "extended-audio",
+      "values": 128,
+      "max_abs": 7.40553451894499e-15,
+      "normalized_error": 7.40553451894499e-15
+    }
+  ],
+  "rollback_exact": true
+}
