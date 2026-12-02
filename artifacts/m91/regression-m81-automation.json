@@ -1,0 +1,218 @@
+[
+  {
+    "hz": 10,
+    "stimulus": "sine",
+    "max_adjacent_delta_fs": 0.09442973881959915,
+    "peak_fs": 0.17148680984973907,
+    "final_request_ms": 13.333333333333334,
+    "applications": 9,
+    "coalesced": 42
+  },
+  {
+    "hz": 10,
+    "stimulus": "impulse",
+    "max_adjacent_delta_fs": 0.2682162579149008,
+    "peak_fs": 0.24497109651565552,
+    "final_request_ms": 13.333333333333334,
+    "applications": 9,
+    "coalesced": 42
+  },
+  {
+    "hz": 10,
+    "stimulus": "multitone",
+    "max_adjacent_delta_fs": 0.07347889244556427,
+    "peak_fs": 0.2107449173927307,
+    "final_request_ms": 13.333333333333334,
+    "applications": 9,
+    "coalesced": 42
+  },
+  {
+    "hz": 10,
+    "stimulus": "noise",
+    "max_adjacent_delta_fs": 0.70466448366642,
+    "peak_fs": 0.4597455561161041,
+    "final_request_ms": 13.333333333333334,
+    "applications": 9,
+    "coalesced": 42
+  },
+  {
+    "hz": 10,
+    "stimulus": "di",
+    "max_adjacent_delta_fs": 0.16876251064240932,
+    "peak_fs": 0.17263226211071014,
+    "final_request_ms": 13.333333333333334,
+    "applications": 9,
+    "coalesced": 42
+  },
+  {
+    "hz": 10,
+    "stimulus": "silence",
+    "max_adjacent_delta_fs": 9.728990058022191e-9,
+    "peak_fs": 1.1313823655711985e-8,
+    "final_request_ms": 13.333333333333334,
+    "applications": 9,
+    "coalesced": 42
+  },
+  {
+    "hz": 20,
+    "stimulus": "sine",
+    "max_adjacent_delta_fs": 0.046170562505722046,
+    "peak_fs": 0.1714988648891449,
+    "final_request_ms": 13.333333333333334,
+    "applications": 17,
+    "coalesced": 34
+  },
+  {
+    "hz": 20,
+    "stimulus": "impulse",
+    "max_adjacent_delta_fs": 0.2682162579149008,
+    "peak_fs": 0.24497109651565552,
+    "final_request_ms": 13.333333333333334,
+    "applications": 17,
+    "coalesced": 34
+  },
+  {
+    "hz": 20,
+    "stimulus": "multitone",
+    "max_adjacent_delta_fs": 0.05974549427628517,
+    "peak_fs": 0.21033890545368195,
+    "final_request_ms": 13.333333333333334,
+    "applications": 17,
+    "coalesced": 34
+  },
+  {
+    "hz": 20,
+    "stimulus": "noise",
+    "max_adjacent_delta_fs": 0.691260427236557,
+    "peak_fs": 0.43553128838539124,
+    "final_request_ms": 13.333333333333334,
+    "applications": 17,
+    "coalesced": 34
+  },
+  {
+    "hz": 20,
+    "stimulus": "di",
+    "max_adjacent_delta_fs": 0.1687621409073472,
+    "peak_fs": 0.17263159155845642,
+    "final_request_ms": 13.333333333333334,
+    "applications": 17,
+    "coalesced": 34
+  },
+  {
+    "hz": 20,
+    "stimulus": "silence",
+    "max_adjacent_delta_fs": 9.728990058022191e-9,
+    "peak_fs": 1.1313823655711985e-8,
+    "final_request_ms": 13.333333333333334,
+    "applications": 17,
+    "coalesced": 34
+  },
+  {
+    "hz": 30,
+    "stimulus": "sine",
+    "max_adjacent_delta_fs": 0.05125465989112854,
+    "peak_fs": 0.18038304150104523,
+    "final_request_ms": 34.666666666666664,
+    "applications": 25,
+    "coalesced": 26
+  },
+  {
+    "hz": 30,
+    "stimulus": "impulse",
+    "max_adjacent_delta_fs": 0.2682162579149008,
+    "peak_fs": 0.24497109651565552,
+    "final_request_ms": 34.666666666666664,
+    "applications": 25,
+    "coalesced": 26
+  },
+  {
+    "hz": 30,
+    "stimulus": "multitone",
+    "max_adjacent_delta_fs": 0.03450832515954971,
+    "peak_fs": 0.2093888521194458,
+    "final_request_ms": 34.666666666666664,
+    "applications": 25,
+    "coalesced": 26
+  },
+  {
+    "hz": 30,
+    "stimulus": "noise",
+    "max_adjacent_delta_fs": 0.670429140329361,
+    "peak_fs": 0.4028639495372772,
+    "final_request_ms": 34.666666666666664,
+    "applications": 25,
+    "coalesced": 26
+  },
+  {
+    "hz": 30,
+    "stimulus": "di",
+    "max_adjacent_delta_fs": 0.21359804458916187,
+    "peak_fs": 0.22114740312099457,
+    "final_request_ms": 34.666666666666664,
+    "applications": 25,
+    "coalesced": 26
+  },
+  {
+    "hz": 30,
+    "stimulus": "silence",
+    "max_adjacent_delta_fs": 9.728990058022191e-9,
+    "peak_fs": 1.1313823655711985e-8,
+    "final_request_ms": 34.666666666666664,
+    "applications": 25,
+    "coalesced": 26
+  },
+  {
+    "hz": 60,
+    "stimulus": "sine",
+    "max_adjacent_delta_fs": 0.03485278785228729,
+    "peak_fs": 0.17270615696907043,
+    "final_request_ms": 5.333333333333333,
+    "applications": 44,
+    "coalesced": 7
+  },
+  {
+    "hz": 60,
+    "stimulus": "impulse",
+    "max_adjacent_delta_fs": 0.2682162579149008,
+    "peak_fs": 0.24497109651565552,
+    "final_request_ms": 5.333333333333333,
+    "applications": 44,
+    "coalesced": 7
+  },
+  {
+    "hz": 60,
+    "stimulus": "multitone",
+    "max_adjacent_delta_fs": 0.03876449167728424,
+    "peak_fs": 0.21034075319766998,
+    "final_request_ms": 5.333333333333333,
+    "applications": 44,
+    "coalesced": 7
+  },
+  {
+    "hz": 60,
+    "stimulus": "noise",
+    "max_adjacent_delta_fs": 0.6555230021476746,
+    "peak_fs": 0.3787367641925812,
+    "final_request_ms": 5.333333333333333,
+    "applications": 44,
+    "coalesced": 7
+  },
+  {
+    "hz": 60,
+    "stimulus": "di",
+    "max_adjacent_delta_fs": 0.2135951006785035,
+    "peak_fs": 0.22114530205726624,
+    "final_request_ms": 5.333333333333333,
+    "applications": 44,
+    "coalesced": 7
+  },
+  {
+    "hz": 60,
+    "stimulus": "silence",
+    "max_adjacent_delta_fs": 9.728990058022191e-9,
+    "peak_fs": 1.1313823655711985e-8,
+    "final_request_ms": 5.333333333333333,
+    "applications": 44,
+    "coalesced": 7
+  }
+]

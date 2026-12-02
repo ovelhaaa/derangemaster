@@ -89,6 +89,12 @@ export interface ConditioningInfo {
 }
 
 export interface WorkletTelemetry {
+  researchPolicy?: {microseconds:number;theta:number;slew:boolean;hz:number};
+  dampingSamples?: number;
+  integrationEvents?: number;
+  alternativeMatrixBuilds?: number;
+  physicalRequestedOhms?: number;
+  physicalAppliedOhms?: number;
   circuitPeak?: number;
   circuitRms?: number;
   dynamicState?: number[];

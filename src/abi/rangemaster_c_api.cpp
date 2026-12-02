@@ -71,6 +71,26 @@ int32_t applyCandidateUpdate(RangemasterHandle* handle,
 
 extern "C" {
 
+int32_t rangemaster_set_research_integration(RangemasterHandle* h, uint32_t version, double us, double theta) {
+    return h && h->engine.setResearchIntegration(version,us,theta) ? 1 : 0;
+}
+double rangemaster_get_research_damping_samples(const RangemasterHandle* h) {
+    return h ? static_cast<double>(h->engine.circuit().dampingSamples()) : 0;
+}
+double rangemaster_get_research_events(const RangemasterHandle* h) {
+    return h ? static_cast<double>(h->engine.circuit().integrationEvents()) : 0;
+}
+double rangemaster_get_research_matrix_builds(const RangemasterHandle* h) {
+    return h ? static_cast<double>(h->engine.circuit().alternativeMatrixBuilds()) : 0;
+}
+int32_t rangemaster_get_research_storage_state(const RangemasterHandle* h, uint32_t version, double* out, uint32_t count) {
+    if(!h || !h->prepared || version!=1 || !out || count<27)return 0;
+    const auto& state=h->engine.circuit().state();
+    std::copy_n(state.vcLast.begin(),9,out);
+    std::copy_n(state.icLast.begin(),9,out+9);
+    std::copy_n(state.x.begin(),9,out+18);
+    return static_cast<int32_t>(state.numCaps);
+}
 uint32_t rangemaster_get_config_abi_version(void) { return 1; }
 uint32_t rangemaster_get_config_struct_size(void) { return sizeof(RangemasterConfigC); }
 static int32_t applyFull(RangemasterHandle* h, const RangemasterConfigC* c,

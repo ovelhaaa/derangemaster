@@ -102,6 +102,7 @@ export class RangemasterAudioEngine {
       outputChannelCount: [2],
     });
 
+    this.workletNode.onprocessorerror = () => this.callbacks.onError('AudioWorklet processor failed; reload the laboratory to restart audio.');
     this.workletNode.port.onmessage = (ev: MessageEvent) => {
       const msg = ev.data;
       if (msg.type === 'wasm-ready') {
@@ -109,6 +110,8 @@ export class RangemasterAudioEngine {
         this.callbacks.onConfigApplied?.(initialConfig, initialSlot, 'initialized');
         this.callbacks.onReady(msg.sampleRate);
         if (this.startupRequest) { this.workletNode?.port.postMessage(this.startupRequest); this.startupRequest = null; }
+      } else if (msg.type === 'research-rejected') {
+        this.callbacks.onError(msg.reason);
       } else if (msg.type === 'wasm-error') {
         this.callbacks.onError(msg.error);
       } else if (msg.type === 'telemetry') {
@@ -189,6 +192,10 @@ export class RangemasterAudioEngine {
   }
   resetMonitoringMeters(): void { Object.values(this.meters).forEach(m=>m.reset()); }
   getMonitoringSettings(): MonitoringSettings { return { ...this.monitoringSettings }; }
+  setResearchIntegration(microseconds: number, theta: number, slew: boolean, hz: number): void {
+    this.workletNode?.port.postMessage({type:'research-integration', microseconds, theta, slew, hz});
+  }
+
   resetPerformanceMetrics(): void { this.workletNode?.port.postMessage({type:'reset-performance-metrics'}); }
   getStageLevels() { return { ...Object.fromEntries(Object.entries(this.meters).map(([k, m]) => [k, m.read()])), 'Circuit Output (pre-match)': this.circuitLevel }; }
   private installCabinetIr(b: AudioBuffer): void {

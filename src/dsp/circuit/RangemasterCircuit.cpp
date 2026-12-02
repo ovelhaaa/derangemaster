@@ -238,6 +238,40 @@ void RangemasterCircuit::setSolverProfile(SolverProfile profile) noexcept {
     solver_.setConfig(scfg);
 }
 
+bool RangemasterCircuit::setEventIntegration(unsigned samples, double theta) noexcept {
+    if (samples > 4096 || !std::isfinite(theta) || theta < .5 || theta > 1) return false;
+    NodalDkMatrices candidate{};
+    if (prepared_ && samples) {
+        candidate=buildNodalDkMatrices(params_, *profile_, sampleRateHz_, theta);
+        if (!candidate.valid) return false;
+    }
+    if (eventActive_) changeHistory(false);
+    if(prepared_ && samples)++alternativeMatrixBuilds_;
+    eventMat_=candidate; eventLength_=samples; eventTheta_=theta; eventRemaining_=0;
+    return true;
+}
+
+void RangemasterCircuit::changeHistory(bool event) noexcept {
+    const auto& m=event ? eventMat_ : mat_;
+    const double beta=event ? (1-eventTheta_)/eventTheta_ : 1;
+    for (std::size_t k=0;k<m.numCaps;++k)
+        state_.x[k]=(static_cast<int>(k)==m.inductorIndex ? -1 : 1)*
+            (m.gC[k]*state_.vcLast[k]+beta*state_.icLast[k]);
+    // Equilibrium anchor uses the same discretization as the active matrices.
+    for (std::size_t j=0;j<2;++j) {
+        pEqBase_[j]=m.E_N[j][1]*params_.Vcc;
+    }
+    const void* ctx=nullptr;
+    auto fn=selectEvalFn(params_,*profile_,effectiveGpParams_,ctx);
+    const auto f=fn(state_.dcOp.veb,state_.dcOp.vcb,ctx);
+    for(std::size_t j=0;j<2;++j)for(std::size_t k=0;k<m.numCaps;++k) {
+        const double v=m.E_C_dc[k][1]*params_.Vcc+m.F_C_dc[k][0]*f.f[0]+m.F_C_dc[k][1]*f.f[1];
+        pEqBase_[j]+=m.D_N[j][k]*(static_cast<int>(k)==m.inductorIndex ? -1 : 1)*m.gC[k]*v;
+    }
+    if(event)++integrationEvents_;
+    eventActive_=event; hasPrevValidP_=false;
+}
+
 bool RangemasterCircuit::prepare(double sampleRateHz, const CircuitParameters& params) noexcept {
     if (!validateCircuitParameters(params, sampleRateHz)) {
         return false;
@@ -264,12 +298,19 @@ bool RangemasterCircuit::prepare(double sampleRateHz, const CircuitParameters& p
         return false;
     }
 
+    NodalDkMatrices candEvent{};
+    if(eventLength_) {
+        candEvent=buildNodalDkMatrices(params,*candProfile,sampleRateHz,eventTheta_);
+        if(!candEvent.valid)return false;
+    }
     // Commit atomically only after full success
     sampleRateHz_ = sampleRateHz;
     params_ = params;
     profile_ = candProfile;
     effectiveGpParams_ = candGp;
     mat_ = candMat;
+    if(eventLength_)++alternativeMatrixBuilds_;
+    eventMat_=candEvent; eventActive_=false; eventRemaining_=0;
     state_ = candState;
     solver_.setConfig(candSolverCfg);
     pEqBase_ = candPEqBase;
@@ -293,6 +334,7 @@ bool RangemasterCircuit::resetToDcOperatingPoint() noexcept {
         return false;
     }
     state_ = candState;
+    eventActive_=false; eventRemaining_=0;
     pEqBase_ = candPEqBase;
     hasPrevValidP_ = false;
     return true;
@@ -341,6 +383,11 @@ bool RangemasterCircuit::updateParameters(const CircuitParameters& newParams) no
     const BjtEvalFn evalFn = selectEvalFn(newParams, *candProfile, candGp, bjtCtx);
 
     const bool resetDyn = structuralChanged || (candMat.numCaps != mat_.numCaps);
+    NodalDkMatrices candEvent{};
+    if(eventLength_) {
+        candEvent=buildNodalDkMatrices(newParams,*candProfile,sampleRateHz_,eventTheta_);
+        if(!candEvent.valid)return false;
+    }
     CircuitState candState = state_;
     if (!resetDyn) {
         for (std::size_t k = 0; k < candMat.numCaps; ++k) {
@@ -365,17 +412,23 @@ bool RangemasterCircuit::updateParameters(const CircuitParameters& newParams) no
     // The published calibrated netlist fixes the emitter branch, so an
     // ignored bypass resistance edit must not reanchor its dynamic states.
     if (!resetDyn && newParams.engine != EngineType::PublishedCalibratedOC44 &&
-        (newParams.bypassOhms != params_.bypassOhms || (newParams.pickup.enabled && newParams.pickup != params_.pickup)) &&
+        (eventLength_ > 0 || newParams.bypassOhms != params_.bypassOhms || (newParams.pickup.enabled && newParams.pickup != params_.pickup)) &&
         newParams.C1 == params_.C1 && newParams.C2 == params_.C2 && newParams.C3 == params_.C3 &&
         !reanchorResistance(candMat, newParams, candSolver, evalFn, bjtCtx, candState)) {
         return false;
     }
 
     // Commit atomically
+    const bool sameStorage = newParams.C1 == params_.C1 && newParams.C2 == params_.C2 && newParams.C3 == params_.C3;
     params_ = newParams;
     profile_ = candProfile;
     effectiveGpParams_ = candGp;
     mat_ = candMat;
+    if(eventLength_)++alternativeMatrixBuilds_;
+    eventMat_=candEvent; eventActive_=false;
+    const bool eligible = !resetDyn && newParams.engine != EngineType::PublishedCalibratedOC44 &&
+        sameStorage;
+    eventRemaining_=eligible ? eventLength_ : 0;
     state_ = candState;
     solver_.setConfig(candSolverCfg);
     pEqBase_ = candPEqBase;
@@ -399,18 +452,20 @@ double RangemasterCircuit::processSampleImpl(double vinVolts, NodeProbe* probe) 
         return state_.lastOutputVolts;
     }
 
+    if ((eventRemaining_>0)!=eventActive_) changeHistory(eventRemaining_>0);
+    const auto& m=eventActive_ ? eventMat_ : mat_;
     const bool isCal = (params_.engine == EngineType::PublishedCalibratedOC44);
     const double vcc = isCal ? publishedCalibratedSet().Vcc : params_.Vcc;
     const double u[2]{vinVolts, vcc};
-    const std::size_t nc = mat_.numCaps;
+    const std::size_t nc = m.numCaps;
 
     std::array<double, 2> p{
-        mat_.E_N[0][0] * u[0] + mat_.E_N[0][1] * u[1],
-        mat_.E_N[1][0] * u[0] + mat_.E_N[1][1] * u[1]
+        m.E_N[0][0] * u[0] + m.E_N[0][1] * u[1],
+        m.E_N[1][0] * u[0] + m.E_N[1][1] * u[1]
     };
     for (std::size_t k = 0; k < nc; ++k) {
-        p[0] += mat_.D_N[0][k] * state_.x[k];
-        p[1] += mat_.D_N[1][k] * state_.x[k];
+        p[0] += m.D_N[0][k] * state_.x[k];
+        p[1] += m.D_N[1][k] * state_.x[k];
     }
 
     const void* bjtCtx = nullptr;
@@ -418,7 +473,7 @@ double RangemasterCircuit::processSampleImpl(double vinVolts, NodeProbe* probe) 
     const std::array<double, 2> dcGuess{state_.dcOp.veb, state_.dcOp.vcb};
 
     const SolverResult sol = solver_.solve(
-        p, mat_.F_N, state_.vnPrev, dcGuess, pEqBase_,
+        p, m.F_N, state_.vnPrev, dcGuess, pEqBase_,
         pPrevValid_, vnPrevValid_, hasPrevValidP_,
         evalFn, bjtCtx, &diag_);
 
@@ -445,10 +500,10 @@ double RangemasterCircuit::processSampleImpl(double vinVolts, NodeProbe* probe) 
     const double f0 = sol.eval.f[0];
     const double f1 = sol.eval.f[1];
 
-    double vout = mat_.E_O[0] * u[0] + mat_.E_O[1] * u[1] +
-                  mat_.F_O[0] * f0 + mat_.F_O[1] * f1;
+    double vout = m.E_O[0] * u[0] + m.E_O[1] * u[1] +
+                  m.F_O[0] * f0 + m.F_O[1] * f1;
     for (std::size_t k = 0; k < nc; ++k) {
-        vout += mat_.D_O[k] * state_.x[k];
+        vout += m.D_O[k] * state_.x[k];
     }
     if (params_.boostLinearApprox) {
         vout *= params_.effectivePotAlpha();
@@ -457,10 +512,10 @@ double RangemasterCircuit::processSampleImpl(double vinVolts, NodeProbe* probe) 
     double probes[NodalDkMatrices::kNumProbes]{};
     if (probe) {
         for (std::size_t i = 0; i < NodalDkMatrices::kNumProbes; ++i) {
-            double val = mat_.E_P[i][0] * u[0] + mat_.E_P[i][1] * u[1] +
-                         mat_.F_P[i][0] * f0 + mat_.F_P[i][1] * f1;
+            double val = m.E_P[i][0] * u[0] + m.E_P[i][1] * u[1] +
+                         m.F_P[i][0] * f0 + m.F_P[i][1] * f1;
             for (std::size_t k = 0; k < nc; ++k) {
-                val += mat_.D_P[i][k] * state_.x[k];
+                val += m.D_P[i][k] * state_.x[k];
             }
             probes[i] = val;
         }
@@ -470,20 +525,20 @@ double RangemasterCircuit::processSampleImpl(double vinVolts, NodeProbe* probe) 
     std::array<double, CircuitState::kMaxCaps> xNext{};
     bool stateFinite = std::isfinite(vout);
     for (std::size_t i = 0; i < nc; ++i) {
-        double xn = mat_.B[i][0] * u[0] + mat_.B[i][1] * u[1] +
-                    mat_.C[i][0] * f0 + mat_.C[i][1] * f1;
+        double xn = m.B[i][0] * u[0] + m.B[i][1] * u[1] +
+                    m.C[i][0] * f0 + m.C[i][1] * f1;
         for (std::size_t j = 0; j < nc; ++j) {
-            xn += mat_.A[i][j] * state_.x[j];
+            xn += m.A[i][j] * state_.x[j];
         }
         xNext[i] = xn;
         if (!std::isfinite(xn)) {
             stateFinite = false;
         }
         if (probe) {
-            double vc = mat_.E_C[i][0] * u[0] + mat_.E_C[i][1] * u[1] +
-                        mat_.F_C[i][0] * f0 + mat_.F_C[i][1] * f1;
+            double vc = m.E_C[i][0] * u[0] + m.E_C[i][1] * u[1] +
+                        m.F_C[i][0] * f0 + m.F_C[i][1] * f1;
             for (std::size_t j = 0; j < nc; ++j) {
-                vc += mat_.D_C[i][j] * state_.x[j];
+                vc += m.D_C[i][j] * state_.x[j];
             }
             vcNow[i] = vc;
             if (!std::isfinite(vc)) {
@@ -503,18 +558,24 @@ double RangemasterCircuit::processSampleImpl(double vinVolts, NodeProbe* probe) 
 
     for (std::size_t i = 0; i < nc; ++i) {
         const double xPrev = state_.x[i];
-        if (static_cast<int>(i)==mat_.inductorIndex) {
-            state_.vcLast[i]=-.5*(xNext[i]+xPrev)/mat_.gC[i];
+        if (eventActive_) {
+            const double beta=(1-eventTheta_)/eventTheta_;
+            const double sign=static_cast<int>(i)==m.inductorIndex ? -1 : 1;
+            state_.vcLast[i]=sign*(xNext[i]+beta*xPrev)/((1+beta)*m.gC[i]);
+            state_.icLast[i]=sign*(xNext[i]-xPrev)/(1+beta);
+        } else if (static_cast<int>(i)==m.inductorIndex) {
+            state_.vcLast[i]=-.5*(xNext[i]+xPrev)/m.gC[i];
             state_.icLast[i]=.5*(xPrev-xNext[i]);
         } else if (probe) {
-            state_.icLast[i] = mat_.gC[i] * vcNow[i] - xPrev;
+            state_.icLast[i] = m.gC[i] * vcNow[i] - xPrev;
             state_.vcLast[i] = vcNow[i];
         } else {
-            state_.vcLast[i] = 0.5 * (xNext[i] + xPrev) / mat_.gC[i];
+            state_.vcLast[i] = 0.5 * (xNext[i] + xPrev) / m.gC[i];
             state_.icLast[i] = 0.5 * (xNext[i] - xPrev);
         }
         state_.x[i] = xNext[i];
     }
+    if(eventActive_) { --eventRemaining_; ++dampingSamples_; }
     state_.vnPrev = sol.vn;
     state_.fPrev = {f0, f1};
     state_.lastOutputVolts = vout;
@@ -526,7 +587,7 @@ double RangemasterCircuit::processSampleImpl(double vinVolts, NodeProbe* probe) 
 
     if (probe) {
         probe->inputTerminalVolts=probes[6];
-        probe->inputCurrentAmps=mat_.gC[0]*probes[7]-(2*mat_.gC[0]*state_.vcLast[0]-state_.x[0]);
+        probe->inputCurrentAmps=eventActive_ ? state_.icLast[0] : m.gC[0]*probes[7]-(2*m.gC[0]*state_.vcLast[0]-state_.x[0]);
         probe->inductorCurrentAmps=probes[8];
         probe->vout = vout;
         probe->vb = probes[0];

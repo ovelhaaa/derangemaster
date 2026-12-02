@@ -54,6 +54,14 @@ int32_t rangemaster_apply_source_config(RangemasterHandle*, const RangemasterSou
 int32_t rangemaster_get_source_probe(const RangemasterHandle*, double*, uint32_t);
 int32_t rangemaster_get_physical_config(const RangemasterHandle*, RangemasterPhysicalConfigC*);
 int32_t rangemaster_apply_physical_config(RangemasterHandle*, const RangemasterPhysicalConfigC*);
+// Research API v1, independent of preset/config ABI versions 1/2/3.
+int32_t rangemaster_set_research_integration(RangemasterHandle*, uint32_t version, double microseconds, double theta);
+double rangemaster_get_research_damping_samples(const RangemasterHandle*);
+double rangemaster_get_research_events(const RangemasterHandle*);
+double rangemaster_get_research_matrix_builds(const RangemasterHandle*);
+// Offline research snapshot: 9 storage endpoints, 9 conjugates, 9 histories.
+// Call after a processed block; unlike legacy UI telemetry this reads live core state.
+int32_t rangemaster_get_research_storage_state(const RangemasterHandle*, uint32_t version, double*, uint32_t count);
 uint32_t rangemaster_get_config_abi_version(void);
 uint32_t rangemaster_get_config_struct_size(void);
 int32_t rangemaster_apply_config(RangemasterHandle*, const RangemasterConfigC*);

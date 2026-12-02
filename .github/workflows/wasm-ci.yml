@@ -24,7 +24,7 @@ jobs:
       - name: Build Native Renderer for Equivalence Check
         run: |
           cmake -B build -DCMAKE_BUILD_TYPE=Release -DRANGEMASTER_BUILD_TESTS=ON
-          cmake --build build --target rangemaster-render test_m81_state test_m9_pickup -j4
+          cmake --build build --target rangemaster-render test_m81_state test_m9_pickup test_m91_integration -j4
           ln -sf rangemaster-render build/rangemaster-render.exe
       - name: Build WASM Module
         run: |
@@ -36,6 +36,8 @@ jobs:
           node tools/analysis/test_wasm_equivalence.mjs
           node tools/analysis/m81_equivalence.mjs
           node tools/analysis/m9_equivalence.mjs
+          node tools/analysis/m91_equivalence.mjs
+          node tools/analysis/m91_stack_check.mjs build-wasm/rangemaster_dsp.js
       - name: Sync WASM to Web App & Build
         run: |
           mkdir -p web/src/wasm web/public/wasm
@@ -62,4 +64,5 @@ jobs:
             artifacts/m8/convolution-*.json
             artifacts/m81/
             artifacts/m9/
+            artifacts/m91/
           if-no-files-found: ignore

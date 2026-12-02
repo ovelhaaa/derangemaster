@@ -23,6 +23,13 @@ public:
     RangemasterCircuit() noexcept = default;
 
     bool prepare(double sampleRateHz, const CircuitParameters& params) noexcept;
+    // Research configuration, separate from the preset/production ABI.
+    // 0 samples disables; theta=1 BE, theta=.55 damped theta method.
+    bool setEventIntegration(unsigned internalSamples, double theta = 1.0) noexcept;
+    [[nodiscard]] unsigned eventSamplesRemaining() const noexcept { return eventRemaining_; }
+    [[nodiscard]] std::uint64_t dampingSamples() const noexcept { return dampingSamples_; }
+    [[nodiscard]] std::uint64_t integrationEvents() const noexcept { return integrationEvents_; }
+    [[nodiscard]] std::uint64_t alternativeMatrixBuilds() const noexcept { return alternativeMatrixBuilds_; }
     bool resetToDcOperatingPoint() noexcept;
     bool updateParameters(const CircuitParameters& newParams) noexcept;
 
@@ -59,6 +66,12 @@ private:
     const TransistorProfile* profile_{&defaultTransistorProfile()};
     GummelPoonParams effectiveGpParams_{defaultTransistorProfile().gummelPoon};
     NodalDkMatrices mat_{};
+    NodalDkMatrices eventMat_{};
+    unsigned eventLength_{0}, eventRemaining_{0};
+    double eventTheta_{1.0};
+    bool eventActive_{false};
+    std::uint64_t dampingSamples_{0}, integrationEvents_{0}, alternativeMatrixBuilds_{0};
+    void changeHistory(bool event) noexcept;
     CircuitState state_{};
     NewtonSolver solver_{};
     SolverDiagnostics diag_{};

@@ -227,3 +227,49 @@ test('M81 positive resistance automation, rates and measured discontinuities', a
   }
   fs.mkdirSync('../artifacts/m81',{recursive:true});fs.writeFileSync('../artifacts/m81/automation.json',JSON.stringify(rows,null,2));
 },120000);
+
+
+test('M91 research slew supersedes targets, bounds updates and preserves rollback', async()=>{
+ const p=await processor();let id=1;const a=cfg();a.bypassOhms=47;
+ p.handleMessage({type:'set-config',config:a,slot:'A',requestId:id,levelMatchGain:1});
+ for(let n=0;n<10;n++)block(p,n);
+ p.handleMessage({type:'research-integration',microseconds:20.833333333,theta:1,slew:true,hz:100});block(p,10);
+ expect(p.researchPolicy.slew).toBe(true);
+ const b=structuredClone(a);b.bypassOhms=470;
+ p.handleMessage({type:'set-config',config:b,slot:'A',requestId:++id,levelMatchGain:1});
+ for(let n=11;n<20;n++)block(p,n);
+ expect(p.activeConfig.bypassOhms).toBeGreaterThan(47);expect(p.activeConfig.bypassOhms).toBeLessThan(470);
+ const appliedBeforeDigital=p.activeConfig.bypassOhms;
+ const rebuildsBeforeDigital=p.M._rangemaster_get_matrix_rebuild_count(p.hActive);
+ p.handleMessage({type:'set-config',config:{...b,inputVolts:.75},slot:'A',requestId:++id,levelMatchGain:1});block(p,20);
+ expect(p.activeConfig.inputVolts).toBe(.75);expect(p.activeConfig.bypassOhms).toBe(appliedBeforeDigital);
+ expect(p.M._rangemaster_get_matrix_rebuild_count(p.hActive)).toBe(rebuildsBeforeDigital);
+ const appliedBeforeRejection=p.activeConfig.bypassOhms;
+ p.handleMessage({type:'set-config',config:{...b,bypassOhms:NaN},slot:'A',requestId:++id,levelMatchGain:1});
+ expect(p.activeConfig.bypassOhms).toBe(appliedBeforeRejection);expect(p.pendingConfig.config.bypassOhms).toBe(470);
+ const latest=structuredClone(a);latest.bypassOhms=68;
+ p.handleMessage({type:'set-config',config:latest,slot:'A',requestId:++id,levelMatchGain:1});
+ for(let n=20;n<120;n++)block(p,n);
+ expect(p.activeConfig.bypassOhms).toBe(68);expect(p.activeRequestId).toBe(id);expect(p.pendingConfig).toBeNull();
+ expect(p.parametricApplications).toBeLessThanOrEqual(30);
+ expect(p.M._rangemaster_get_research_damping_samples(p.hActive)).toBeGreaterThan(0);
+ p.handleMessage({type:'set-config',config:{...latest,bypassOhms:NaN},slot:'A',requestId:++id,levelMatchGain:1});block(p,121);
+ expect(p.activeConfig.bypassOhms).toBe(68);
+ p.handleMessage({type:'set-config',config:b,slot:'A',requestId:1,levelMatchGain:1});block(p,122);
+ expect(p.activeConfig.bypassOhms).toBe(68);
+ p.handleMessage({type:'research-integration',microseconds:0,theta:1,slew:false,hz:20});block(p,123);
+ expect(p.researchPolicy.microseconds).toBe(0);expect(p.physicalUpdateHz).toBe(20);
+});
+
+
+test('M91 research policy waits for structural replay and crossfade commit',async()=>{
+ const p=await processor();for(let n=0;n<80;n++)block(p,n);
+ const target=cfg();target.rangeNf=22;
+ p.handleMessage({type:'set-config',config:target,slot:'A',requestId:1,levelMatchGain:1});block(p,80);
+ expect(p.state).toBe('WARMUP');
+ p.handleMessage({type:'research-integration',microseconds:20.833333333,theta:1,slew:false,hz:60});block(p,81);
+ expect(p.researchPolicy.microseconds).toBe(0);expect(p.pendingResearch).not.toBeNull();
+ for(let n=82;n<500;n++)block(p,n);
+ expect(p.activeConfig.rangeNf).toBe(22);expect(p.researchPolicy.microseconds).toBe(20.833333333);
+ expect(p.pendingResearch).toBeNull();expect(p.state).toBe('IDLE');
+});

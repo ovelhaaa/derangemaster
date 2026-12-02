@@ -22,6 +22,13 @@ void RangemasterEngine::setGainSmoothingMs(double smoothingMs) noexcept {
     updateSmoothingCoeff();
 }
 
+bool RangemasterEngine::setResearchIntegration(unsigned version, double us, double theta) noexcept {
+    if(version!=1 || !std::isfinite(us) || us<0 || us>1000 || !std::isfinite(theta) || theta<.5 || theta>1) return false;
+    const auto samples=static_cast<unsigned>(std::ceil(us*1e-6*internalSampleRate()));
+    if(!circuit_.setEventIntegration(samples,theta))return false;
+    researchMicroseconds_=us;researchTheta_=theta;return true;
+}
+
 bool RangemasterEngine::prepare(double sampleRateHz,
                                 std::size_t maxBlockSize,
                                 const ParameterState& params) noexcept {
@@ -44,6 +51,7 @@ bool RangemasterEngine::prepare(double sampleRateHz,
         return false;
     }
 
+    if(!candCircuit.setEventIntegration(static_cast<unsigned>(std::ceil(researchMicroseconds_*1e-6*internalFs)),researchTheta_))return false;
     // Commit atomically
     baseSampleRateHz_ = sampleRateHz;
     maxBlockSize_ = maxBlockSize;
@@ -108,6 +116,7 @@ bool RangemasterEngine::setParameters(const ParameterState& params) noexcept {
             return false;
         }
 
+        if(!candCircuit.setEventIntegration(static_cast<unsigned>(std::ceil(researchMicroseconds_*1e-6*internalFs)),researchTheta_))return false;
         params_ = params;
         oversampler_ = candOs;
         circuit_ = candCircuit;

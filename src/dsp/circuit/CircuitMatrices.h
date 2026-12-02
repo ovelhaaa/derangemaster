@@ -61,6 +61,6 @@ struct NodalDkMatrices {
 NodalDkMatrices buildPassivePickupTestMatrices(const PassivePickup&, double loadOhms, double fs) noexcept;
 NodalDkMatrices buildNodalDkMatrices(const CircuitParameters& params,
                                      const TransistorProfile& profile,
-                                     double sampleRateHz) noexcept;
+                                     double sampleRateHz, double theta = 0.5) noexcept;
 
 } // namespace rangemaster

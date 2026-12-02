@@ -1,0 +1,38 @@
+{
+  "platform": "Windows-10-10.0.19045-SP0",
+  "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+  "logical_cpus": 16,
+  "python": "3.14.0",
+  "host_perf_counter": {
+    "implementation": "QueryPerformanceCounter()",
+    "monotonic": true,
+    "adjustable": false,
+    "resolution": 1e-07
+  },
+  "baseline_commit": "68d453ca35656fccfd3a0f4e26774ac6eba4fc87",
+  "current_head": "0c9ecb9aec0461f8f206a968ad926405f179b253",
+  "core_source_sha256": "cf6e3bd53e5950fdd98cc69db35e7eff390cc53a7ec0546935ce5415ba3992d3",
+  "run_order": "three interleaved baseline/current repetitions, then optional offline soaks; no concurrent benchmark suite",
+  "native_clock": {
+    "observed_min_nonzero_clock_ns": 100,
+    "nominal_clock_period_ns": 1,
+    "engine_bytes": 15944,
+    "circuit_bytes": 9408,
+    "state_bytes": 384,
+    "matrices_bytes": 3968
+  },
+  "baseline_clock": {
+    "observed_min_nonzero_clock_ns": 100,
+    "nominal_clock_period_ns": 1,
+    "engine_bytes": 11912,
+    "circuit_bytes": 5392,
+    "state_bytes": 384,
+    "matrices_bytes": 3968
+  },
+  "binary_sha256": {
+    "m91-bench.exe": "c448134567b778a7dc476c035189539f46e33911fbf744a3b1e39de80a141e5f",
+    "m91-baseline-bench.exe": "9b89ba4217c11bf7fc8928eba0baa4f3ffcb9589e710ea583c709b0be29a855a"
+  },
+  "matrix_probe_binary_sha256": "fe9363129f8184f470f4fc749df9323900d63127861faf3487b6d9cd0f6c4227",
+  "matrix_probe_source_sha256": "782315fc6c975e79370e036e58ea6029425b0fb05a260eb7101b0d92162efb8a"
+}

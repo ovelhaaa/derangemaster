@@ -1,0 +1,371 @@
+[
+  {
+    "file": "listen-slow-policy0.wav",
+    "kind": "PEDAL",
+    "stimulus": "slow",
+    "policy": "original",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.07745328429588343,
+    "sha256": "fcc1469f77bc3aa767b204ee84b2dbb8804e3aa16e12455593c029fc89f52c90"
+  },
+  {
+    "file": "listen-slow-policy1.wav",
+    "kind": "PEDAL",
+    "stimulus": "slow",
+    "policy": "localized-BE",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.07745328429588343,
+    "sha256": "fc85c8d6f5c7d23dc34507bbbb17961361c4e3a827967d72dae6c61f818d6f58"
+  },
+  {
+    "file": "listen-slow-policy2.wav",
+    "kind": "PEDAL",
+    "stimulus": "slow",
+    "policy": "slew",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.07745328429588343,
+    "sha256": "fcc1469f77bc3aa767b204ee84b2dbb8804e3aa16e12455593c029fc89f52c90"
+  },
+  {
+    "file": "listen-slow-policy3.wav",
+    "kind": "PEDAL",
+    "stimulus": "slow",
+    "policy": "combined",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.07745328429588343,
+    "sha256": "fc85c8d6f5c7d23dc34507bbbb17961361c4e3a827967d72dae6c61f818d6f58"
+  },
+  {
+    "file": "listen-fast-policy0.wav",
+    "kind": "PEDAL",
+    "stimulus": "fast",
+    "policy": "original",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.07745328429588343,
+    "sha256": "ea87d93c9ee8d89f91e714e6e887f8c07f9fc99df4ac903c85a708362f00e7ac"
+  },
+  {
+    "file": "listen-fast-policy1.wav",
+    "kind": "PEDAL",
+    "stimulus": "fast",
+    "policy": "localized-BE",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.07745328429588343,
+    "sha256": "36f075ee5b0f3a02e9bf1679cc5b70769dc2f69c169f5c7cb8d66aa0132f778c"
+  },
+  {
+    "file": "listen-fast-policy2.wav",
+    "kind": "PEDAL",
+    "stimulus": "fast",
+    "policy": "slew",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.07745328429588343,
+    "sha256": "1738d0cf5439a61f82c4fdb015c5ad503d4f472587a199a3ec68c8113aa1e58d"
+  },
+  {
+    "file": "listen-fast-policy3.wav",
+    "kind": "PEDAL",
+    "stimulus": "fast",
+    "policy": "combined",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.07745328429588343,
+    "sha256": "0bfc52efdb0c2783f290794ac8600720eaa67d56402e539bc0cef3dadde3c3b0"
+  },
+  {
+    "file": "listen-abrupt-policy0.wav",
+    "kind": "PEDAL",
+    "stimulus": "abrupt",
+    "policy": "original",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.07745327696629681,
+    "sha256": "82ffab08499c762c2c4e3b43e93a6d3da90f56d74d6d578defca64e8efb3d5c4"
+  },
+  {
+    "file": "listen-abrupt-policy1.wav",
+    "kind": "PEDAL",
+    "stimulus": "abrupt",
+    "policy": "localized-BE",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.07745327696629681,
+    "sha256": "956a27ae26f2a4e02a69a38b61f655c877830c325024039ebbee0e34ca387d59"
+  },
+  {
+    "file": "listen-abrupt-policy2.wav",
+    "kind": "PEDAL",
+    "stimulus": "abrupt",
+    "policy": "slew",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.07745327696629681,
+    "sha256": "34c17a4dec8ef3ff5a5ecf7af9089ab7a796a7cb12a4acdbebdc0fb59a7225eb"
+  },
+  {
+    "file": "listen-abrupt-policy3.wav",
+    "kind": "PEDAL",
+    "stimulus": "abrupt",
+    "policy": "combined",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.07745327696629681,
+    "sha256": "619bc62d9302996873f5984117372f69804ddaef470d09ccb3dd58dabc3056a9"
+  },
+  {
+    "file": "listen-periodic-policy0.wav",
+    "kind": "PEDAL",
+    "stimulus": "periodic",
+    "policy": "original",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.07916073495288771,
+    "sha256": "8351a04aba6d2753b95f9d11697b5d9ecfbca91dc0ced1c8ebb14bbf9a8aed6b"
+  },
+  {
+    "file": "listen-periodic-policy1.wav",
+    "kind": "PEDAL",
+    "stimulus": "periodic",
+    "policy": "localized-BE",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.07892006887109694,
+    "sha256": "dee6d401114a14facb0aec609f46e5f3769d9d2d36597529a277d666353c0c6c"
+  },
+  {
+    "file": "listen-periodic-policy2.wav",
+    "kind": "PEDAL",
+    "stimulus": "periodic",
+    "policy": "slew",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.08292067603120372,
+    "sha256": "10b45be49c8f785625e6e6989428abdac090e257f8dea42adf65c93ce8b01e4f"
+  },
+  {
+    "file": "listen-periodic-policy3.wav",
+    "kind": "PEDAL",
+    "stimulus": "periodic",
+    "policy": "combined",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.08254223946258461,
+    "sha256": "c2c2a8d291e38ca5a97717aac214751655c07ec7d15d837c2df3dcf15946559e"
+  },
+  {
+    "file": "listen-silence-policy0.wav",
+    "kind": "PEDAL",
+    "stimulus": "silence",
+    "policy": "original",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 1.0079215548743374e-08,
+    "sha256": "1d84f4d8ab4c355c6afe0a193a68c7b75e2ca3471298188bf4cbabdedfde2ff3"
+  },
+  {
+    "file": "listen-silence-policy1.wav",
+    "kind": "PEDAL",
+    "stimulus": "silence",
+    "policy": "localized-BE",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 1.9108231019918617e-08,
+    "sha256": "3913c4a664daf14ee16d21e644aa960ec6a776762fe9c352ecb9eb2c7a857a14"
+  },
+  {
+    "file": "listen-silence-policy2.wav",
+    "kind": "PEDAL",
+    "stimulus": "silence",
+    "policy": "slew",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 1.0079215548743374e-08,
+    "sha256": "8e62cdc86c7115454a4e10ba56aabb412717819130310e995663110ae61297fb"
+  },
+  {
+    "file": "listen-silence-policy3.wav",
+    "kind": "PEDAL",
+    "stimulus": "silence",
+    "policy": "combined",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 1.907919031867982e-08,
+    "sha256": "225079593a09794135cca1dae17767a201f96b6d0f0f9bbadc3b4c72a46821d1"
+  },
+  {
+    "file": "listen-sustain-policy0.wav",
+    "kind": "PEDAL",
+    "stimulus": "sustain",
+    "policy": "original",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.07745327696629681,
+    "sha256": "82ffab08499c762c2c4e3b43e93a6d3da90f56d74d6d578defca64e8efb3d5c4"
+  },
+  {
+    "file": "listen-sustain-policy1.wav",
+    "kind": "PEDAL",
+    "stimulus": "sustain",
+    "policy": "localized-BE",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.07745327696629681,
+    "sha256": "956a27ae26f2a4e02a69a38b61f655c877830c325024039ebbee0e34ca387d59"
+  },
+  {
+    "file": "listen-sustain-policy2.wav",
+    "kind": "PEDAL",
+    "stimulus": "sustain",
+    "policy": "slew",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.07745327696629681,
+    "sha256": "34c17a4dec8ef3ff5a5ecf7af9089ab7a796a7cb12a4acdbebdc0fb59a7225eb"
+  },
+  {
+    "file": "listen-sustain-policy3.wav",
+    "kind": "PEDAL",
+    "stimulus": "sustain",
+    "policy": "combined",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.07745327696629681,
+    "sha256": "619bc62d9302996873f5984117372f69804ddaef470d09ccb3dd58dabc3056a9"
+  },
+  {
+    "file": "listen-chords-policy0.wav",
+    "kind": "PEDAL",
+    "stimulus": "chords",
+    "policy": "original",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.16049541360367967,
+    "sha256": "d5f51f96bfa0bb32d85b5794bd77b6c383de1d4fb901451485c8e2c291f0b00a"
+  },
+  {
+    "file": "listen-chords-policy1.wav",
+    "kind": "PEDAL",
+    "stimulus": "chords",
+    "policy": "localized-BE",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.16049541360367967,
+    "sha256": "83c0f3e4053b1e49f5d17be93cc70aba903c9524c3cf630c0c4200a11d8236fd"
+  },
+  {
+    "file": "listen-chords-policy2.wav",
+    "kind": "PEDAL",
+    "stimulus": "chords",
+    "policy": "slew",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.16049541360367967,
+    "sha256": "809f74b4e8b508688efcc0c24ebcb8398c658c6b83775f58c490668fff96807a"
+  },
+  {
+    "file": "listen-chords-policy3.wav",
+    "kind": "PEDAL",
+    "stimulus": "chords",
+    "policy": "combined",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.16049541360367967,
+    "sha256": "e8633d117154f0c5004fa8da16666940057ba49ae6a488af622c742cd6141645"
+  },
+  {
+    "file": "listen-di-policy0.wav",
+    "kind": "PEDAL",
+    "stimulus": "di",
+    "policy": "original",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.14677884923056714,
+    "sha256": "f0801971dc19bc2e55806919680417ac068cd358187f8daaf63aa9554064768a"
+  },
+  {
+    "file": "listen-di-policy1.wav",
+    "kind": "PEDAL",
+    "stimulus": "di",
+    "policy": "localized-BE",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.14677884923056714,
+    "sha256": "fe348ba42a1e80e7b11b520d74673349fa38b50b7106c2df5ced59524319a0e6"
+  },
+  {
+    "file": "listen-di-policy2.wav",
+    "kind": "PEDAL",
+    "stimulus": "di",
+    "policy": "slew",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.14677884923056714,
+    "sha256": "f9c5fbe4da8c8417bdefdb139fbc2e942e873d049ab9dcd37da34d8b4057e0c3"
+  },
+  {
+    "file": "listen-di-policy3.wav",
+    "kind": "PEDAL",
+    "stimulus": "di",
+    "policy": "combined",
+    "scale": "Fixed 1 V/FS input, 9 V output reference, production 8x oversampling/decimation, Direct monitoring, no normalization or cabinet",
+    "duration_seconds": 2.0,
+    "peak_fs": 0.14677884923056714,
+    "sha256": "cbcdf451cab4dd7042e8a26599ed39090b40e67665d9c42f6bf2eb7ac7a903a6"
+  },
+  {
+    "file": "p0-a0.1-instant-n0-theta1-RESIDUAL-not-pedal.wav",
+    "kind": "RESIDUAL",
+    "scale": "(native minus matched SPICE)/9 V, then polyphase 8:1; diagnostic residual, NOT normal pedal audio",
+    "duration_seconds": 0.04,
+    "sha256": "4a3b0baf0515e2392db4ab50c958b1e0c2085ae944ccd086b038f866a967b71c"
+  },
+  {
+    "file": "p0-a0.1-instant-n1-theta1-RESIDUAL-not-pedal.wav",
+    "kind": "RESIDUAL",
+    "scale": "(native minus matched SPICE)/9 V, then polyphase 8:1; diagnostic residual, NOT normal pedal audio",
+    "duration_seconds": 0.04,
+    "sha256": "eadf29d1afb897e6f753cd022a4210e04a4916c9261cc729576df35e0b0c26ac"
+  },
+  {
+    "file": "p0-a0.1-instant-n16-theta1-RESIDUAL-not-pedal.wav",
+    "kind": "RESIDUAL",
+    "scale": "(native minus matched SPICE)/9 V, then polyphase 8:1; diagnostic residual, NOT normal pedal audio",
+    "duration_seconds": 0.04,
+    "sha256": "1436185cca92a85c03f48b7fbde69e9647274d73d13aabd47b38b27dc5665af4"
+  },
+  {
+    "file": "p0-a0.1-instant-n2-theta1-RESIDUAL-not-pedal.wav",
+    "kind": "RESIDUAL",
+    "scale": "(native minus matched SPICE)/9 V, then polyphase 8:1; diagnostic residual, NOT normal pedal audio",
+    "duration_seconds": 0.04,
+    "sha256": "4cc7d7f517bd500bfd7cb8cfabb0dc62db92196f6d3f9ff0d860c7928afa7f0b"
+  },
+  {
+    "file": "p0-a0.1-instant-n4-theta1-RESIDUAL-not-pedal.wav",
+    "kind": "RESIDUAL",
+    "scale": "(native minus matched SPICE)/9 V, then polyphase 8:1; diagnostic residual, NOT normal pedal audio",
+    "duration_seconds": 0.04,
+    "sha256": "fc31a146af2150464a3a918896b218509054fa9276261fe3a6da01726078c339"
+  },
+  {
+    "file": "p0-a0.1-instant-n8-theta0.55-RESIDUAL-not-pedal.wav",
+    "kind": "RESIDUAL",
+    "scale": "(native minus matched SPICE)/9 V, then polyphase 8:1; diagnostic residual, NOT normal pedal audio",
+    "duration_seconds": 0.04,
+    "sha256": "4e40b2d059aff1cd2bcc60ae0a1dfede1223d55660f5140a6054b67f0ed5eb60"
+  },
+  {
+    "file": "p0-a0.1-instant-n8-theta1-RESIDUAL-not-pedal.wav",
+    "kind": "RESIDUAL",
+    "scale": "(native minus matched SPICE)/9 V, then polyphase 8:1; diagnostic residual, NOT normal pedal audio",
+    "duration_seconds": 0.04,
+    "sha256": "e76b0a9073e378c27c4392c832437a6efef30e80061a5c6d8502cead407a5a7c"
+  }
+]

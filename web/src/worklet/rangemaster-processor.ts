@@ -106,6 +106,8 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
   private validationHandle = 0;
   private physicalNextSample = 0;
   private physicalUpdateHz = 20;
+  private researchPolicy = {microseconds:0,theta:1,slew:false,hz:20};
+  private pendingResearch: typeof this.researchPolicy | null = null;
   private coalescedRequests = 0;
   private structuralTransitions = 0;
   private parametricApplications = 0;
@@ -185,6 +187,13 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
       return;
     }
     if (!this.ready || !this.M) {
+      return;
+    }
+    if (type === 'research-integration') {
+      const us=Number(msg.microseconds),theta=Number(msg.theta),hz=Number(msg.hz);
+      if(Number.isFinite(us)&&us>=0&&us<=1000&&Number.isFinite(theta)&&theta>=.5&&theta<=1&&[20,30,60,100].includes(hz))
+        this.pendingResearch={microseconds:us,theta,slew:msg.slew===true,hz};
+      else this.port.postMessage({type:'research-rejected',reason:'Invalid research integration policy; retained the valid policy.'});
       return;
     }
     if (type === 'reset-performance-metrics') {
@@ -325,9 +334,42 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
   // Called only at the beginning of a quantum. Message handlers only validate/coalesce.
   private advanceBoundary(n: number): void {
     if (!this.M) return;
+    if(this.pendingResearch && !this.xfadeActive && !['WARMUP','PREPARE_CANDIDATE','COMMIT'].includes(this.state)) {
+      const p=this.pendingResearch,previous=this.researchPolicy;this.pendingResearch=null;
+      // Preflight the inaudible handle first. A failed active transaction leaves
+      // active physical/history state intact; restore only the inactive policy.
+      const candidateOk=this.M._rangemaster_set_research_integration(this.hCand,1,p.microseconds,p.theta)===1;
+      const activeOk=candidateOk && this.M._rangemaster_set_research_integration(this.hActive,1,p.microseconds,p.theta)===1;
+      if(activeOk) {
+        this.researchPolicy=p;this.physicalUpdateHz=p.hz;
+        this.port.postMessage({type:'research-applied',policy:p});
+      } else {
+        if(candidateOk)this.M._rangemaster_set_research_integration(this.hCand,1,previous.microseconds,previous.theta);
+        this.port.postMessage({type:'research-rejected',reason:'Research matrix policy rejected; retained the active policy.'});
+      }
+    }
     if (this.state === 'COMMIT') this.finishCrossfade();
     if ((this.state === 'IDLE' || this.state === 'REQUEST_PENDING' || this.state === 'REJECTED') && this.pendingConfig) {
-      const p = this.pendingConfig;
+      let p = this.pendingConfig;
+      const target=p;
+      // A queued physical ramp must not throttle the independent digital gains.
+      // Keep the currently applied physical circuit and the pending final ID.
+      if(this.researchPolicy.slew && p.slot===this.activeSlot && !isStructuralChange(this.activeConfig,p.config) &&
+         (p.config.inputVolts!==this.activeConfig.inputVolts || p.config.outputRefVolts!==this.activeConfig.outputRefVolts || p.config.outputTrimDb!==this.activeConfig.outputTrimDb)) {
+        const digitalConfig={...this.activeConfig,inputVolts:p.config.inputVolts,outputRefVolts:p.config.outputRefVolts,outputTrimDb:p.config.outputTrimDb};
+        const result=applyFullConfigToHandle(this.M,this.hActive,digitalConfig);
+        if(!result.ok){this.pendingConfig=null;this.rejectUpdate(result.error || 'Digital gain update failed',p.id);return;}
+        this.activeConfig=digitalConfig;this.targetLevelMatchGain=p.gain;
+      }
+      let rampPending=false;
+      if(this.researchPolicy.slew && p.slot===this.activeSlot && !isStructuralChange(this.activeConfig,p.config)) {
+        const current=this.activeConfig.bypassOhms ?? 0,wanted=p.config.bypassOhms ?? 0;
+        const maxStep=3*1000/this.physicalUpdateHz; // 3 ohm/ms, bounded updates
+        if(Math.abs(wanted-current)>maxStep) {
+          p={...p,config:{...p.config,bypassOhms:current+Math.sign(wanted-current)*maxStep}};
+          rampPending=true;
+        }
+      }
       const digital = isCategoryAOnly(this.activeConfig, p.config);
       if (!digital && this.historyTotal < this.physicalNextSample) return;
       this.pendingConfig = null;
@@ -340,10 +382,11 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
         this.activeConfig = cloneConfig(p.config);
         if (!digital) ++this.parametricApplications;
         this.activeSlot = p.slot;
-        this.activeRequestId = p.id;
+        if(!rampPending)this.activeRequestId = p.id;
         this.targetLevelMatchGain = p.gain;
+        if(rampPending)this.pendingConfig=target;
         this.state = this.pendingConfig ? 'REQUEST_PENDING' : 'IDLE';
-        this.acknowledge(digital ? 'digital' : 'physical', p.id);
+        if(!rampPending)this.acknowledge(digital ? 'digital' : 'physical', p.id);
         return;
       }
       const result = applyFullConfigToHandle(this.M, this.hCand, p.config);
@@ -604,6 +647,12 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
         transitionState: this.state,
         requestedId: this.requestId, activeRequestId: this.activeRequestId, candidateRequestId: this.candidateRequestId,
         matrixRebuildCount: M._rangemaster_get_matrix_rebuild_count(this.hActive),
+        physicalRequestedOhms: this.pendingConfig?.config.bypassOhms ?? ((this.state==='WARMUP'||this.xfadeActive||this.state==='COMMIT')?this.candConfig.bypassOhms:this.activeConfig.bypassOhms) ?? 0,
+        physicalAppliedOhms: this.activeConfig.bypassOhms ?? 0,
+        researchPolicy: this.researchPolicy,
+        integrationEvents: M._rangemaster_get_research_events?.(this.hActive) ?? 0,
+        alternativeMatrixBuilds: M._rangemaster_get_research_matrix_builds?.(this.hActive) ?? 0,
+        dampingSamples: M._rangemaster_get_research_damping_samples?.(this.hActive) ?? 0,
         coalescedRequests: this.coalescedRequests, structuralTransitions: this.structuralTransitions,
         parametricApplications: this.parametricApplications,
         activeSlot: this.activeSlot,

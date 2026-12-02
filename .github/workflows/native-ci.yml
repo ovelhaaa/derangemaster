@@ -15,6 +15,14 @@ jobs:
         run: cmake -B build-rel -DCMAKE_BUILD_TYPE=Release && cmake --build build-rel -j4
       - name: Test Release
         run: ctest --test-dir build-rel --output-on-failure
+      - name: M91 bit-exact original and event-free policy regression
+        run: |
+          git fetch origin 68d453ca35656fccfd3a0f4e26774ac6eba4fc87 --depth=1
+          git worktree add --detach build/m91-baseline 68d453ca35656fccfd3a0f4e26774ac6eba4fc87
+          cmake -S build/m91-baseline -B build/m91-baseline-build -DCMAKE_BUILD_TYPE=Release -DRANGEMASTER_BUILD_TESTS=OFF -DRANGEMASTER_BUILD_TOOLS=OFF
+          cmake --build build/m91-baseline-build --target rangemaster_core -j4
+          c++ -std=c++20 -O3 -DM91_BASELINE -Ibuild/m91-baseline/src tests/regression/m91_baseline_probe.cpp build/m91-baseline-build/librangemaster_core.a -o build/m91-old-baseline-probe
+          python3 tools/analysis/m91_regression.py --baseline-probe build/m91-old-baseline-probe --probe build-rel/m91-baseline-probe
       - name: Independent M9 electrical qualification
         run: |
           sudo apt-get update
@@ -22,6 +30,15 @@ jobs:
           python3 tools/analysis/m9_validate.py --ngspice /usr/bin/ngspice --probe build-rel/m9-probe
           python3 tools/analysis/m9_coupled_spice.py /usr/bin/ngspice
           python3 tests/numerical/test_m9_di_pcm.py
+          python3 tools/analysis/m91_bias.py --ngspice /usr/bin/ngspice --probe build-rel/m9-probe
+      - name: Independent M91 linear fixtures
+        run: python3 tools/analysis/m91_linear.py
+      - name: Upload M91 qualification
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m91-numerical-qualification
+          path: artifacts/m91/
       - name: Upload electrical qualification records
         uses: actions/upload-artifact@v4
         if: always()

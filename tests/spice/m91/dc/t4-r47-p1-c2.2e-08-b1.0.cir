@@ -1,0 +1,42 @@
+M9 passive guitar coupled to behavioral GP-AC
+Vexc src 0 0
+Rp src coil 5800
+Lp coil hot 2.2
+Cp hot 0 100p
+Rupper hot input 212502.69716007289
+Rlower input 0 37497.302839927106
+Rtone hot tc 125k
+Ctone tc 0 47n
+Ccable input 0 470p
+Vcc rail 0 -9
+C1 input base 2.2e-08
+R1 base rail 470k
+R2 base 0 68000.0
+R3 emit 0 3.9k
+Rbypass emit bypass 47
+C2 bypass 0 47u
+Rpot coll rail 10k
+C3 coll output 10n
+R4 output 0 1meg
+.func If(v) {2.777e-05*(exp(v/(1.142*0.0255))-1)}
+.func Ir(v) {2.777e-05*(exp(v/(1.135*0.0255))-1)}
+.func Ibe(v) {If(v)/156.7+3.047e-06*(exp(v/(2.118*0.0255))-1)}
+.func Ibc(v) {Ir(v)/54.45+5.92e-06*(exp(v/(1.383*0.0255))-1)}
+.func Icc(a,b) {(1-a/54.1-b/19.93)*2/(1+sqrt(1+4*(If(a)/1.322+Ir(b)/0.1225)))*(If(a)-Ir(b))}
+Btransport ei ci I={Icc(v(ei,bi),v(ci,bi))}
+Bemitter ei bi I={Ibe(v(ei,bi))}
+Bcollector ci bi I={Ibc(v(ci,bi))}
+Rb base bi 2.234
+Re emit ei 0.2153
+Rc coll ci 3.615e-05
+Ccb ci bi 1e-10
+.options reltol=1e-9 abstol=1e-13 vntol=1e-10
+.control
+set wr_singlescale
+set wr_vecnames
+set numdgt=17
+op
+wrdata dc.dat v(base) v(emit) v(coll) v(ei,bi) v(ci,bi)
+quit
+.endc
+.end

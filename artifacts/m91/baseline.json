@@ -1,0 +1,15 @@
+{
+  "url": "https://ovelhaaa.github.io/derangemaster/",
+  "asset_url": "https://ovelhaaa.github.io/derangemaster/assets/index-D5yBoi3o.js",
+  "m9_merge_commit_present": false,
+  "baseline_commit": "68d453ca35656fccfd3a0f4e26774ac6eba4fc87",
+  "merge_commit": "b6f4a77b71a0760e569f7201733adfe5b52e12b2",
+  "pr4": "merged",
+  "checks": "Native CI and WASM & Web CI success on head and merge",
+  "pages_run": "https://github.com/ovelhaaa/derangemaster/actions/runs/46746141446",
+  "worklet_url": "https://ovelhaaa.github.io/derangemaster/worklet/rangemaster-processor.js",
+  "worklet_contains_passive_source_abi": true,
+  "public_wasm_sha256": "b3b6a864b2d0aca8e71b42e132f99b6effe0e47c67761f59856c0bf8fbf56c0a",
+  "original_baseline_wasm_sha256": "b3b6a864b2d0aca8e71b42e132f99b6effe0e47c67761f59856c0bf8fbf56c0a",
+  "public_wasm_matches_original_baseline": true
+}

@@ -15,6 +15,7 @@ public:
 
     bool prepare(double sampleRateHz, std::size_t maxBlockSize, const ParameterState& params) noexcept;
     bool reset() noexcept;
+    bool setResearchIntegration(unsigned version, double microseconds, double theta) noexcept;
     bool setParameters(const ParameterState& params) noexcept;
 
     void setSolverProfile(SolverProfile profile) noexcept { circuit_.setSolverProfile(profile); }
@@ -61,6 +62,7 @@ private:
     double currentInputVolts_{0.5};
     double targetOutputGainLinear_{1.0 / 9.0};
     double currentOutputGainLinear_{1.0 / 9.0};
+    double researchMicroseconds_{0}, researchTheta_{1};
     bool prepared_{false};
 };
 

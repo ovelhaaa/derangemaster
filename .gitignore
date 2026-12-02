@@ -40,3 +40,6 @@ artifacts/m8/stress-*.json
 
 # ngspice scratch files; selected raw traces are retained compressed
 artifacts/m9/spice-tmp/
+
+# M91 browser arrays are retained losslessly as JSON gzip archives
+artifacts/m91/*browser*.json
