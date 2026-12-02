@@ -679,6 +679,37 @@ static NodalDkMatrices buildMatricesImpl(const CircuitParameters& params,
     return mat;
 }
 
+DcBiasMatrices buildDcBiasMatrices(const CircuitParameters& params, const TransistorProfile& profile) noexcept {
+    const auto setup = buildMnaSetup(params, profile);
+    EquilibratedLu lu{};
+    DcBiasMatrices result{};
+    if (!factorMnaSystem(setup, false, 0.0, lu)) return result;
+    const std::size_t dim = setup.numNodes + setup.numVSources;
+    for (std::size_t column = 0; column < 3; ++column) {
+        double rhs[kMaxMnaDim]{}, voltages[kMaxMnaDim]{}, residual{};
+        if (column == 0) rhs[setup.numNodes + 1] = 1.0;
+        else {
+            rhs[setup.nb] = -1.0;
+            rhs[column == 1 ? setup.ne : setup.nc] = 1.0;
+        }
+        if (!lu.solveWithRefinement(rhs, voltages, residual) || residual > 1e-6) return result;
+        const double veb = voltages[setup.ne] - voltages[setup.nb];
+        const double vcb = voltages[setup.nc] - voltages[setup.nb];
+        if (column == 0) {
+            result.p = {veb * params.Vcc, vcb * params.Vcc};
+            result.collectorSupply = voltages[4] * params.Vcc;
+        } else {
+            result.f[0][column - 1] = veb;
+            result.f[1][column - 1] = vcb;
+            result.collectorCurrent[column - 1] = voltages[4];
+        }
+        for (std::size_t row = 0; row < dim; ++row)
+            if (!std::isfinite(voltages[row])) return result;
+    }
+    result.valid = true;
+    return result;
+}
+
 NodalDkMatrices buildNodalDkMatrices(const CircuitParameters& params,const TransistorProfile& profile,double fs,double theta) noexcept {
     return buildMatricesImpl(params,profile,fs,-1,theta);
 }

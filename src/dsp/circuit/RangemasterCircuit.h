@@ -3,6 +3,7 @@
 #include "dsp/circuit/CircuitMatrices.h"
 #include "dsp/circuit/CircuitParameters.h"
 #include "dsp/circuit/CircuitState.h"
+#include "dsp/circuit/RebiasSearch.h"
 #include "dsp/components/TransistorProfiles.h"
 #include "dsp/components/ThermalModels.h"
 #include "dsp/solver/NewtonSolver.h"
@@ -12,13 +13,6 @@
 #include <cstdint>
 
 namespace rangemaster {
-
-enum class RebiasStatus { Success, InvalidInput, CandidateFailed, NonMonotonic, TargetOutOfRange, NotConverged };
-struct RebiasResult {
-    RebiasStatus status{RebiasStatus::InvalidInput};
-    double effectiveR2{0.0};
-    double collectorVoltage{0.0};
-};
 
 // Centralized calculation of SPICE pnjlim critical junction voltages and solver config
 // from the active engine, transistor profile, and solver profile.
@@ -31,6 +25,7 @@ public:
     RangemasterCircuit() noexcept = default;
 
     bool prepare(double sampleRateHz, const CircuitParameters& params) noexcept;
+    bool prepare(double sampleRateHz, const CircuitParameters& params, const ThermalConfiguration& thermal, const double* targetVc = nullptr) noexcept;
     // Research configuration, separate from the preset/production ABI.
     // 0 samples disables; theta=1 BE, theta=.55 damped theta method.
     bool setEventIntegration(unsigned internalSamples, double theta = 1.0) noexcept;
@@ -40,11 +35,14 @@ public:
     [[nodiscard]] std::uint64_t alternativeMatrixBuilds() const noexcept { return alternativeMatrixBuilds_; }
     bool resetToDcOperatingPoint() noexcept;
     bool updateParameters(const CircuitParameters& newParams) noexcept;
+    bool updateParameters(const CircuitParameters& newParams, const ThermalConfiguration& thermal, const double* targetVc = nullptr) noexcept;
+    RebiasResult findThermalR2(const ThermalConfiguration& config, double targetVc,
+                              double minR2, double maxR2) const noexcept;
     // Experimental, control-thread only. Reuses the linear matrices and
     // commits only if DC and the instantaneous state reanchor both converge.
     bool setThermalConfiguration(const ThermalConfiguration& config) noexcept;
     // Explicit physical R2 replacement. Search bounds are effective ohms;
-    // candidate failures and nonmonotone sampled response reject the update.
+    // unresolved or ambiguous results preserve the active circuit.
     RebiasResult setThermalRebiased(const ThermalConfiguration& config, double targetVc,
                                     double minR2, double maxR2) noexcept;
     [[nodiscard]] const ThermalConfiguration& thermalConfiguration() const noexcept { return thermal_; }

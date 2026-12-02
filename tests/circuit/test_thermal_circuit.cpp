@@ -7,7 +7,23 @@ using namespace rangemaster;
 int main() {
     int errors = 0;
     auto check = [&](bool ok, const char* name) { if (!ok) { ++errors; std::cerr << name << '\n'; } };
-    for (auto id : {TransistorId::OC44_01, TransistorId::OC44_02, TransistorId::AC128_01}) {
+    const auto synthetic = [](auto function) {
+        return findSampledRebiasRoot(1000, 100000, -4, 9, [&](double r, double& residual) {
+            residual = function(std::log10(r)-4.0);
+            return std::isfinite(residual);
+        });
+    };
+    check(synthetic([](double x) { return x*(1+.75*x); }).status == RebiasStatus::Success,
+          "nonmonotone sampled response with a single root");
+    check(synthetic([](double x) { return (x+.4)*(x-.3); }).status == RebiasStatus::MultipleSolutions,
+          "two sign changes yield an ambiguous request");
+    check(synthetic([](double x) { return x*x; }).status == RebiasStatus::Success,
+          "sampled tangential root counted once");
+    check(synthetic([](double x) { return (x-.015)*(x-.015); }).status == RebiasStatus::NoResolvedRoot,
+          "off-grid tangency remains unresolved");
+    check(synthetic([](double) { return std::numeric_limits<double>::quiet_NaN(); }).status == RebiasStatus::CandidateFailed,
+          "numerical gaps are distinguished from an unresolved target");
+    for (auto id : {TransistorId::OC44_01, TransistorId::OC44_02, TransistorId::OC44_03, TransistorId::AC128_01}) {
         CircuitParameters p{}; p.engine = EngineType::GummelPoonAC; p.transistor = id;
         for (bool passive : {false, true}) {
             p.pickup.enabled = passive;
@@ -37,11 +53,40 @@ int main() {
             const auto target=rebias.dcOperatingPoint().vc;
             const auto result=rebias.setThermalRebiased(t, target, 30000, 100000);
             if (id == TransistorId::AC128_01) {
-                check(result.status==RebiasStatus::TargetOutOfRange && rebias.dcOperatingPoint().vc==target,
+                check(result.status==RebiasStatus::NoResolvedRoot && rebias.dcOperatingPoint().vc==target,
                       "AC128 bounded target rejection");
             } else {
                 check(result.status==RebiasStatus::Success && std::abs(rebias.dcOperatingPoint().vc-target)<1e-6, "rebias target");
                 check(rebias.parameters().effectiveR2()==result.effectiveR2, "rebias physical R2");
+            }
+            auto fixture = p;
+            fixture.R2 = 30000;
+            RangemasterCircuit endpoint;
+            check(endpoint.prepare(192000, fixture, t), "endpoint prepare");
+            const auto atEndpoint = rebias.findThermalR2(t, endpoint.dcOperatingPoint().vc, 30000, 100000);
+            check(atEndpoint.status == RebiasStatus::Success && atEndpoint.effectiveR2 == 30000,
+                  "endpoint grid root counted once");
+            fixture.R2 = std::exp((std::log(30000.0) + std::log(100000.0))/2);
+            check(endpoint.prepare(192000, fixture, t), "grid midpoint prepare");
+            const auto atGrid = rebias.findThermalR2(t, endpoint.dcOperatingPoint().vc, 30000, 100000);
+            check(atGrid.status == RebiasStatus::Success && std::abs(atGrid.effectiveR2 - fixture.R2) < 1e-8,
+                  "interior grid root counted once");
+            if (result.status == RebiasStatus::Success) {
+                const std::array temperatures{283.15, 293.15, 296.45, 303.15, 308.15, 313.15, 318.15, 323.15};
+                for (const auto temperature : temperatures) {
+                    auto config = t; config.temperatureK = temperature;
+                    rebias.processSampleVolts(.1);
+                    const auto before = rebias.state();
+                    const auto applied = rebias.setThermalRebiased(config, target, 30000, 100000);
+                    check(applied.status == RebiasStatus::Success, "live temperature sweep");
+                    for (std::size_t k = 0; k < before.numCaps; ++k) {
+                        check(rebias.state().vcLast[k] == before.vcLast[k], "preserved storage after joint rebias");
+                        const auto& m = rebias.matrices();
+                        const double sign = static_cast<int>(k) == m.inductorIndex ? -1 : 1;
+                        check(rebias.state().x[k] == sign*(m.gC[k]*before.vcLast[k] + rebias.state().icLast[k]),
+                              "outgoing companion history after joint rebias");
+                    }
+                }
             }
             const auto saved=rebias.dcOperatingPoint();
             const auto rejected=rebias.setThermalRebiased(t, 1000, 30000, 100000);

@@ -14,9 +14,13 @@ public:
     RangemasterEngine() noexcept = default;
 
     bool prepare(double sampleRateHz, std::size_t maxBlockSize, const ParameterState& params) noexcept;
+    bool prepare(double sampleRateHz, std::size_t maxBlockSize, const ParameterState& params,
+                 const ThermalConfiguration& thermal, const double* targetVc = nullptr) noexcept;
     bool reset() noexcept;
     bool setResearchIntegration(unsigned version, double microseconds, double theta) noexcept;
     bool setParameters(const ParameterState& params) noexcept;
+    bool setParameters(const ParameterState& params, const ThermalConfiguration& thermal,
+                       const double* targetVc = nullptr) noexcept;
     // Explicit experimental control, called outside the audio callback.
     bool setThermalConfiguration(const ThermalConfiguration& config) noexcept;
 
