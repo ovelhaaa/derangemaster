@@ -8,4 +8,23 @@ An M9 baseline binary can be built from `m91_bench.cpp` using M91_BASELINE and t
 
 Benchmarks should run serially after electrical/reference and audio-render processes finish. No adaptive catch-up or silent temporary oversampling reduction is selected. Native tests cover invalid/nonfinite policy/configuration, interrupted events, physical state continuity, rollback and fixed-control identity; real WASM tests include exact endpoint/topology regressions and policy decision equivalence.
 
-Short browser phases and offline renders are not ten-minute real-time soak qualification. A full long Chromium/Firefox automation soak at 4/8x, both sources, maximum stack profiling and full nonlinear energy accounting remain open unless a separately labeled measured artifact is present. No timing estimate is labeled a physical dropout measurement.
+Short browser phases and offline renders are not ten-minute real-time soak qualification. Two selected long Chromium runs are now recorded below. The full cross-product of Chromium/Firefox, 4/8x, both sources, maximum stack profiling and full nonlinear energy accounting remains partial. No timing estimate is labeled a physical dropout measurement.
+
+
+## Recorded native results
+
+The serial three-repetition Windows/GCC run is retained as native-m9-repeat0..2.csv and native-m91-repeat0..2.csv, with aggregate performance-summary.json. The observed nonzero steady_clock step was 100 ns (nominal representation 1 ns). Instance size is 11,912 bytes at M9 and 15,944 bytes at M9.1; storage state stays 384 bytes. Fixed WASM memory is unchanged.
+
+At 48 kHz/4x Legacy, median 128-sample block times were 441.4 us M9 original, 437.1 us M9.1 original, 474.0 us localized BE and 474.2 us combined. Repetition variation in this group is roughly 4-11%; these short medians do not establish a small steady-state speedup or slowdown. Configuration rows mix cold/warm cache effects and are not used to infer isolated matrix-preparation cost.
+
+A separate warmed matrix-only measurement (50 timed preparations after 10 warmups) records 35.9/51.85 us for trap/BE in Legacy at 48 kHz/8x, and 86.05/88.3 us in passive mode. This includes matrix construction/reduction, not DC nonlinear solving or constrained state transfer. See matrix-preparation.csv and m91_matrix_bench.cpp. Compile the latter against the built core library, for example `c++ -std=c++20 -O3 -Isrc tools/analysis/m91_matrix_bench.cpp build/librangemaster_core.a -o build/m91-matrix-bench` with the platform's compiler/library suffixes.
+
+At 96 kHz/16x passive the measured M9.1 original block median was 1,676 us, above the 1,333 us base-rate block budget; the baseline is also above budget. Supported internal rate is not a promise of real-time feasibility on this host. No quality is silently reduced. Native core timing excludes the C ABI's per-sample node-probe instrumentation, so it is not interchangeable with browser callback timing.
+
+Browser Date.now callback durations are coarse estimates. observedClockStepUs is an observed minimum positive timing difference, not a calibrated high-resolution timer. Histogram bins are 100 us but cannot recover detail below the underlying clock granularity. Main-thread request/ack latency uses performance.now separately.
+
+## Recorded real ten-minute browser qualification
+
+Serial Chromium runs at 48 kHz completed with muted monitoring: Legacy 4x original (600,004.6 ms wall / 599.904 s audio) and passive SC 8x combined BE/slew at 60 Hz (600,002 ms / 599.979 s). The combined run issued 12,000 physical requests, recorded 3,240 coalesced requests and 146,880 processed damping samples. Both retained more than 7,500 telemetry records, with no reported errors, convergence failures or nonfinite events. See soak-summary.json, compressed raw soak-browser traces and m91_soak_summary.py. Main-thread log retention intentionally contributes memory usage; WASM remains fixed at 16 MiB.
+
+Legacy callback P50/P95/P99/P99.9 estimates were 0/1000/1000/1000 us, maximum 33,000 us, with 13 estimated budget exceedances among 225,313 callbacks. Passive combined estimates were 1000/1000/2000/2000 us, maximum 3000 us, with 4 among 225,343 callbacks. Both used Date.now with observed 1000 us steps; zero is below clock resolution, not a zero-cost callback. These runs use different networks/policies and do not establish a policy speed comparison or physical dropout count. Firefox received the short multi-policy qualification, not the ten-minute soak. Broader endpoint/source/browser long-run coverage remains open.
