@@ -1,0 +1,1351 @@
+{
+  "source": "DERangeMaster deterministic synthetic DI",
+  "common_output_scalar": 0.25,
+  "monitor_volume": 1,
+  "cabinet": "DERangeMaster Balanced minimum-phase, unity gain, no convolver normalization",
+  "spectrum_path": "production oversampling and decimation, latency-aligned export",
+  "level_policy": "One post-monitor RMS scalar per file to match the OC44 Reference in the same monitor mode.",
+  "targets": {
+    "direct": 0.03517074770524333,
+    "balanced": 0.034087145430376845
+  },
+  "cabinet_sha256_float32": "5d3f1d5f4a3e68f5dd439d11295647c09186df5758ac3df4a12e5c746a96d04a",
+  "sample_rate_hz": 48000,
+  "segments": [
+    {
+      "name": "Synthetic DI: Single Notes",
+      "start_s": 0,
+      "duration_s": 1.5
+    },
+    {
+      "name": "Synthetic DI: Light Pluck (Am9)",
+      "start_s": 1.65,
+      "duration_s": 1.7
+    },
+    {
+      "name": "Synthetic DI: Hard Pluck",
+      "start_s": 3.5,
+      "duration_s": 1.3
+    },
+    {
+      "name": "Synthetic DI: Chords",
+      "start_s": 4.95,
+      "duration_s": 2.3
+    },
+    {
+      "name": "Synthetic DI: Blues-Rock Riff",
+      "start_s": 7.4,
+      "duration_s": 2.8
+    }
+  ],
+  "candidates": [
+    {
+      "name": "GP-AC Reference · J0",
+      "config": {
+        "engine": "gp-ac",
+        "transistorId": "oc44-02",
+        "oversampling": 8,
+        "boost": 1,
+        "potTaper": 0,
+        "boostLinearApprox": false,
+        "rangeNf": 4.7,
+        "inputVolts": 0.35,
+        "outputRefVolts": 9,
+        "outputTrimDb": 0,
+        "biasTrim": 1,
+        "supplyVolts": 9,
+        "sourceOhms": 1000,
+        "loadOhms": 1000000,
+        "gpAblation": {
+          "enableJunctionCaps": true,
+          "enableEarlyEffect": true,
+          "enableLeakageCurrents": true,
+          "enableHighCurrentRolloff": true,
+          "enableTerminalResistances": true
+        }
+      },
+      "dsp": {
+        "product": "DERangeMaster — Germanium Circuit Lab",
+        "core_version": "0.1.0",
+        "integration_milestone": "M10.2",
+        "build": {
+          "core_version": "0.1.0",
+          "milestone": "M10.2",
+          "web_source_sha256": "d4bd9da242c4133631cdd1bb9e53ff00b41de7def850afdcd34a69b9b20f894d",
+          "emscripten": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.62 (34c1aa36052b1882058f22aa1916437ba0872690)",
+          "commit": "44ab6e01f184452e002db5842e56d763c9b46a35",
+          "dirty": true,
+          "source_sha256": "055d4f5700e03f703eda5dec0308e0417593bb57b18f1d78672550b0c9fd2d07",
+          "wasm_sha256": "3aa29a54bc07d901770bab58406845b106db81974b7cc701216f53ebc8bfd57b",
+          "abi": 1
+        },
+        "config_abi_version": 1,
+        "physical_extension_version": 2,
+        "emitter_topology": {
+          "cap_uf": 47,
+          "series_ohms": 0,
+          "connected": true
+        },
+        "input_sha256": "95a504e297e76690bb6fb9e5aa24362e08f2395fb07a6c0269ccc3a2cae60359",
+        "export_mode": "latency-compensated",
+        "output_domain": "normalized circuit output (volts / outputRefVolts * outputTrimGain)",
+        "tail_seconds": 0,
+        "solver_profile": "Reference",
+        "laboratory_latency_samples": 73,
+        "export_laboratory_latency_added": 0,
+        "export_target": "A",
+        "input_identification": "M10.2 composite synthetic DI",
+        "sample_rate_hz": 48000,
+        "oversampling_factor": 8,
+        "latency_samples": 39.875,
+        "level_matching": {
+          "enabled": false,
+          "post_circuit_scalar_gain": 1,
+          "procedure": "Raw calibrated output"
+        },
+        "monitoring_chain": {
+          "included": false,
+          "mode": "direct",
+          "monitor_volume": 1,
+          "convolver_normalize": false,
+          "ir": null
+        },
+        "dsp_configuration": {
+          "engine": "gp-ac",
+          "transistorId": "oc44-02",
+          "oversampling": 8,
+          "boost": 1,
+          "potTaper": 0,
+          "boostLinearApprox": false,
+          "rangeNf": 4.7,
+          "inputVolts": 0.35,
+          "outputRefVolts": 9,
+          "outputTrimDb": 0,
+          "biasTrim": 1,
+          "supplyVolts": 9,
+          "sourceOhms": 1000,
+          "loadOhms": 1000000,
+          "gpAblation": {
+            "enableJunctionCaps": true,
+            "enableEarlyEffect": true,
+            "enableLeakageCurrents": true,
+            "enableHighCurrentRolloff": true,
+            "enableTerminalResistances": true
+          }
+        },
+        "dc_operating_point": {
+          "vb": -1.048816646634629,
+          "ve": -0.9376453480821006,
+          "vc": -6.610717530512282,
+          "veb": 0.11099061751750683,
+          "vcb": -5.561936128308066,
+          "vec": 5.672926745825572,
+          "ib": 0.0000014936371749227206,
+          "ic": 0.00023892824694877175,
+          "ie": 0.00024042188412369447,
+          "powerWatts": 0.001355588222161296,
+          "converged": true
+        },
+        "solver_diagnostics": {
+          "totalCalls": 3975424,
+          "totalIterations": 10296075,
+          "totalSubIterations": 0,
+          "maxIterationsObserved": 11,
+          "meanIterations": 2.5899312878324423,
+          "meanSubIterations": 0,
+          "lastResidual": 1.7763568394002505e-15,
+          "maxFinalResidual": 9.99955673819386e-12,
+          "recoveryEvents": 0,
+          "convergenceFailures": 0,
+          "nonFiniteEvents": 0,
+          "totalNonlinearEvals": 14271499,
+          "maxNonlinearEvalsPerCall": 12,
+          "totalJacobianEvals": 10296075,
+          "regularizations": 0,
+          "backtrackEvents": 0,
+          "dcFallbackRecoveries": 0,
+          "homotopyRecoveries": 0,
+          "budgetExhaustionEvents": 0,
+          "domainGuardEvents": 0,
+          "stagnationEvents": 0,
+          "maxConsecutiveFailures": 0
+        },
+        "peak_float32": 0.6381697058677673,
+        "exported_at_iso": "2026-12-02T22:58:35.003Z"
+      }
+    },
+    {
+      "name": "Nonlinear EB · J1",
+      "config": {
+        "engine": "gp-ac",
+        "transistorId": "oc44-02",
+        "oversampling": 8,
+        "boost": 1,
+        "potTaper": 0,
+        "boostLinearApprox": false,
+        "rangeNf": 4.7,
+        "inputVolts": 0.35,
+        "outputRefVolts": 9,
+        "outputTrimDb": 0,
+        "biasTrim": 1,
+        "supplyVolts": 9,
+        "sourceOhms": 1000,
+        "loadOhms": 1000000,
+        "gpAblation": {
+          "enableJunctionCaps": true,
+          "enableEarlyEffect": true,
+          "enableLeakageCurrents": true,
+          "enableHighCurrentRolloff": true,
+          "enableTerminalResistances": true
+        },
+        "junctions": {
+          "model": 1,
+          "anchor": 0,
+          "eb": {
+            "zeroBiasF": 4.1e-10,
+            "potentialV": 0.25,
+            "grading": 0.3333333333333333,
+            "forwardCoefficient": 0.5
+          },
+          "cb": {
+            "zeroBiasF": 1.05e-11,
+            "potentialV": 0.25,
+            "grading": 0.3333333333333333,
+            "forwardCoefficient": 0.5
+          }
+        }
+      },
+      "dsp": {
+        "product": "DERangeMaster — Germanium Circuit Lab",
+        "core_version": "0.1.0",
+        "integration_milestone": "M10.2",
+        "build": {
+          "core_version": "0.1.0",
+          "milestone": "M10.2",
+          "web_source_sha256": "d4bd9da242c4133631cdd1bb9e53ff00b41de7def850afdcd34a69b9b20f894d",
+          "emscripten": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.62 (34c1aa36052b1882058f22aa1916437ba0872690)",
+          "commit": "44ab6e01f184452e002db5842e56d763c9b46a35",
+          "dirty": true,
+          "source_sha256": "055d4f5700e03f703eda5dec0308e0417593bb57b18f1d78672550b0c9fd2d07",
+          "wasm_sha256": "3aa29a54bc07d901770bab58406845b106db81974b7cc701216f53ebc8bfd57b",
+          "abi": 1
+        },
+        "config_abi_version": 1,
+        "physical_extension_version": 2,
+        "emitter_topology": {
+          "cap_uf": 47,
+          "series_ohms": 0,
+          "connected": true
+        },
+        "input_sha256": "95a504e297e76690bb6fb9e5aa24362e08f2395fb07a6c0269ccc3a2cae60359",
+        "export_mode": "latency-compensated",
+        "output_domain": "normalized circuit output (volts / outputRefVolts * outputTrimGain)",
+        "tail_seconds": 0,
+        "solver_profile": "Reference",
+        "laboratory_latency_samples": 73,
+        "export_laboratory_latency_added": 0,
+        "export_target": "A",
+        "input_identification": "M10.2 composite synthetic DI",
+        "sample_rate_hz": 48000,
+        "oversampling_factor": 8,
+        "latency_samples": 39.875,
+        "level_matching": {
+          "enabled": false,
+          "post_circuit_scalar_gain": 1,
+          "procedure": "Raw calibrated output"
+        },
+        "monitoring_chain": {
+          "included": false,
+          "mode": "direct",
+          "monitor_volume": 1,
+          "convolver_normalize": false,
+          "ir": null
+        },
+        "dsp_configuration": {
+          "engine": "gp-ac",
+          "transistorId": "oc44-02",
+          "oversampling": 8,
+          "boost": 1,
+          "potTaper": 0,
+          "boostLinearApprox": false,
+          "rangeNf": 4.7,
+          "inputVolts": 0.35,
+          "outputRefVolts": 9,
+          "outputTrimDb": 0,
+          "biasTrim": 1,
+          "supplyVolts": 9,
+          "sourceOhms": 1000,
+          "loadOhms": 1000000,
+          "gpAblation": {
+            "enableJunctionCaps": true,
+            "enableEarlyEffect": true,
+            "enableLeakageCurrents": true,
+            "enableHighCurrentRolloff": true,
+            "enableTerminalResistances": true
+          },
+          "junctions": {
+            "model": 1,
+            "anchor": 0,
+            "eb": {
+              "zeroBiasF": 4.1e-10,
+              "potentialV": 0.25,
+              "grading": 0.3333333333333333,
+              "forwardCoefficient": 0.5
+            },
+            "cb": {
+              "zeroBiasF": 1.05e-11,
+              "potentialV": 0.25,
+              "grading": 0.3333333333333333,
+              "forwardCoefficient": 0.5
+            }
+          }
+        },
+        "dc_operating_point": {
+          "vb": -1.048816646634629,
+          "ve": -0.9376453480821006,
+          "vc": -6.610717530512282,
+          "veb": 0.11099061751750683,
+          "vcb": -5.561936128308066,
+          "vec": 5.672926745825572,
+          "ib": 0.0000014936371749227206,
+          "ic": 0.00023892824694877175,
+          "ie": 0.00024042188412369447,
+          "powerWatts": 0.001355588222161296,
+          "converged": true
+        },
+        "junction_extension_version": 5,
+        "solver_diagnostics": {
+          "totalCalls": 3975424,
+          "totalIterations": 10303211,
+          "totalSubIterations": 0,
+          "maxIterationsObserved": 12,
+          "meanIterations": 2.591726316488505,
+          "meanSubIterations": 0,
+          "lastResidual": 8.881784197001252e-16,
+          "maxFinalResidual": 9.99911264898401e-12,
+          "recoveryEvents": 0,
+          "convergenceFailures": 0,
+          "nonFiniteEvents": 0,
+          "totalNonlinearEvals": 14278635,
+          "maxNonlinearEvalsPerCall": 13,
+          "totalJacobianEvals": 10303211,
+          "regularizations": 0,
+          "backtrackEvents": 0,
+          "dcFallbackRecoveries": 0,
+          "homotopyRecoveries": 0,
+          "budgetExhaustionEvents": 0,
+          "domainGuardEvents": 0,
+          "stagnationEvents": 0,
+          "maxConsecutiveFailures": 0
+        },
+        "peak_float32": 0.6383457779884338,
+        "exported_at_iso": "2026-12-02T22:58:39.293Z"
+      }
+    },
+    {
+      "name": "Nonlinear CB · J2",
+      "config": {
+        "engine": "gp-ac",
+        "transistorId": "oc44-02",
+        "oversampling": 8,
+        "boost": 1,
+        "potTaper": 0,
+        "boostLinearApprox": false,
+        "rangeNf": 4.7,
+        "inputVolts": 0.35,
+        "outputRefVolts": 9,
+        "outputTrimDb": 0,
+        "biasTrim": 1,
+        "supplyVolts": 9,
+        "sourceOhms": 1000,
+        "loadOhms": 1000000,
+        "gpAblation": {
+          "enableJunctionCaps": true,
+          "enableEarlyEffect": true,
+          "enableLeakageCurrents": true,
+          "enableHighCurrentRolloff": true,
+          "enableTerminalResistances": true
+        },
+        "junctions": {
+          "model": 2,
+          "anchor": 0,
+          "eb": {
+            "zeroBiasF": 4.1e-10,
+            "potentialV": 0.25,
+            "grading": 0.3333333333333333,
+            "forwardCoefficient": 0.5
+          },
+          "cb": {
+            "zeroBiasF": 1.05e-11,
+            "potentialV": 0.25,
+            "grading": 0.3333333333333333,
+            "forwardCoefficient": 0.5
+          }
+        }
+      },
+      "dsp": {
+        "product": "DERangeMaster — Germanium Circuit Lab",
+        "core_version": "0.1.0",
+        "integration_milestone": "M10.2",
+        "build": {
+          "core_version": "0.1.0",
+          "milestone": "M10.2",
+          "web_source_sha256": "d4bd9da242c4133631cdd1bb9e53ff00b41de7def850afdcd34a69b9b20f894d",
+          "emscripten": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.62 (34c1aa36052b1882058f22aa1916437ba0872690)",
+          "commit": "44ab6e01f184452e002db5842e56d763c9b46a35",
+          "dirty": true,
+          "source_sha256": "055d4f5700e03f703eda5dec0308e0417593bb57b18f1d78672550b0c9fd2d07",
+          "wasm_sha256": "3aa29a54bc07d901770bab58406845b106db81974b7cc701216f53ebc8bfd57b",
+          "abi": 1
+        },
+        "config_abi_version": 1,
+        "physical_extension_version": 2,
+        "emitter_topology": {
+          "cap_uf": 47,
+          "series_ohms": 0,
+          "connected": true
+        },
+        "input_sha256": "95a504e297e76690bb6fb9e5aa24362e08f2395fb07a6c0269ccc3a2cae60359",
+        "export_mode": "latency-compensated",
+        "output_domain": "normalized circuit output (volts / outputRefVolts * outputTrimGain)",
+        "tail_seconds": 0,
+        "solver_profile": "Reference",
+        "laboratory_latency_samples": 73,
+        "export_laboratory_latency_added": 0,
+        "export_target": "A",
+        "input_identification": "M10.2 composite synthetic DI",
+        "sample_rate_hz": 48000,
+        "oversampling_factor": 8,
+        "latency_samples": 39.875,
+        "level_matching": {
+          "enabled": false,
+          "post_circuit_scalar_gain": 1,
+          "procedure": "Raw calibrated output"
+        },
+        "monitoring_chain": {
+          "included": false,
+          "mode": "direct",
+          "monitor_volume": 1,
+          "convolver_normalize": false,
+          "ir": null
+        },
+        "dsp_configuration": {
+          "engine": "gp-ac",
+          "transistorId": "oc44-02",
+          "oversampling": 8,
+          "boost": 1,
+          "potTaper": 0,
+          "boostLinearApprox": false,
+          "rangeNf": 4.7,
+          "inputVolts": 0.35,
+          "outputRefVolts": 9,
+          "outputTrimDb": 0,
+          "biasTrim": 1,
+          "supplyVolts": 9,
+          "sourceOhms": 1000,
+          "loadOhms": 1000000,
+          "gpAblation": {
+            "enableJunctionCaps": true,
+            "enableEarlyEffect": true,
+            "enableLeakageCurrents": true,
+            "enableHighCurrentRolloff": true,
+            "enableTerminalResistances": true
+          },
+          "junctions": {
+            "model": 2,
+            "anchor": 0,
+            "eb": {
+              "zeroBiasF": 4.1e-10,
+              "potentialV": 0.25,
+              "grading": 0.3333333333333333,
+              "forwardCoefficient": 0.5
+            },
+            "cb": {
+              "zeroBiasF": 1.05e-11,
+              "potentialV": 0.25,
+              "grading": 0.3333333333333333,
+              "forwardCoefficient": 0.5
+            }
+          }
+        },
+        "dc_operating_point": {
+          "vb": -1.048816646634629,
+          "ve": -0.9376453480821006,
+          "vc": -6.610717530512282,
+          "veb": 0.11099061751750683,
+          "vcb": -5.561936128308066,
+          "vec": 5.672926745825572,
+          "ib": 0.0000014936371749227206,
+          "ic": 0.00023892824694877175,
+          "ie": 0.00024042188412369447,
+          "powerWatts": 0.001355588222161296,
+          "converged": true
+        },
+        "junction_extension_version": 5,
+        "solver_diagnostics": {
+          "totalCalls": 3975424,
+          "totalIterations": 10176137,
+          "totalSubIterations": 0,
+          "maxIterationsObserved": 11,
+          "meanIterations": 2.5597614241902247,
+          "meanSubIterations": 0,
+          "lastResidual": 8.881784197001252e-16,
+          "maxFinalResidual": 9.999778782798785e-12,
+          "recoveryEvents": 0,
+          "convergenceFailures": 0,
+          "nonFiniteEvents": 0,
+          "totalNonlinearEvals": 14151561,
+          "maxNonlinearEvalsPerCall": 12,
+          "totalJacobianEvals": 10176137,
+          "regularizations": 0,
+          "backtrackEvents": 0,
+          "dcFallbackRecoveries": 0,
+          "homotopyRecoveries": 0,
+          "budgetExhaustionEvents": 0,
+          "domainGuardEvents": 0,
+          "stagnationEvents": 0,
+          "maxConsecutiveFailures": 0
+        },
+        "peak_float32": 0.6468929052352905,
+        "exported_at_iso": "2026-12-02T22:58:43.646Z"
+      }
+    },
+    {
+      "name": "Depletion Pair · J3",
+      "config": {
+        "engine": "gp-ac",
+        "transistorId": "oc44-02",
+        "oversampling": 8,
+        "boost": 1,
+        "potTaper": 0,
+        "boostLinearApprox": false,
+        "rangeNf": 4.7,
+        "inputVolts": 0.35,
+        "outputRefVolts": 9,
+        "outputTrimDb": 0,
+        "biasTrim": 1,
+        "supplyVolts": 9,
+        "sourceOhms": 1000,
+        "loadOhms": 1000000,
+        "gpAblation": {
+          "enableJunctionCaps": true,
+          "enableEarlyEffect": true,
+          "enableLeakageCurrents": true,
+          "enableHighCurrentRolloff": true,
+          "enableTerminalResistances": true
+        },
+        "junctions": {
+          "model": 3,
+          "anchor": 0,
+          "eb": {
+            "zeroBiasF": 4.1e-10,
+            "potentialV": 0.25,
+            "grading": 0.3333333333333333,
+            "forwardCoefficient": 0.5
+          },
+          "cb": {
+            "zeroBiasF": 1.05e-11,
+            "potentialV": 0.25,
+            "grading": 0.3333333333333333,
+            "forwardCoefficient": 0.5
+          }
+        }
+      },
+      "dsp": {
+        "product": "DERangeMaster — Germanium Circuit Lab",
+        "core_version": "0.1.0",
+        "integration_milestone": "M10.2",
+        "build": {
+          "core_version": "0.1.0",
+          "milestone": "M10.2",
+          "web_source_sha256": "d4bd9da242c4133631cdd1bb9e53ff00b41de7def850afdcd34a69b9b20f894d",
+          "emscripten": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.62 (34c1aa36052b1882058f22aa1916437ba0872690)",
+          "commit": "44ab6e01f184452e002db5842e56d763c9b46a35",
+          "dirty": true,
+          "source_sha256": "055d4f5700e03f703eda5dec0308e0417593bb57b18f1d78672550b0c9fd2d07",
+          "wasm_sha256": "3aa29a54bc07d901770bab58406845b106db81974b7cc701216f53ebc8bfd57b",
+          "abi": 1
+        },
+        "config_abi_version": 1,
+        "physical_extension_version": 2,
+        "emitter_topology": {
+          "cap_uf": 47,
+          "series_ohms": 0,
+          "connected": true
+        },
+        "input_sha256": "95a504e297e76690bb6fb9e5aa24362e08f2395fb07a6c0269ccc3a2cae60359",
+        "export_mode": "latency-compensated",
+        "output_domain": "normalized circuit output (volts / outputRefVolts * outputTrimGain)",
+        "tail_seconds": 0,
+        "solver_profile": "Reference",
+        "laboratory_latency_samples": 73,
+        "export_laboratory_latency_added": 0,
+        "export_target": "A",
+        "input_identification": "M10.2 composite synthetic DI",
+        "sample_rate_hz": 48000,
+        "oversampling_factor": 8,
+        "latency_samples": 39.875,
+        "level_matching": {
+          "enabled": false,
+          "post_circuit_scalar_gain": 1,
+          "procedure": "Raw calibrated output"
+        },
+        "monitoring_chain": {
+          "included": false,
+          "mode": "direct",
+          "monitor_volume": 1,
+          "convolver_normalize": false,
+          "ir": null
+        },
+        "dsp_configuration": {
+          "engine": "gp-ac",
+          "transistorId": "oc44-02",
+          "oversampling": 8,
+          "boost": 1,
+          "potTaper": 0,
+          "boostLinearApprox": false,
+          "rangeNf": 4.7,
+          "inputVolts": 0.35,
+          "outputRefVolts": 9,
+          "outputTrimDb": 0,
+          "biasTrim": 1,
+          "supplyVolts": 9,
+          "sourceOhms": 1000,
+          "loadOhms": 1000000,
+          "gpAblation": {
+            "enableJunctionCaps": true,
+            "enableEarlyEffect": true,
+            "enableLeakageCurrents": true,
+            "enableHighCurrentRolloff": true,
+            "enableTerminalResistances": true
+          },
+          "junctions": {
+            "model": 3,
+            "anchor": 0,
+            "eb": {
+              "zeroBiasF": 4.1e-10,
+              "potentialV": 0.25,
+              "grading": 0.3333333333333333,
+              "forwardCoefficient": 0.5
+            },
+            "cb": {
+              "zeroBiasF": 1.05e-11,
+              "potentialV": 0.25,
+              "grading": 0.3333333333333333,
+              "forwardCoefficient": 0.5
+            }
+          }
+        },
+        "dc_operating_point": {
+          "vb": -1.048816646634629,
+          "ve": -0.9376453480821006,
+          "vc": -6.610717530512282,
+          "veb": 0.11099061751750683,
+          "vcb": -5.561936128308066,
+          "vec": 5.672926745825572,
+          "ib": 0.0000014936371749227206,
+          "ic": 0.00023892824694877175,
+          "ie": 0.00024042188412369447,
+          "powerWatts": 0.001355588222161296,
+          "converged": true
+        },
+        "junction_extension_version": 5,
+        "solver_diagnostics": {
+          "totalCalls": 3975424,
+          "totalIterations": 10208943,
+          "totalSubIterations": 0,
+          "maxIterationsObserved": 11,
+          "meanIterations": 2.5680136257164015,
+          "meanSubIterations": 0,
+          "lastResidual": 8.881784197001252e-16,
+          "maxFinalResidual": 9.99955673819386e-12,
+          "recoveryEvents": 0,
+          "convergenceFailures": 0,
+          "nonFiniteEvents": 0,
+          "totalNonlinearEvals": 14184367,
+          "maxNonlinearEvalsPerCall": 12,
+          "totalJacobianEvals": 10208943,
+          "regularizations": 0,
+          "backtrackEvents": 0,
+          "dcFallbackRecoveries": 0,
+          "homotopyRecoveries": 0,
+          "budgetExhaustionEvents": 0,
+          "domainGuardEvents": 0,
+          "stagnationEvents": 0,
+          "maxConsecutiveFailures": 0
+        },
+        "peak_float32": 0.6453535556793213,
+        "exported_at_iso": "2026-12-02T22:58:48.307Z"
+      }
+    },
+    {
+      "name": "Passive Depletion Pair",
+      "config": {
+        "engine": "gp-ac",
+        "transistorId": "oc44-02",
+        "oversampling": 8,
+        "boost": 1,
+        "potTaper": 0,
+        "boostLinearApprox": false,
+        "rangeNf": 22,
+        "inputVolts": 0.35,
+        "outputRefVolts": 9,
+        "outputTrimDb": 0,
+        "biasTrim": 1,
+        "supplyVolts": 9,
+        "sourceOhms": 1000,
+        "loadOhms": 1000000,
+        "gpAblation": {
+          "enableJunctionCaps": true,
+          "enableEarlyEffect": true,
+          "enableLeakageCurrents": true,
+          "enableHighCurrentRolloff": true,
+          "enableTerminalResistances": true
+        },
+        "junctions": {
+          "model": 3,
+          "anchor": 0,
+          "eb": {
+            "zeroBiasF": 4.1e-10,
+            "potentialV": 0.25,
+            "grading": 0.3333333333333333,
+            "forwardCoefficient": 0.5
+          },
+          "cb": {
+            "zeroBiasF": 1.05e-11,
+            "potentialV": 0.25,
+            "grading": 0.3333333333333333,
+            "forwardCoefficient": 0.5
+          }
+        },
+        "pickup": {
+          "enabled": true,
+          "windingOhms": 5800,
+          "inductanceH": 2.2,
+          "parasiticF": 1e-10,
+          "volumeOhms": 250000,
+          "volume": 1,
+          "volumeTaper": 1,
+          "toneOhms": 250000,
+          "tone": 1,
+          "toneF": 4.7000000000000004e-8,
+          "cableF": 4.7e-10
+        },
+        "bypassOhms": 220
+      },
+      "dsp": {
+        "product": "DERangeMaster — Germanium Circuit Lab",
+        "core_version": "0.1.0",
+        "integration_milestone": "M10.2",
+        "build": {
+          "core_version": "0.1.0",
+          "milestone": "M10.2",
+          "web_source_sha256": "d4bd9da242c4133631cdd1bb9e53ff00b41de7def850afdcd34a69b9b20f894d",
+          "emscripten": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.62 (34c1aa36052b1882058f22aa1916437ba0872690)",
+          "commit": "44ab6e01f184452e002db5842e56d763c9b46a35",
+          "dirty": true,
+          "source_sha256": "055d4f5700e03f703eda5dec0308e0417593bb57b18f1d78672550b0c9fd2d07",
+          "wasm_sha256": "3aa29a54bc07d901770bab58406845b106db81974b7cc701216f53ebc8bfd57b",
+          "abi": 1
+        },
+        "config_abi_version": 1,
+        "physical_extension_version": 2,
+        "emitter_topology": {
+          "cap_uf": 47,
+          "series_ohms": 220,
+          "connected": true
+        },
+        "input_sha256": "95a504e297e76690bb6fb9e5aa24362e08f2395fb07a6c0269ccc3a2cae60359",
+        "export_mode": "latency-compensated",
+        "output_domain": "normalized circuit output (volts / outputRefVolts * outputTrimGain)",
+        "tail_seconds": 0,
+        "solver_profile": "Reference",
+        "laboratory_latency_samples": 73,
+        "export_laboratory_latency_added": 0,
+        "export_target": "A",
+        "input_identification": "M10.2 composite synthetic DI",
+        "sample_rate_hz": 48000,
+        "oversampling_factor": 8,
+        "latency_samples": 39.875,
+        "level_matching": {
+          "enabled": false,
+          "post_circuit_scalar_gain": 1,
+          "procedure": "Raw calibrated output"
+        },
+        "monitoring_chain": {
+          "included": false,
+          "mode": "direct",
+          "monitor_volume": 1,
+          "convolver_normalize": false,
+          "ir": null
+        },
+        "dsp_configuration": {
+          "engine": "gp-ac",
+          "transistorId": "oc44-02",
+          "oversampling": 8,
+          "boost": 1,
+          "potTaper": 0,
+          "boostLinearApprox": false,
+          "rangeNf": 22,
+          "inputVolts": 0.35,
+          "outputRefVolts": 9,
+          "outputTrimDb": 0,
+          "biasTrim": 1,
+          "supplyVolts": 9,
+          "sourceOhms": 1000,
+          "loadOhms": 1000000,
+          "gpAblation": {
+            "enableJunctionCaps": true,
+            "enableEarlyEffect": true,
+            "enableLeakageCurrents": true,
+            "enableHighCurrentRolloff": true,
+            "enableTerminalResistances": true
+          },
+          "junctions": {
+            "model": 3,
+            "anchor": 0,
+            "eb": {
+              "zeroBiasF": 4.1e-10,
+              "potentialV": 0.25,
+              "grading": 0.3333333333333333,
+              "forwardCoefficient": 0.5
+            },
+            "cb": {
+              "zeroBiasF": 1.05e-11,
+              "potentialV": 0.25,
+              "grading": 0.3333333333333333,
+              "forwardCoefficient": 0.5
+            }
+          },
+          "pickup": {
+            "enabled": true,
+            "windingOhms": 5800,
+            "inductanceH": 2.2,
+            "parasiticF": 1e-10,
+            "volumeOhms": 250000,
+            "volume": 1,
+            "volumeTaper": 1,
+            "toneOhms": 250000,
+            "tone": 1,
+            "toneF": 4.7000000000000004e-8,
+            "cableF": 4.7e-10
+          },
+          "bypassOhms": 220
+        },
+        "dc_operating_point": {
+          "vb": -1.0488166466346094,
+          "ve": -0.9376453480820747,
+          "vc": -6.6107175305118275,
+          "veb": 0.110990617517513,
+          "vcb": -5.5619361283076305,
+          "vec": 5.672926745825143,
+          "ib": 0.0000014936371749230712,
+          "ic": 0.0002389282469488172,
+          "ie": 0.00024042188412374025,
+          "powerWatts": 0.0013555882221614516,
+          "converged": true
+        },
+        "junction_extension_version": 5,
+        "solver_diagnostics": {
+          "totalCalls": 3975424,
+          "totalIterations": 9776765,
+          "totalSubIterations": 0,
+          "maxIterationsObserved": 4,
+          "meanIterations": 2.459301196551613,
+          "meanSubIterations": 0,
+          "lastResidual": 8.881784197001252e-16,
+          "maxFinalResidual": 9.99911264898401e-12,
+          "recoveryEvents": 0,
+          "convergenceFailures": 0,
+          "nonFiniteEvents": 0,
+          "totalNonlinearEvals": 13752189,
+          "maxNonlinearEvalsPerCall": 5,
+          "totalJacobianEvals": 9776765,
+          "regularizations": 0,
+          "backtrackEvents": 0,
+          "dcFallbackRecoveries": 0,
+          "homotopyRecoveries": 0,
+          "budgetExhaustionEvents": 0,
+          "domainGuardEvents": 0,
+          "stagnationEvents": 0,
+          "maxConsecutiveFailures": 0
+        },
+        "peak_float32": 0.6004785895347595,
+        "exported_at_iso": "2026-12-02T22:58:53.737Z"
+      }
+    },
+    {
+      "name": "Warm Depletion Pair · 40 °C",
+      "config": {
+        "engine": "gp-ac",
+        "transistorId": "oc44-02",
+        "oversampling": 8,
+        "boost": 1,
+        "potTaper": 0,
+        "boostLinearApprox": false,
+        "rangeNf": 4.7,
+        "inputVolts": 0.35,
+        "outputRefVolts": 9,
+        "outputTrimDb": 0,
+        "biasTrim": 1,
+        "supplyVolts": 9,
+        "sourceOhms": 1000,
+        "loadOhms": 1000000,
+        "gpAblation": {
+          "enableJunctionCaps": true,
+          "enableEarlyEffect": true,
+          "enableLeakageCurrents": true,
+          "enableHighCurrentRolloff": true,
+          "enableTerminalResistances": true
+        },
+        "junctions": {
+          "model": 3,
+          "anchor": 0,
+          "eb": {
+            "zeroBiasF": 4.1e-10,
+            "potentialV": 0.25,
+            "grading": 0.3333333333333333,
+            "forwardCoefficient": 0.5
+          },
+          "cb": {
+            "zeroBiasF": 1.05e-11,
+            "potentialV": 0.25,
+            "grading": 0.3333333333333333,
+            "forwardCoefficient": 0.5
+          }
+        },
+        "thermal": {
+          "modelVersion": 1,
+          "rebiasVersion": 1,
+          "model": 2,
+          "temperatureK": 313.15,
+          "coefficients": {
+            "transportActivationEv": 0.66,
+            "transportExponent": 3,
+            "emitterLeakageActivationEv": 0.66,
+            "emitterLeakageExponent": 3,
+            "collectorLeakageActivationEv": 0.66,
+            "collectorLeakageExponent": 3,
+            "betaExponent": 0
+          },
+          "bias": {
+            "mode": "uncompensated"
+          }
+        }
+      },
+      "dsp": {
+        "product": "DERangeMaster — Germanium Circuit Lab",
+        "core_version": "0.1.0",
+        "integration_milestone": "M10.2",
+        "build": {
+          "core_version": "0.1.0",
+          "milestone": "M10.2",
+          "web_source_sha256": "d4bd9da242c4133631cdd1bb9e53ff00b41de7def850afdcd34a69b9b20f894d",
+          "emscripten": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.62 (34c1aa36052b1882058f22aa1916437ba0872690)",
+          "commit": "44ab6e01f184452e002db5842e56d763c9b46a35",
+          "dirty": true,
+          "source_sha256": "055d4f5700e03f703eda5dec0308e0417593bb57b18f1d78672550b0c9fd2d07",
+          "wasm_sha256": "3aa29a54bc07d901770bab58406845b106db81974b7cc701216f53ebc8bfd57b",
+          "abi": 1
+        },
+        "config_abi_version": 1,
+        "physical_extension_version": 2,
+        "emitter_topology": {
+          "cap_uf": 47,
+          "series_ohms": 0,
+          "connected": true
+        },
+        "input_sha256": "95a504e297e76690bb6fb9e5aa24362e08f2395fb07a6c0269ccc3a2cae60359",
+        "export_mode": "latency-compensated",
+        "output_domain": "normalized circuit output (volts / outputRefVolts * outputTrimGain)",
+        "tail_seconds": 0,
+        "solver_profile": "Reference",
+        "laboratory_latency_samples": 73,
+        "export_laboratory_latency_added": 0,
+        "export_target": "A",
+        "input_identification": "M10.2 composite synthetic DI",
+        "sample_rate_hz": 48000,
+        "oversampling_factor": 8,
+        "latency_samples": 39.875,
+        "level_matching": {
+          "enabled": false,
+          "post_circuit_scalar_gain": 1,
+          "procedure": "Raw calibrated output"
+        },
+        "monitoring_chain": {
+          "included": false,
+          "mode": "direct",
+          "monitor_volume": 1,
+          "convolver_normalize": false,
+          "ir": null
+        },
+        "dsp_configuration": {
+          "engine": "gp-ac",
+          "transistorId": "oc44-02",
+          "oversampling": 8,
+          "boost": 1,
+          "potTaper": 0,
+          "boostLinearApprox": false,
+          "rangeNf": 4.7,
+          "inputVolts": 0.35,
+          "outputRefVolts": 9,
+          "outputTrimDb": 0,
+          "biasTrim": 1,
+          "supplyVolts": 9,
+          "sourceOhms": 1000,
+          "loadOhms": 1000000,
+          "gpAblation": {
+            "enableJunctionCaps": true,
+            "enableEarlyEffect": true,
+            "enableLeakageCurrents": true,
+            "enableHighCurrentRolloff": true,
+            "enableTerminalResistances": true
+          },
+          "junctions": {
+            "model": 3,
+            "anchor": 0,
+            "eb": {
+              "zeroBiasF": 4.1e-10,
+              "potentialV": 0.25,
+              "grading": 0.3333333333333333,
+              "forwardCoefficient": 0.5
+            },
+            "cb": {
+              "zeroBiasF": 1.05e-11,
+              "potentialV": 0.25,
+              "grading": 0.3333333333333333,
+              "forwardCoefficient": 0.5
+            }
+          },
+          "thermal": {
+            "modelVersion": 1,
+            "rebiasVersion": 1,
+            "model": 2,
+            "temperatureK": 313.15,
+            "coefficients": {
+              "transportActivationEv": 0.66,
+              "transportExponent": 3,
+              "emitterLeakageActivationEv": 0.66,
+              "emitterLeakageExponent": 3,
+              "collectorLeakageActivationEv": 0.66,
+              "collectorLeakageExponent": 3,
+              "betaExponent": 0
+            },
+            "bias": {
+              "mode": "uncompensated"
+            }
+          }
+        },
+        "dc_operating_point": {
+          "vb": -1.1118520791156925,
+          "ve": -1.0351653505363974,
+          "vc": -6.350055146212025,
+          "veb": 0.07651596412828711,
+          "vcb": -5.238213268750381,
+          "vec": 5.314729232878668,
+          "ib": 4.3252757934023437e-7,
+          "ic": 0.00026499448537879743,
+          "ie": 0.0002654270129581377,
+          "powerWatts": 0.0014084070332590788,
+          "converged": true
+        },
+        "thermal_extension_version": 4,
+        "junction_extension_version": 5,
+        "thermal_effective": {
+          "requestedK": 313.15,
+          "appliedK": 313.15,
+          "referenceK": 296.45,
+          "vt": 0.02693649856636869,
+          "is": 0.00001049510229757891,
+          "ise": 2.5472592425642084e-7,
+          "isc": 9.665933515964329e-7,
+          "betaF": 283.5,
+          "betaR": 24.1,
+          "referenceR2": 68000,
+          "effectiveR2": 68000,
+          "targetVc": 0,
+          "residualVc": 0,
+          "rebiased": false
+        },
+        "solver_diagnostics": {
+          "totalCalls": 3975424,
+          "totalIterations": 10206283,
+          "totalSubIterations": 0,
+          "maxIterationsObserved": 11,
+          "meanIterations": 2.5673445146983065,
+          "meanSubIterations": 0,
+          "lastResidual": 8.881784197001252e-16,
+          "maxFinalResidual": 9.999313876907223e-12,
+          "recoveryEvents": 0,
+          "convergenceFailures": 0,
+          "nonFiniteEvents": 0,
+          "totalNonlinearEvals": 14181707,
+          "maxNonlinearEvalsPerCall": 12,
+          "totalJacobianEvals": 10206283,
+          "regularizations": 0,
+          "backtrackEvents": 0,
+          "dcFallbackRecoveries": 0,
+          "homotopyRecoveries": 0,
+          "budgetExhaustionEvents": 0,
+          "domainGuardEvents": 0,
+          "stagnationEvents": 0,
+          "maxConsecutiveFailures": 0
+        },
+        "peak_float32": 0.6092272400856018,
+        "exported_at_iso": "2026-12-02T22:58:58.857Z"
+      }
+    }
+  ],
+  "files": [
+    {
+      "file": "synthetic-di.wav",
+      "peak": 0.949999988079071,
+      "rms": 0.13709042398145788,
+      "gain": 1,
+      "monitoring": "none",
+      "level": "raw",
+      "sha256": "c04d7c1f545f60d816ba6b7d5bd20e1a0aea69308f90310adb5b8da0e8e80f25",
+      "candidate": null
+    },
+    {
+      "file": "01-direct-raw.wav",
+      "peak": 0.15954242646694183,
+      "rms": 0.03517074770524333,
+      "gain": 1,
+      "monitoring": "direct",
+      "level": "raw",
+      "sha256": "780068d889bf8946cf02dc0d53a2bf8f6e787758d156e4894d3acb639def1f8e",
+      "candidate": 1
+    },
+    {
+      "file": "01-direct-rms.wav",
+      "peak": 0.15954242646694183,
+      "rms": 0.03517074770524333,
+      "gain": 1,
+      "monitoring": "direct",
+      "level": "rms",
+      "sha256": "780068d889bf8946cf02dc0d53a2bf8f6e787758d156e4894d3acb639def1f8e",
+      "candidate": 1
+    },
+    {
+      "file": "01-balanced-raw.wav",
+      "peak": 0.20568381249904633,
+      "rms": 0.034087145430376845,
+      "gain": 1,
+      "monitoring": "balanced",
+      "level": "raw",
+      "sha256": "a8014260d2bf3bad1aed010b64e7c24ec2380976d0480c9b799d4df1086df018",
+      "candidate": 1
+    },
+    {
+      "file": "01-balanced-rms.wav",
+      "peak": 0.20568381249904633,
+      "rms": 0.034087145430376845,
+      "gain": 1,
+      "monitoring": "balanced",
+      "level": "rms",
+      "sha256": "a8014260d2bf3bad1aed010b64e7c24ec2380976d0480c9b799d4df1086df018",
+      "candidate": 1
+    },
+    {
+      "file": "02-direct-raw.wav",
+      "peak": 0.15958644449710846,
+      "rms": 0.0349991793310369,
+      "gain": 1,
+      "monitoring": "direct",
+      "level": "raw",
+      "sha256": "9a25003f60cf8cf9b6c1fe6bee8100be67a64b0972f9c7dd2fae89d3f5482fea",
+      "candidate": 2
+    },
+    {
+      "file": "02-direct-rms.wav",
+      "peak": 0.1603687481782543,
+      "rms": 0.035170747705241194,
+      "gain": 1.0049020684909113,
+      "monitoring": "direct",
+      "level": "rms",
+      "sha256": "5f8e8120690fb1f8c7b211a5cd7109428af62983b253feaddbe7024cc94f1721",
+      "candidate": 2
+    },
+    {
+      "file": "02-balanced-raw.wav",
+      "peak": 0.20557066798210144,
+      "rms": 0.0339357320888929,
+      "gain": 1,
+      "monitoring": "balanced",
+      "level": "raw",
+      "sha256": "6d29e8fde8bca2b914f9b087f3c370d223fffa924fa4a08411de42cc45a078be",
+      "candidate": 2
+    },
+    {
+      "file": "02-balanced-rms.wav",
+      "peak": 0.20648787647693284,
+      "rms": 0.034087145430374756,
+      "gain": 1.0044617673515137,
+      "monitoring": "balanced",
+      "level": "rms",
+      "sha256": "95b2626a77b4c9bce6b7dfcb1a2cc921553b89b72033d38312e498aaaad39416",
+      "candidate": 2
+    },
+    {
+      "file": "03-direct-raw.wav",
+      "peak": 0.16172322630882263,
+      "rms": 0.036123508637770675,
+      "gain": 1,
+      "monitoring": "direct",
+      "level": "raw",
+      "sha256": "6552f69c7e1b8706c9c502dbcdfaf90328b7525859ae4065bdf26ed7b0d714ec",
+      "candidate": 3
+    },
+    {
+      "file": "03-direct-rms.wav",
+      "peak": 0.15745776102818224,
+      "rms": 0.0351707477052408,
+      "gain": 0.9736249060942231,
+      "monitoring": "direct",
+      "level": "rms",
+      "sha256": "67f5072a73be6c5f83adc534aa01556ad0f7f701b97eec2d73f8345d61a31957",
+      "candidate": 3
+    },
+    {
+      "file": "03-balanced-raw.wav",
+      "peak": 0.20605182647705078,
+      "rms": 0.03491311021848469,
+      "gain": 1,
+      "monitoring": "balanced",
+      "level": "raw",
+      "sha256": "0dd8f5d437503009877e0011040f61ec24d211ddb4f18e58b2ec1cf393407cfb",
+      "candidate": 3
+    },
+    {
+      "file": "03-balanced-rms.wav",
+      "peak": 0.20117710886723883,
+      "rms": 0.034087145430374416,
+      "gain": 0.9763422742076258,
+      "monitoring": "balanced",
+      "level": "rms",
+      "sha256": "3146c091e1a929adb63a909842995175580f1eb961da34171787cf18d0622c01",
+      "candidate": 3
+    },
+    {
+      "file": "04-direct-raw.wav",
+      "peak": 0.16133838891983032,
+      "rms": 0.03594911660141054,
+      "gain": 1,
+      "monitoring": "direct",
+      "level": "raw",
+      "sha256": "d1f157508ab72b845b150234bf305c560eea60874a4ffe31c6b79454fa5575ab",
+      "candidate": 4
+    },
+    {
+      "file": "04-direct-rms.wav",
+      "peak": 0.15784509630056198,
+      "rms": 0.03517074770524223,
+      "gain": 0.9783480382898568,
+      "monitoring": "direct",
+      "level": "rms",
+      "sha256": "9891478a6dd9d9745c34c8cccdbaab1cbaa67a264208b0e0637e5db2ecbd9578",
+      "candidate": 4
+    },
+    {
+      "file": "04-balanced-raw.wav",
+      "peak": 0.2060433328151703,
+      "rms": 0.03476182018567267,
+      "gain": 1,
+      "monitoring": "balanced",
+      "level": "raw",
+      "sha256": "d0e8b0c7227403d86078a05bf7d81cb92fb9cb2cf95b820ce8f5d31dc4b30ded",
+      "candidate": 4
+    },
+    {
+      "file": "04-balanced-rms.wav",
+      "peak": 0.20204434097858326,
+      "rms": 0.034087145430374485,
+      "gain": 0.9805915009141581,
+      "monitoring": "balanced",
+      "level": "rms",
+      "sha256": "3d2e36fe88f817865b8db71a03684c787d5a706cba6f3c5ca76e28d0f7525a0b",
+      "candidate": 4
+    },
+    {
+      "file": "05-direct-raw.wav",
+      "peak": 0.15011964738368988,
+      "rms": 0.023615565890123976,
+      "gain": 1,
+      "monitoring": "direct",
+      "level": "raw",
+      "sha256": "66968d915d574645e7764bb8db2a31609bdd55ecc0f08bcc2d58ee09477e3210",
+      "candidate": 5
+    },
+    {
+      "file": "05-direct-rms.wav",
+      "peak": 0.2235737338794777,
+      "rms": 0.03517074770524143,
+      "gain": 1.4893036173209693,
+      "monitoring": "direct",
+      "level": "rms",
+      "sha256": "ff1b1fb769293699bd7af59ecdd2654047c49d3f91586c6a74b98c4a2b46ec21",
+      "candidate": 5
+    },
+    {
+      "file": "05-balanced-raw.wav",
+      "peak": 0.15023131668567657,
+      "rms": 0.023542954037943934,
+      "gain": 1,
+      "monitoring": "balanced",
+      "level": "raw",
+      "sha256": "aa1678c4654b8460a6772c69479466ce069b16d84320506d5d8e3586dde65df0",
+      "candidate": 5
+    },
+    {
+      "file": "05-balanced-rms.wav",
+      "peak": 0.21751547116000244,
+      "rms": 0.03408714543037494,
+      "gain": 1.44787036390756,
+      "monitoring": "balanced",
+      "level": "rms",
+      "sha256": "76185a1560fc597089ac519319db6d92a03a83a71ebc822f80e6d1f6281ffadb",
+      "candidate": 5
+    },
+    {
+      "file": "06-direct-raw.wav",
+      "peak": 0.15230681002140045,
+      "rms": 0.03695376863660807,
+      "gain": 1,
+      "monitoring": "direct",
+      "level": "raw",
+      "sha256": "c41f340801b0c64668d14d5126198ffb2044882c5559e3cbf13021dba06a9915",
+      "candidate": 6
+    },
+    {
+      "file": "06-direct-rms.wav",
+      "peak": 0.14495799986544455,
+      "rms": 0.03517074770524055,
+      "gain": 0.9517499568474757,
+      "monitoring": "direct",
+      "level": "rms",
+      "sha256": "feb6e8891d60a6115e906af0f7b8bd54e5a05d90a373eda77cdd976da0531377",
+      "candidate": 6
+    },
+    {
+      "file": "06-balanced-raw.wav",
+      "peak": 0.21023017168045044,
+      "rms": 0.03582425403136848,
+      "gain": 1,
+      "monitoring": "balanced",
+      "level": "raw",
+      "sha256": "e632e2d45036ab540ee423cadc0ba3930465da0cc89177e6e2db05d0092d0391",
+      "candidate": 6
+    },
+    {
+      "file": "06-balanced-rms.wav",
+      "peak": 0.20003616627019716,
+      "rms": 0.03408714543037452,
+      "gain": 0.9515102645411518,
+      "monitoring": "balanced",
+      "level": "rms",
+      "sha256": "22c632874ce9353662c541a38d45c269f8e9a050ba84da7394e24fb68d00bb0e",
+      "candidate": 6
+    }
+  ]
+}

@@ -1,0 +1,146 @@
+{
+  "wasm_sha256": "3aa29a54bc07d901770bab58406845b106db81974b7cc701216f53ebc8bfd57b",
+  "differences": [
+    {
+      "stage": "cv",
+      "kind": "cv",
+      "values": 10,
+      "max_abs": 6.462348535570529e-27,
+      "normalized_error": 6.462348535570529e-27
+    },
+    {
+      "stage": "warm",
+      "kind": "warm",
+      "values": 14,
+      "max_abs": 0,
+      "normalized_error": 0
+    },
+    {
+      "stage": "warm",
+      "kind": "state",
+      "values": 27,
+      "max_abs": 0,
+      "normalized_error": 0
+    },
+    {
+      "stage": "warm",
+      "kind": "junction",
+      "values": 15,
+      "max_abs": 0,
+      "normalized_error": 0
+    },
+    {
+      "stage": "warm-audio",
+      "kind": "warm-audio",
+      "values": 128,
+      "max_abs": 6.5780714209040525e-15,
+      "normalized_error": 6.5780714209040525e-15
+    },
+    {
+      "stage": "root",
+      "kind": "root",
+      "values": 2,
+      "max_abs": 0,
+      "normalized_error": 0
+    },
+    {
+      "stage": "rebiased",
+      "kind": "rebiased",
+      "values": 14,
+      "max_abs": 0,
+      "normalized_error": 0
+    },
+    {
+      "stage": "rebiased",
+      "kind": "state",
+      "values": 27,
+      "max_abs": 8.881784197001252e-15,
+      "normalized_error": 2.1299036988447423e-15
+    },
+    {
+      "stage": "rebiased",
+      "kind": "junction",
+      "values": 15,
+      "max_abs": 8.881784197001252e-15,
+      "normalized_error": 2.1299036988447423e-15
+    },
+    {
+      "stage": "rollback",
+      "kind": "rollback",
+      "values": 14,
+      "max_abs": 0,
+      "normalized_error": 0
+    },
+    {
+      "stage": "rollback",
+      "kind": "state",
+      "values": 27,
+      "max_abs": 8.881784197001252e-15,
+      "normalized_error": 2.1299036988447423e-15
+    },
+    {
+      "stage": "rollback",
+      "kind": "junction",
+      "values": 15,
+      "max_abs": 8.881784197001252e-15,
+      "normalized_error": 2.1299036988447423e-15
+    },
+    {
+      "stage": "rebiased-audio",
+      "kind": "rebiased-audio",
+      "values": 128,
+      "max_abs": 8.090750291955828e-15,
+      "normalized_error": 8.090750291955828e-15
+    },
+    {
+      "stage": "reprepared",
+      "kind": "reprepared",
+      "values": 14,
+      "max_abs": 0,
+      "normalized_error": 0
+    },
+    {
+      "stage": "reprepared",
+      "kind": "state",
+      "values": 27,
+      "max_abs": 0,
+      "normalized_error": 0
+    },
+    {
+      "stage": "reprepared",
+      "kind": "junction",
+      "values": 15,
+      "max_abs": 6.462348535570529e-27,
+      "normalized_error": 6.462348535570529e-27
+    },
+    {
+      "stage": "extended-without-leakage",
+      "kind": "extended-without-leakage",
+      "values": 14,
+      "max_abs": 0,
+      "normalized_error": 0
+    },
+    {
+      "stage": "extended-without-leakage",
+      "kind": "state",
+      "values": 27,
+      "max_abs": 0,
+      "normalized_error": 0
+    },
+    {
+      "stage": "extended-without-leakage",
+      "kind": "junction",
+      "values": 15,
+      "max_abs": 0,
+      "normalized_error": 0
+    },
+    {
+      "stage": "extended-audio",
+      "kind": "extended-audio",
+      "values": 128,
+      "max_abs": 7.526965162263366e-15,
+      "normalized_error": 7.526965162263366e-15
+    }
+  ],
+  "rollback_exact": true
+}

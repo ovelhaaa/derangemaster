@@ -1,0 +1,5 @@
+# Temperature and bias
+
+T0–T3 transform only the existing conduction parameters. Their different DC solutions and transient junction excursions change the differential capacitances evaluated by each immutable C–V law. The reference R2 scan opens both junction branches at DC. Applying a solved R2 and thermal change retains the physical charges and recomputes the resistive network conjugates. The same model and anchored Cj0 values survive changes to temperature, bias and Character.
+
+Ngspice BJT implementations can transform VJE/VJC and CJE/CJC through temperature-dependent junction potentials, grading and normalization terms. The available OC44/AC128 datasheet values provide isolated operating conditions and no specimen-specific C–V–T fit. M10.2 uses no additional C–V thermal coefficients. Thermal and passive traces and their hypothesis sensitivity are in the retained characterization. [Characterization data](../artifacts/m102/characterization.json) · [Thermal baseline](M101_THERMAL_PARAMETER_MODEL.md)

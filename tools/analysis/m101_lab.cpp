@@ -11,6 +11,7 @@
 #include <numeric>
 #include <numbers>
 #include <string>
+#include <string_view>
 
 using namespace rangemaster;
 namespace {
@@ -200,9 +201,18 @@ int trace(int argc, char** arg) {
     p.pickup = makePickup(source, volume); p.bypassOhms = character;
     p.C1 = range*1e-9;
     if (r2 > 0) p.R2 = r2;
+    const bool junctionTrace = std::string_view(arg[1]) == "junction-trace";
+    if (junctionTrace) {
+        const auto& caps = getTransistorProfile(id).capacitances;
+        const double m = argc > 17 ? std::stod(arg[17]) : 1./3;
+        const double vj = argc > 18 ? std::stod(arg[18]) : .25;
+        const double fc = argc > 19 ? std::stod(arg[19]) : .5;
+        p.junctions = {static_cast<JunctionModel>(std::stoi(arg[16])), JunctionAnchor::ZeroBias,
+            {caps.Ceb,vj,m,fc}, {caps.Ccb,vj,m,fc}};
+    }
     ThermalConfiguration config{model, temperature};
     config.coefficients.betaExponent = beta;
-    if (argc == 17) {
+    if (argc == 17 && !junctionTrace) {
         const std::string mechanism = arg[16];
         if (mechanism == "transport") {
             config.coefficients.emitterLeakageActivationEv = 0;
@@ -217,7 +227,9 @@ int trace(int argc, char** arg) {
     RangemasterCircuit circuit;
     if (!circuit.prepare(fs, p, config)) return 2;
     const auto& d = circuit.dcOperatingPoint();
-    std::cout << "t,in,out,vc,vb,ve,veb,vcb,ib,ic,ie,c1,c2,c3,il,input_v,input_a,converged,iterations,vc_dc,veb_dc,vcb_dc,ib_dc,ic_dc,vbint,veint,vcint,pickup_cp,pickup_tone,pickup_cable\n";
+    std::cout << "t,in,out,vc,vb,ve,veb,vcb,ib,ic,ie,c1,c2,c3,il,input_v,input_a,converged,iterations,vc_dc,veb_dc,vcb_dc,ib_dc,ic_dc,vbint,veint,vcint,pickup_cp,pickup_tone,pickup_cable";
+    if (junctionTrace) std::cout << ",ceb,ccb,qeb,qcb,ieb,icb,ib_total,ic_total,ie_total";
+    std::cout << '\n';
     for (int i = 0; i < static_cast<int>(std::round(fs*duration)); ++i) {
         const double t = i/fs;
         const double cycles = 2*pi*t;
@@ -238,7 +250,15 @@ int trace(int argc, char** arg) {
                   << ',' << d.vc << ',' << d.veb << ',' << d.vcb << ',' << d.ib << ',' << d.ic << ','
                   << probe.vbInt << ',' << probe.veInt << ',' << probe.vcInt << ','
                   << pickupVoltage(m.pickupParasiticIndex) << ',' << pickupVoltage(m.pickupToneIndex) << ','
-                  << pickupVoltage(m.pickupCableIndex) << '\n';
+                  << pickupVoltage(m.pickupCableIndex);
+        if (junctionTrace) {
+            const auto j = circuit.junctionProbe();
+            for (const auto v : j.capacitance) std::cout << ',' << v;
+            for (const auto v : j.charge) std::cout << ',' << v;
+            for (const auto v : j.displacementAmps) std::cout << ',' << v;
+            for (const auto v : j.totalAmps) std::cout << ',' << v;
+        }
+        std::cout << '\n';
     }
     return 0;
 }
@@ -253,5 +273,6 @@ int main(int argc, char** argv) {
     else if (mode == "bias-domain") rebiasDomain();
     else if (mode == "impulse" && argc == 7) return impulse(argv);
     else if (mode == "trace" && (argc == 16 || argc == 17)) return trace(argc, argv);
+    else if (mode == "junction-trace" && argc >= 17 && argc <= 20) return trace(argc, argv);
     else return 1;
 }

@@ -52,6 +52,7 @@ function isStructuralChange(a: DspSlotConfig, b: DspSlotConfig): boolean {
     a.transistorId !== b.transistorId ||
     a.oversampling !== b.oversampling ||
     a.rangeNf !== b.rangeNf ||
+    JSON.stringify(a.junctions) !== JSON.stringify(b.junctions) ||
     ablationToMask(a.gpAblation) !== ablationToMask(b.gpAblation)
   );
 }
@@ -617,6 +618,9 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
     const diag = readDiagnosticsFromPtr(M, this.diagPtr);
     const dcOp = readDcOpFromPtr(M, this.dcPtr);
     const thermalState = readThermalState(M, this.hActive, this.dcPtr);
+    const junctionState = this.activeConfig.junctions &&
+      M._rangemaster_get_junction_state(this.hActive, this.diagPtr, 15) === 1
+      ? Array.from(new Float64Array(M.HEAPF64.buffer, this.diagPtr, 15)) : undefined;
     const capCount = M._rangemaster_get_dynamic_state(this.hActive, this.diagPtr, 18);
     const dynamicState = Array.from(new Float64Array(M.HEAPF64.buffer, this.diagPtr, 18));
     M._rangemaster_get_source_probe(this.hActive,this.diagPtr,3);
@@ -684,6 +688,7 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
         dynamicState, capCount, sourceProbe,
         dcOp,
         thermalState,
+        junctionState,
         diag,
         cond,
         scopeInput: this.scopeInSnap,

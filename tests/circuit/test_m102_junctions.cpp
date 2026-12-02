@@ -64,6 +64,16 @@ int main() {
         const double x = .45*std::sin(i*.037);
         check(dut.processSampleVolts(x) == ref.processSampleVolts(x));
     }
+    // This correction is evaluated inside Newton, including the rounded
+    // near-linear limit of the charge difference and its analytical slope.
+    auto almostLinear = linear;
+    almostLinear.junctions.eb.grading = almostLinear.junctions.cb.grading = 1e-10;
+    check(dut.prepare(fs, almostLinear));
+    check(ref.resetToDcOperatingPoint());
+    for (int i=0; i<512; ++i) {
+        const double x = .45*std::sin(i*.037);
+        check(std::abs(dut.processSampleVolts(x)-ref.processSampleVolts(x)) < 1e-8);
+    }
     linear.gpAblation.enableJunctionCaps = nonlinear.gpAblation.enableJunctionCaps = false;
     check(dut.prepare(fs, nonlinear));
     check(ref.prepare(fs, linear));
@@ -105,6 +115,11 @@ int main() {
     check(maxKcl < 1e-15);
     const auto before = dut.junctionProbe();
     dut.processSampleVolts(std::numeric_limits<double>::infinity());
+    check(dut.junctionProbe().charge == before.charge);
+    check(dut.junctionProbe().displacementAmps == before.displacementAmps);
+    NodeProbe failed;
+    dut.processSampleWithProbe(std::numeric_limits<double>::max(), failed);
+    check(!failed.converged);
     check(dut.junctionProbe().charge == before.charge);
     check(dut.junctionProbe().displacementAmps == before.displacementAmps);
     auto invalid = nonlinear;

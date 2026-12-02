@@ -1,0 +1,37 @@
+
+Note: No compatibility mode selected!
+
+
+Circuit: m102 independent charge-based pnp rangemaster
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+src                                          0
+input                                        0
+rail                                        -9
+base                                  -1.11185
+emit                                  -1.03517
+bypass                                -1.03517
+coll                                  -6.35005
+output                                       0
+ei                                    -1.03533
+ci                                    -6.35005
+bi                                    -1.11184
+ib                                 4.32528e-07
+ic                                 0.000264995
+bic#branch                                   0
+bib#branch                                   0
+bexc#branch                                  0
+vcc#branch                         0.000281778
+
+ Reference value :  5.40829e-03
+
+No. of Data Rows : 7144
+ngspice-47 done

@@ -12,7 +12,7 @@ using Clock = std::chrono::steady_clock;
 
 int main(int argc, char** argv) {
 #ifndef M102_BASELINE
-    if (argc == 6 && std::string_view(argv[1]) == "audio") {
+    if (argc >= 6 && std::string_view(argv[1]) == "audio") {
         ParameterState p;
         p.circuit.engine = EngineType::GummelPoonAC;
         p.circuit.junctions = {static_cast<JunctionModel>(std::stoi(argv[2])), JunctionAnchor::ZeroBias,
@@ -24,9 +24,11 @@ int main(int argc, char** argv) {
         engine.setSolverProfile(SolverProfile::RealTime);
         if (!engine.prepare(fs, 128, p)) return 2;
         std::ofstream output(argv[5], std::ios::binary);
+        const bool single = argc == 7 && std::string_view(argv[6]) == "single";
         for (int i=0; i<fs*.2; ++i) {
             const double t = i/fs;
-            const double wave = .52*std::sin(t*2*3.141592653589793*3500) + .47*std::sin(t*2*3.141592653589793*5100);
+            const double wave = single ? .9*std::sin(t*2*3.141592653589793*5300) :
+                .52*std::sin(t*2*3.141592653589793*3500) + .47*std::sin(t*2*3.141592653589793*5100);
             const double y = engine.processSample(wave);
             output.write(reinterpret_cast<const char*>(&y), sizeof(y));
         }

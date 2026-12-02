@@ -1,0 +1,130 @@
+[
+  {
+    "profile": 0,
+    "junction": "EB",
+    "referenceF": 4.1e-10,
+    "referenceV": 0.12037758265510015,
+    "zeroBiasHypothesisF": 4.1e-10,
+    "operatingPointHypothesisF": 3.2938000057036704e-10
+  },
+  {
+    "profile": 0,
+    "junction": "CB",
+    "referenceF": 1.05e-11,
+    "referenceV": -5.53316758700887,
+    "zeroBiasHypothesisF": 1.05e-11,
+    "operatingPointHypothesisF": 2.9917907979960366e-11
+  },
+  {
+    "profile": 1,
+    "junction": "EB",
+    "referenceF": 4.1e-10,
+    "referenceV": 0.11099061751750683,
+    "zeroBiasHypothesisF": 4.1e-10,
+    "operatingPointHypothesisF": 3.3714642470254096e-10
+  },
+  {
+    "profile": 1,
+    "junction": "CB",
+    "referenceF": 1.05e-11,
+    "referenceV": -5.561936128308066,
+    "zeroBiasHypothesisF": 1.05e-11,
+    "operatingPointHypothesisF": 2.9967435123800006e-11
+  },
+  {
+    "profile": 2,
+    "junction": "EB",
+    "referenceF": 4.1e-10,
+    "referenceV": 0.11090282322211316,
+    "zeroBiasHypothesisF": 4.1e-10,
+    "operatingPointHypothesisF": 3.3721738706746927e-10
+  },
+  {
+    "profile": 2,
+    "junction": "CB",
+    "referenceF": 1.05e-11,
+    "referenceV": -5.486761225648721,
+    "zeroBiasHypothesisF": 1.05e-11,
+    "operatingPointHypothesisF": 2.983766870465966e-11
+  },
+  {
+    "profile": 3,
+    "junction": "EB",
+    "referenceF": 4.1e-10,
+    "referenceV": 0.12037690873177753,
+    "zeroBiasHypothesisF": 4.1e-10,
+    "operatingPointHypothesisF": 3.293805713987886e-10
+  },
+  {
+    "profile": 3,
+    "junction": "CB",
+    "referenceF": 1e-11,
+    "referenceV": -5.533236170910573,
+    "zeroBiasHypothesisF": 1e-11,
+    "operatingPointHypothesisF": 2.8493358330718722e-11
+  },
+  {
+    "profile": 4,
+    "junction": "EB",
+    "referenceF": null,
+    "referenceV": 0.05835595467138266,
+    "zeroBiasHypothesisF": null,
+    "operatingPointHypothesisF": null
+  },
+  {
+    "profile": 4,
+    "junction": "CB",
+    "referenceF": 1e-10,
+    "referenceV": -5.23672952338854,
+    "zeroBiasHypothesisF": 1e-10,
+    "operatingPointHypothesisF": 2.799783915873661e-10
+  },
+  {
+    "profile": 5,
+    "junction": "EB",
+    "referenceF": null,
+    "referenceV": 0.05694417105797808,
+    "zeroBiasHypothesisF": null,
+    "operatingPointHypothesisF": null
+  },
+  {
+    "profile": 5,
+    "junction": "CB",
+    "referenceF": 1e-10,
+    "referenceV": -5.538229041571158,
+    "zeroBiasHypothesisF": 1e-10,
+    "operatingPointHypothesisF": 2.850155574406149e-10
+  },
+  {
+    "profile": 6,
+    "junction": "EB",
+    "referenceF": null,
+    "referenceV": 0.06015688900741928,
+    "zeroBiasHypothesisF": null,
+    "operatingPointHypothesisF": null
+  },
+  {
+    "profile": 6,
+    "junction": "CB",
+    "referenceF": 1e-10,
+    "referenceV": -4.934284362631244,
+    "zeroBiasHypothesisF": 1e-10,
+    "operatingPointHypothesisF": 2.747364414844402e-10
+  },
+  {
+    "profile": 7,
+    "junction": "EB",
+    "referenceF": null,
+    "referenceV": 0.0682190023562929,
+    "zeroBiasHypothesisF": null,
+    "operatingPointHypothesisF": null
+  },
+  {
+    "profile": 7,
+    "junction": "CB",
+    "referenceF": 1e-10,
+    "referenceV": -4.9950638084877514,
+    "zeroBiasHypothesisF": 1e-10,
+    "operatingPointHypothesisF": 2.758059233618073e-10
+  }
+]

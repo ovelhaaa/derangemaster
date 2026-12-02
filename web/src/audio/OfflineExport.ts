@@ -209,6 +209,7 @@ export async function exportWavAndManifest(
     dsp_configuration: opts.slotConfig,
     dc_operating_point: dcOp,
     thermal_extension_version: opts.slotConfig.thermal ? 4 : undefined,
+    junction_extension_version: opts.slotConfig.junctions ? 5 : undefined,
     thermal_effective: thermalState,
     solver_diagnostics: diag,
     peak_float32: maxAbs,

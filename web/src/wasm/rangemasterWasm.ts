@@ -5,6 +5,7 @@ import {
   ablationToMask,
   ConditioningInfo,
   DcOperatingPoint,
+  DepletionParameters,
   DspSlotConfig,
   ENGINE_META,
   SolverDiagnostics,
@@ -12,8 +13,12 @@ import {
   ThermalState,
 } from '../state/types';
 import { getTransistorMeta } from '../state/transistors';
+import { DEFAULT_THERMAL } from '../state/thermal';
 
 export interface RangemasterWasmModule {
+  _rangemaster_apply_junction_config(h: number, ptr: number): number;
+  _rangemaster_get_junction_state(h: number, ptr: number, count: number): number;
+  _rangemaster_evaluate_depletion(params: number, pairs: number, count: number): number;
   _rangemaster_set_research_integration(h: number, version: number, microseconds: number, theta: number): number;
   _rangemaster_get_research_damping_samples(h: number): number;
   _rangemaster_get_research_events(h: number): number;
@@ -102,7 +107,7 @@ export function applyFullConfigToHandle(
   if (M._rangemaster_get_config_abi_version() !== 1 || M._rangemaster_get_config_struct_size() !== 104) {
     return { ok: false, error: 'Configuration ABI mismatch; rebuild WASM' };
   }
-  const bytes = cfg.thermal === undefined ? 216 : 320;
+  const bytes = cfg.junctions !== undefined ? 400 : cfg.thermal === undefined ? 216 : 320;
   const ptr = M._malloc(bytes);
   if (!ptr) return { ok: false, error: 'Configuration allocation failed' };
   try {
@@ -118,12 +123,38 @@ export function applyFullConfigToHandle(
     [g.windingOhms,g.inductanceH,g.parasiticF,g.volumeOhms,g.volume,g.toneOhms,g.tone,g.toneF,g.cableF].forEach((x,i)=>{
       if(!Number.isFinite(x))throw new Error('Invalid pickup value');v.setFloat64(144+8*i,x,true);
     });
-    if (cfg.thermal !== undefined) writeThermal(v, cfg.thermal);
-    const rc = cfg.thermal === undefined ? M._rangemaster_apply_source_config(h, ptr) :
-      M._rangemaster_apply_thermal_config(h, ptr);
+    if (bytes >= 320) writeThermal(v, cfg.thermal === undefined ? DEFAULT_THERMAL : cfg.thermal);
+    if (cfg.junctions !== undefined) {
+      const j = cfg.junctions;
+      if (!j || ![0, 1, 2, 3].includes(j.model) || ![0, 1, 2].includes(j.anchor)) throw new Error('Invalid junction model/anchor');
+      [5, 400, j.model, j.anchor].forEach((x, i) => v.setUint32(320 + 4*i, x, true));
+      writeDepletion(v, 336, j.eb);
+      writeDepletion(v, 368, j.cb);
+    }
+    const rc = bytes === 400 ? M._rangemaster_apply_junction_config(h, ptr) : bytes === 320 ?
+      M._rangemaster_apply_thermal_config(h, ptr) : M._rangemaster_apply_source_config(h, ptr);
     return rc === 1 ? { ok: true } : { ok: false, error: `Configuration rejected: ${CONFIG_FIELDS[-rc - 100] ?? 'ABI/core failure'} (${rc})` };
   } catch (err) {
     return { ok: false, error: String(err) };
+  } finally { M._free(ptr); }
+}
+
+function writeDepletion(v: DataView, offset: number, p: DepletionParameters): void {
+  [p.zeroBiasF, p.potentialV, p.grading, p.forwardCoefficient].forEach((x, i) => {
+    if (!Number.isFinite(x)) throw new Error('Invalid junction parameter');
+    v.setFloat64(offset + 8*i, x, true);
+  });
+}
+
+export function evaluateDepletion(M: RangemasterWasmModule, p: DepletionParameters, voltages: number[]) {
+  const ptr = M._malloc(32 + 16 * voltages.length);
+  if (!ptr) throw new Error('Junction curve allocation failed');
+  try {
+    writeDepletion(new DataView(M.HEAPU8.buffer, ptr, 32), 0, p);
+    const pairs = new Float64Array(M.HEAPF64.buffer, ptr + 32, 2 * voltages.length);
+    voltages.forEach((v, i) => { pairs[2*i] = v; });
+    if (M._rangemaster_evaluate_depletion(ptr, ptr + 32, voltages.length) !== 1) throw new Error('Invalid junction parameter bounds');
+    return voltages.map((v, i) => ({ voltage: v, charge: pairs[2*i], capacitance: pairs[2*i+1] }));
   } finally { M._free(ptr); }
 }
 
@@ -185,7 +216,7 @@ export function prepareThermalRebias(M: RangemasterWasmModule, cfg: DspSlotConfi
 }
 
 export const CONFIG_FIELDS = ['abiVersion', 'structSize', 'engine', 'transistor', 'oversampling', 'gpAblationMask',
-  'boost', 'rangeNf', 'inputVolts', 'outputRefVolts', 'outputTrimDb', 'biasTrim', 'supplyVolts', 'sourceOhms', 'loadOhms', 'potTaper', 'boostLinearApprox', 'emitterCapUf', 'bypassOhms', 'emitterBypassEnabled', 'pickup', 'thermal model or coefficients', 'effective R2'];
+  'boost', 'rangeNf', 'inputVolts', 'outputRefVolts', 'outputTrimDb', 'biasTrim', 'supplyVolts', 'sourceOhms', 'loadOhms', 'potTaper', 'boostLinearApprox', 'emitterCapUf', 'bypassOhms', 'emitterBypassEnabled', 'pickup', 'thermal model or coefficients', 'effective R2', 'junction model or parameters'];
 export const CONFIG_OFFSETS = [0, 4, 8, 12, 16, 20, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 100];
 export function writeConfig(v: DataView, cfg: DspSlotConfig): void {
   // Do not silently substitute an unknown imported engine/transistor.
