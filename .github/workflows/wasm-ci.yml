@@ -24,7 +24,7 @@ jobs:
       - name: Build Native Renderer for Equivalence Check
         run: |
           cmake -B build -DCMAKE_BUILD_TYPE=Release -DRANGEMASTER_BUILD_TESTS=ON
-          cmake --build build --target rangemaster-render test_m81_state test_m9_pickup test_m91_integration -j4
+          cmake --build build --target rangemaster-render test_m81_state test_m9_pickup test_m91_integration m101-abi-fixture -j4
           ln -sf rangemaster-render build/rangemaster-render.exe
       - name: Build WASM Module
         run: |
@@ -43,6 +43,7 @@ jobs:
           mkdir -p web/src/wasm web/public/wasm
           cp build-wasm/rangemaster_dsp.js web/src/wasm/rangemaster_dsp.js
           cp build-wasm/rangemaster_dsp.wasm web/public/wasm/rangemaster_dsp.wasm
+          node tools/analysis/m101_equivalence.mjs build/m101-abi-fixture
           node web/scripts/stamp-wasm.mjs
           cd web && npm ci && npm run typecheck && npm run build && npm test
       - name: Browser Qualification
@@ -65,4 +66,6 @@ jobs:
             artifacts/m81/
             artifacts/m9/
             artifacts/m91/
+            artifacts/m101/browser-*.json
+            artifacts/m101/native-wasm-equivalence.json
           if-no-files-found: ignore

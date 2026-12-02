@@ -542,3 +542,11 @@ input[type='range'] {
 .dynamic-integration-controls label { display: flex; flex-direction: column; gap: 6px; }
 .dynamic-integration-controls .dynamic-integration-check { flex-direction: row; align-items: center; }
 .dynamic-integration-controls input[type="number"] { max-width: 180px; }
+
+
+.thermal-plots { margin-top: .75rem; }
+.thermal-plots figure { margin: .65rem 0; }
+.thermal-plots canvas { display: block; max-width: 100%; height: auto; }
+.thermal-plots table { margin: .65rem 0; }
+.thermal-plots th, .thermal-plots td { text-align: right; padding-right: .75rem; }
+.thermal-legend { display: flex; flex-wrap: wrap; gap: .75rem; list-style: none; padding: 0; }

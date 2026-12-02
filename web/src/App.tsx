@@ -1,7 +1,8 @@
+import { GermaniumThermalLab } from './components/GermaniumThermalLab';
 import { DynamicIntegrationLab } from './components/DynamicIntegrationLab';
 import { M81_PRESETS } from './state/m81Candidates';
 import { MonitoringAudit } from './components/MonitoringAudit';
-import { applyFullConfigToHandle } from './wasm/rangemasterWasm';
+import { applyFullConfigToHandle, prepareThermalRebias } from './wasm/rangemasterWasm';
 import { ListeningSession } from './components/ListeningSession';
 import { runOffline } from './audio/OfflineWorkerClient';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -12,7 +13,7 @@ import { AudioDeviceOption, listAudioInputDevices, LiveInputInfo } from './audio
 import { applyMonitoringOffline } from './audio/OfflineExport';
 import { generateTestBuffer } from './audio/TestSignalGenerator';
 import { NOMINAL_DEFAULT_CONFIG, PRESET_LIST } from './state/presets';
-import { DspSlotConfig, MonitorMode, SlotId, SourceMode, TestSignalType, WorkletTelemetry } from './state/types';
+import { DspSlotConfig, MonitorMode, SlotId, SourceMode, TestSignalType, ThermalConfig, WorkletTelemetry } from './state/types';
 import { Header } from './components/Header';
 import { PerformancePanel } from './components/PerformancePanel';
 import { ComparisonPanel } from './components/ComparisonPanel';
@@ -182,6 +183,21 @@ export const App: React.FC = () => {
     if (activeSlot === 'A') setSlotA(next);
     else setSlotB(next);
     syncToWorklet(next, activeSlot, false, 1, 1);
+  };
+
+  const handleThermalApply = (thermal: ThermalConfig | undefined, search = false) => {
+    try {
+      const M = engineRef.current?.getOfflineWasm();
+      const rate = engineRef.current?.getContext()?.sampleRate;
+      if (!M || !rate) throw new Error('Start Audio Engine before applying thermal configuration');
+      const previousBias = activeConfig.thermal?.bias;
+      const target = previousBias?.mode === 'rebiased' ? previousBias.targetVc : undefined;
+      const prepared = thermal && search ? prepareThermalRebias(M, activeConfig, thermal, rate, target) : thermal;
+      setErrorBanner(null);
+      handleUpdateActiveConfig({ thermal: prepared });
+    } catch (error) {
+      setErrorBanner(error instanceof Error ? error.message : String(error));
+    }
   };
 
   const handleSelectSlot = (slot: SlotId) => {
@@ -420,7 +436,7 @@ export const App: React.FC = () => {
   };
 
   const handleExportJsonConfig = () => {
-    const payload = JSON.stringify({ version: 'M8', physicalExtensionVersion: 2, activeSlot, slotA, slotB }, null, 2);
+    const payload = JSON.stringify({ version: slotA.thermal || slotB.thermal ? 'M10.1' : 'M8', physicalExtensionVersion: 2, activeSlot, slotA, slotB }, null, 2);
     const blob = new Blob([payload], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -433,7 +449,7 @@ export const App: React.FC = () => {
   const handleImportJsonConfig = async (file: File) => {
     try {
       const data = JSON.parse(await file.text());
-      if (data.version && !['M7', 'M7.1', 'M8'].includes(data.version)) throw new Error('Unsupported configuration version');
+      if (data.version && !['M7', 'M7.1', 'M8', 'M10.1'].includes(data.version)) throw new Error('Unsupported configuration version');
       if (data.slotA && data.slotB) {
         const M = engineRef.current?.getOfflineWasm();
         if (!M) throw new Error('Start Audio Engine before importing configurations');
@@ -442,6 +458,8 @@ export const App: React.FC = () => {
         try { for (const config of [data.slotA, data.slotB]) {
           const result = applyFullConfigToHandle(M, validation, config);
           if (!result.ok) throw new Error(result.error);
+          if (M._rangemaster_prepare(validation, engineRef.current?.getContext()?.sampleRate ?? 48000, 128) !== 1)
+            throw new Error('Configuration failed electrical validation');
         } } finally { M._rangemaster_destroy(validation); }
         setSlotA(cloneConfig(data.slotA));
         setSlotB(cloneConfig(data.slotB));
@@ -449,8 +467,8 @@ export const App: React.FC = () => {
         setActiveSlot(nextSlot);
         syncToWorklet(nextSlot === 'A' ? data.slotA : data.slotB, nextSlot, levelMatched, matchGainA, matchGainB);
       }
-    } catch {
-      setErrorBanner('Invalid configuration JSON file.');
+    } catch (error) {
+      setErrorBanner(`Invalid configuration JSON: ${error instanceof Error ? error.message : error}`);
     }
   };
 
@@ -610,6 +628,11 @@ export const App: React.FC = () => {
       />
 
       {/* RESEARCH & DIAGNOSTICS DRAWER */}
+      {!blindLocked && performanceMode === 'Research' && <GermaniumThermalLab
+        key={JSON.stringify([activeSlot, activeConfig.transistorId, activeConfig.thermal ?? null])}
+        config={activeConfig} ready={audioReady} state={telemetry?.thermalState} dc={telemetry?.dcOp}
+        pending={activeSlot !== confirmed.slot || JSON.stringify(activeConfig.thermal) !== JSON.stringify(confirmed.config.thermal)}
+        onApply={handleThermalApply} />}
       {!blindLocked && performanceMode === 'Research' && <DynamicIntegrationLab telemetry={telemetry} onApply={(us,theta,slew,hz)=>engineRef.current?.setResearchIntegration(us,theta,slew,hz)} />}
       {!blindLocked && performanceMode === 'Research' && <section className="panel" aria-label="Research and Scientific Diagnostics">
         <div className="section-header" style={{ marginBottom: researchOpen ? '12px' : 0 }}>

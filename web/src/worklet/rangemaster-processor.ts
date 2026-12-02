@@ -7,6 +7,7 @@ import {
   readConditioning,
   readDcOpFromPtr,
   readDiagnosticsFromPtr,
+  readThermalState,
 } from '../wasm/rangemasterWasm';
 import { DspSlotConfig, SlotId, ablationToMask } from '../state/types';
 import { NOMINAL_DEFAULT_CONFIG } from '../state/presets';
@@ -64,6 +65,7 @@ function isCategoryAOnly(a: DspSlotConfig, b: DspSlotConfig): boolean {
     a.potTaper === b.potTaper &&
     a.boostLinearApprox === b.boostLinearApprox &&
     a.biasTrim === b.biasTrim &&
+    JSON.stringify(a.thermal) === JSON.stringify(b.thermal) &&
     a.supplyVolts === b.supplyVolts &&
     a.sourceOhms === b.sourceOhms &&
     a.loadOhms === b.loadOhms
@@ -614,6 +616,7 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
 
     const diag = readDiagnosticsFromPtr(M, this.diagPtr);
     const dcOp = readDcOpFromPtr(M, this.dcPtr);
+    const thermalState = readThermalState(M, this.hActive, this.dcPtr);
     const capCount = M._rangemaster_get_dynamic_state(this.hActive, this.diagPtr, 18);
     const dynamicState = Array.from(new Float64Array(M.HEAPF64.buffer, this.diagPtr, 18));
     M._rangemaster_get_source_probe(this.hActive,this.diagPtr,3);
@@ -680,6 +683,7 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
         deadlineOverruns: this.deadlineOverruns,
         dynamicState, capCount, sourceProbe,
         dcOp,
+        thermalState,
         diag,
         cond,
         scopeInput: this.scopeInSnap,
