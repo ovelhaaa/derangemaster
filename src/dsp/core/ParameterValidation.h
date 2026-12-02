@@ -99,6 +99,15 @@ struct ParameterLimits {
         return false;
     }
     const auto& g = p.pickup;
+    const auto& j = p.junctions;
+    if (static_cast<unsigned>(j.model) > 3 || static_cast<unsigned>(j.anchor) > 2 ||
+        !j.eb.valid() || !j.cb.valid()) return false;
+    if (j.model != JunctionModel::Constant) {
+        const auto& caps = getTransistorProfile(p.transistor).capacitances;
+        if (p.engine != EngineType::GummelPoonAC ||
+            (j.replaces(0) && !caps.hasCeb && j.eb.zeroBiasF != 0) ||
+            (j.replaces(1) && !caps.hasCcb && j.cb.zeroBiasF != 0)) return false;
+    }
     if (!inRangeFinite(g.windingOhms,100,50000) || !inRangeFinite(g.inductanceH,.1,15) ||
         !inRangeFinite(g.parasiticF,10e-12,2e-9) || !inRangeFinite(g.volumeOhms,10000,2e6) ||
         !inRangeFinite(g.toneOhms,10000,2e6) || !inRangeFinite(g.volume,0,1) ||

@@ -20,6 +20,7 @@ struct BjtEvaluation {
     double ie{0.0};
 
     bool valid{true};
+    double junctionCorrectionAmps[2]{};
 };
 
 // Overflow-safe exponential:

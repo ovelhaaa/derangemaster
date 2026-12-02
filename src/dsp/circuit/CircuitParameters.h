@@ -1,6 +1,7 @@
 #pragma once
 
 #include "dsp/components/TransistorProfiles.h"
+#include "dsp/components/DepletionJunction.h"
 
 #include <algorithm>
 #include <cmath>
@@ -128,6 +129,7 @@ struct CircuitParameters {
     EngineType engine{EngineType::EbersMollDC};
     TransistorId transistor{TransistorId::OC44_02};
     GummelPoonAblationFlags gpAblation{};
+    JunctionConfiguration junctions{};
 
     bool operator==(const CircuitParameters&) const noexcept = default;
 

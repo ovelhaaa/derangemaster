@@ -42,6 +42,20 @@ struct NodeProbe {
     bool converged{false};
 };
 
+struct JunctionState {
+    // Committed voltage encodes charge through the immutable depletion law.
+    std::array<double, 2> voltage{};
+    std::array<double, 2> correctionAmps{};
+    double theta{.5};
+};
+
+struct JunctionProbe {
+    std::array<double, 2> voltage{}, capacitance{}, charge{}, displacementAmps{};
+    // Terminal current order is base, collector, emitter.
+    std::array<double, 3> conductionAmps{}, totalAmps{};
+    double theta{.5};
+};
+
 struct CircuitState {
     static constexpr std::size_t kMaxCaps = 9;
 
@@ -54,6 +68,7 @@ struct CircuitState {
     double lastOutputVolts{0.0};
     double lastInputVolts{0.0};
     DcOperatingPoint dcOp{};
+    JunctionState junctions{};
 };
 
 } // namespace rangemaster

@@ -384,7 +384,8 @@ SolverResult NewtonSolver::solve(const std::array<double, 2>& p,
                                  bool hasPrevAnchor,
                                  BjtEvalFn evalFn,
                                  const void* bjtCtx,
-                                 SolverDiagnostics* diag) const noexcept {
+                                 SolverDiagnostics* diag,
+                                 const std::array<double, 2>* previousJunctionCorrection) const noexcept {
     SolveBudgetState budget{};
 
     auto finalizeDiag = [&](SolverResult& r, bool recovered, bool converged, bool nonFinite) {
@@ -477,8 +478,9 @@ SolverResult NewtonSolver::solve(const std::array<double, 2>& p,
     // Recovery Stage 2: Consistent homotopy continuation from verified root of the SAME F_N matrix.
     // Prefer the last converged active-matrix sample anchor (pPrevAnchor, vnPrevAnchor);
     // fall back to dynamic DC equilibrium anchor (pEqBase, dcFallbackGuess).
-    auto tryContinuation = [&](const std::array<double, 2>& anchorP,
+    auto tryContinuation = [&](std::array<double, 2> anchorP,
                                const std::array<double, 2>& anchorVn,
+                               bool previousSample,
                                SolverResult& outRes) -> bool {
         if (budget.exhausted ||
             !std::isfinite(anchorP[0]) || !std::isfinite(anchorP[1]) ||
@@ -496,6 +498,15 @@ SolverResult NewtonSolver::solve(const std::array<double, 2>& p,
         if (!anchorEv.valid) {
             ++budget.domainGuards;
             return false;
+        }
+        if (previousJunctionCorrection) {
+            // Translate an existing anchor to the current frozen history.
+            // The DC equation has zero displacement current.
+            for (unsigned k = 0; k < 2; ++k) {
+                const double old = previousSample ? (*previousJunctionCorrection)[k] : 0;
+                for (unsigned row = 0; row < 2; ++row)
+                    anchorP[row] += fn[row][k] * (anchorEv.junctionCorrectionAmps[k] - old);
+            }
         }
         double gAnchor[2]{0.0, 0.0};
         computeResidual(anchorP, fn, anchorVn, anchorEv, gAnchor);
@@ -538,10 +549,10 @@ SolverResult NewtonSolver::solve(const std::array<double, 2>& p,
     SolverResult contOut{};
     bool homOk = false;
     if (hasPrevAnchor) {
-        homOk = tryContinuation(pPrevAnchor, vnPrevAnchor, contOut);
+        homOk = tryContinuation(pPrevAnchor, vnPrevAnchor, true, contOut);
     }
     if (!homOk && !budget.exhausted) {
-        homOk = tryContinuation(pEqBase, dcFallbackGuess, contOut);
+        homOk = tryContinuation(pEqBase, dcFallbackGuess, false, contOut);
     }
     if (homOk) {
         finalizeDiag(contOut, true, true, false);
