@@ -1,0 +1,33 @@
+M101 independently transformed behavioral GP DC
+.param tk=296.44999999999999 tr=296.45 kb=8.6173332621451788e-05
+.param logscale={3*ln(tk/tr)+0.66/kb*(1/tr-1/tk)}
+.param vt=0.025499999999999998*tk/tr
+.param iss=1.423e-06*exp(logscale)
+.param ise=3.0530000000000003e-08*exp(logscale/1.3160000000000001)
+.param isc=2.135e-07*exp(logscale/1.258)
+Vcc rail 0 -9
+R1 base rail 470k
+R2 base 0 68k
+R3 emit 0 3.9k
+Rpot coll rail 10k
+.func If(v) {iss*(exp(v/(1.022*vt))-1)}
+.func Ir(v) {iss*(exp(v/(1.0249999999999999*vt))-1)}
+.func Ibe(v) {If(v)/307+ise*(exp(v/(1.3160000000000001*vt))-1)}
+.func Ibc(v) {Ir(v)/20.27+isc*(exp(v/(1.258*vt))-1)}
+.func Icc(a,b) {(1-a/14.84-b/8.1669999999999998)*2/(1+sqrt(1+4*(If(a)/0.043819999999999998+Ir(b)/0.61170000000000002)))*(If(a)-Ir(b))}
+Btransport ei ci I={Icc(v(ei,bi),v(ci,bi))}
+Bemitter ei bi I={Ibe(v(ei,bi))}
+Bcollector ci bi I={Ibc(v(ci,bi))}
+Rb base bi 32.829999999999998
+Re emit ei 0.96870000000000001
+Rc coll ci 0.00098989999999999994
+.options reltol=1e-9 abstol=1e-13 vntol=1e-10
+.control
+set wr_singlescale
+set wr_vecnames
+set numdgt=17
+op
+wrdata dc.dat v(base) v(emit) v(coll) v(ei,bi) v(ci,bi)
+quit
+.endc
+.end

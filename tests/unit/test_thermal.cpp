@@ -1,5 +1,7 @@
 #include "dsp/components/ThermalModels.h"
 #include "dsp/components/GummelPoon.h"
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <iostream>
 #include <limits>
@@ -31,6 +33,24 @@ int main() {
         auto plus = evaluateGummelPoon(0.12 + h, -5.5, hot);
         auto minus = evaluateGummelPoon(0.12 - h, -5.5, hot);
         check(ev.valid && std::abs(ev.df[0][0] - (plus.f[0]-minus.f[0])/(2*h)) < 1e-6, "hot Jacobian");
+        for (double temp : {273.15, 296.45, 333.15}) {
+            GummelPoonParams q{};
+            check(thermalGummelPoon(p, ThermalModel::TransportLeakage, temp, c, q), "Jacobian thermal transform");
+            for (const auto& point : {std::array<double,2>{.12,-5.5}, std::array<double,2>{.25,.12},
+                                     std::array<double,2>{-.15,.25}}) {
+                const auto center=evaluateGummelPoon(point[0],point[1],q);
+                check(center.valid, "thermal Jacobian point valid");
+                for (int col=0; col<2; ++col) {
+                    auto a=point, b=point; a[col]+=h; b[col]-=h;
+                    auto ep=evaluateGummelPoon(a[0],a[1],q), em=evaluateGummelPoon(b[0],b[1],q);
+                    check(ep.valid && em.valid, "thermal finite difference valid");
+                    for (int row=0; row<2; ++row) {
+                        const double numerical=(ep.f[row]-em.f[row])/(2*h);
+                        check(std::abs(center.df[row][col]-numerical) <= 1e-6*std::max(1.0,std::abs(numerical)), "thermal full Jacobian");
+                    }
+                }
+            }
+        }
         auto sentinel = hot;
         check(!thermalGummelPoon(p, ThermalModel::TransportLeakage, -1, c, sentinel) && sentinel.Is == hot.Is, "invalid rollback");
         auto bad = c; bad.transportExponent = std::numeric_limits<double>::quiet_NaN();

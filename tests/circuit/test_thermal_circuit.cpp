@@ -73,5 +73,30 @@ int main() {
     check(engine.setParameters(state) && engine.circuit().thermalConfiguration()==warm, "thermal survives oversampling change");
     state.circuit.engine=EngineType::PublishedCalibratedOC44;
     check(!engine.setParameters(state) && engine.circuit().thermalConfiguration()==warm, "calibrated engine rejected while thermal active");
+    for (auto id : {TransistorId::OC44_02, TransistorId::AC128_01}) {
+        for (bool passive : {false, true}) {
+            CircuitParameters stress{}; stress.engine=EngineType::GummelPoonAC;
+            stress.transistor=id; stress.pickup.enabled=passive; stress.bypassOhms=220;
+            RangemasterCircuit live;
+            check(live.prepare(192000, stress) && live.setEventIntegration(8), "stress prepare");
+            for (int stage=0; stage<6; ++stage) {
+                ThermalConfiguration cfg{}; cfg.model=ThermalModel::TransportLeakage;
+                cfg.temperatureK=(stage%2) ? 283.15 : 323.15;
+                check(live.setThermalConfiguration(cfg), "stress temperature update");
+                auto changed=stress; changed.biasTrim=(stage%2) ? .9 : 1.1;
+                check(live.updateParameters(changed), "stress bias update");
+                check(std::isfinite(live.processSampleVolts(.05)), "event start finite");
+                check(live.eventSamplesRemaining()>0, "event active before thermal edit");
+                auto during=cfg; during.temperatureK=cfg.temperatureK==283.15 ? 313.15 : 303.15;
+                check(live.setThermalConfiguration(during), "temperature edit during event");
+                for (int i=0; i<512; ++i) {
+                    const double x=(i==0 ? .5 : .15*std::sin(i*.033)+.05*std::sin(i*.177));
+                    check(std::isfinite(live.processSampleVolts(x)), "stress finite audio");
+                }
+            }
+            check(live.diagnostics().convergenceFailures==0 && live.diagnostics().nonFiniteEvents==0,
+                  "stress numerical diagnostics");
+        }
+    }
     return errors ? 1 : 0;
 }
