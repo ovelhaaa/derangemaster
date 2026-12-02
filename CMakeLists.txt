@@ -11,6 +11,7 @@ option(RANGEMASTER_BUILD_WASM "Build WebAssembly module via Emscripten" OFF)
 
 set(RANGEMASTER_CORE_SOURCES
     src/dsp/components/TransistorProfiles.cpp
+    src/dsp/components/ThermalModels.cpp
     src/dsp/components/EbersMoll.cpp
     src/dsp/components/GummelPoon.cpp
     src/dsp/solver/NewtonSolver.cpp
@@ -78,6 +79,9 @@ endif()
 
 if(RANGEMASTER_BUILD_TESTS AND NOT RANGEMASTER_BUILD_WASM)
     enable_testing()
+    add_executable(test_thermal tests/unit/test_thermal.cpp)
+    target_link_libraries(test_thermal PRIVATE rangemaster_core)
+    add_test(NAME unit.thermal COMMAND test_thermal)
     add_executable(test_m91_integration tests/numerical/test_m91_integration.cpp)
     target_link_libraries(test_m91_integration PRIVATE rangemaster_c_api)
     add_test(NAME numerical.m91_integration COMMAND test_m91_integration)
