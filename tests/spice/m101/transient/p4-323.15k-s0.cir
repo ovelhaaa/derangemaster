@@ -38,7 +38,7 @@ set wr_singlescale
 set wr_vecnames
 set numdgt=17
 tran 5.2083333333333332e-06 0.012 0 4.3402777777777775e-07
-wrdata reference.dat v(output) v(coll) v(base) v(emit) v(ei,bi) v(ci,bi) v(ib) v(ic) v(input,base) v(bypass) v(coll,output) v(output)
+wrdata reference.dat v(output) v(coll) v(base) v(emit) v(ei,bi) v(ci,bi) v(ib) v(ic) v(input,base) v(bypass) v(coll,output) v(bi) v(ei) v(ci) v(output) v(output) v(output) v(output)
 quit
 .endc
 .end

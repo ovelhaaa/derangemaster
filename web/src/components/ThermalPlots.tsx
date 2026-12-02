@@ -42,7 +42,7 @@ export function ThermalPlots() {
     plot.series.forEach(({ points }, idx) => {
       ctx.strokeStyle = ctx.fillStyle = colors[idx % colors.length];
       ctx.lineWidth = 2;
-      if (selected !== plots.length-1) {
+      if (plot.title !== 'Reference Bias Reachability') {
         ctx.beginPath();
         points.forEach(([x, y], i) => i === 0 ? ctx.moveTo(xp(x), yp(y)) : ctx.lineTo(xp(x), yp(y)));
         ctx.stroke();

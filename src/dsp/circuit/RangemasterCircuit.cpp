@@ -1,4 +1,5 @@
 #include "dsp/circuit/RangemasterCircuit.h"
+#include "dsp/circuit/ReactiveStateTransfer.h"
 #include "dsp/components/EbersMoll.h"
 #include "dsp/components/GummelPoon.h"
 #include "dsp/core/ParameterValidation.h"
@@ -7,8 +8,6 @@
 #include <cmath>
 
 namespace rangemaster {
-
-namespace {
 
 // Solve the capacitor-voltage constraints at the switching instant. Eliminating
 // x from vC = DC*x + EC*u + FC*f gives a two-port algebraic BJT problem.
@@ -76,6 +75,8 @@ bool reanchorResistance(const NodalDkMatrices& m, const CircuitParameters& param
     s.fPrev={sol.eval.f[0], sol.eval.f[1]};
     return true;
 }
+
+namespace {
 
 BjtEvaluation evalEmThunk(double veb, double vcb, const void* ctx) noexcept {
     const auto* p = static_cast<const EbersMollParams*>(ctx);

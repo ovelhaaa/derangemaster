@@ -1,4 +1,8 @@
 #include "dsp/core/RangemasterEngine.h"
+#if !defined(M101_M91) && !defined(M101_AUDITED)
+#include "dsp/circuit/ReactiveStateTransfer.h"
+#include "dsp/components/GummelPoon.h"
+#endif
 
 #include <algorithm>
 #include <array>
@@ -86,7 +90,7 @@ void transition(const char* variant) {
         const ThermalConfiguration t{ThermalModel::TransportLeakage, 313.15};
         for (int i = 0; i < 100; ++i) base.processSampleVolts(.2*std::sin(i*.05));
 
-        std::vector<double> transform, linear, search, commit, joint, temperature;
+        std::vector<double> transform, linear, nonlinear, search, commit, transfer, joint, temperature;
         RangemasterCircuit final;
         for (int repeat = 0; repeat < 31; ++repeat) {
             GummelPoonParams gp{};
@@ -102,6 +106,15 @@ void transition(const char* variant) {
             const auto dc = buildDcBiasMatrices(params, base.transistorProfile());
             if (!dc.valid) std::exit(6);
             linear.push_back(elapsed(linearStart));
+            const NewtonSolver solver(warmed.solverConfig());
+            const auto eval = [](double veb, double vcb, const void* context) noexcept {
+                return evaluateGummelPoon(veb, vcb, *static_cast<const GummelPoonParams*>(context));
+            };
+            const std::array guess{.12, -5.0};
+            const auto nonlinearStart = Clock::now();
+            const auto op = solver.solve(dc.p, dc.f, guess, guess, dc.p, eval, &gp, nullptr);
+            nonlinear.push_back(elapsed(nonlinearStart));
+            if (!op.converged) std::exit(9);
             const auto searchStart = Clock::now();
             const auto result = base.findThermalR2(t, target, 30000, 100000);
             search.push_back(elapsed(searchStart));
@@ -111,6 +124,11 @@ void transition(const char* variant) {
             const auto applyStart = Clock::now();
             if (!edited.updateParameters(biased, t, &target)) std::exit(7);
             commit.push_back(elapsed(applyStart));
+            auto storage = base.state();
+            const auto transferStart = Clock::now();
+            const bool transferred = reanchorResistance(edited.matrices(), edited.parameters(), solver, eval, &gp, storage);
+            transfer.push_back(elapsed(transferStart));
+            if (!transferred) std::exit(10);
 #endif
             final = base;
             const auto start = Clock::now();
@@ -138,7 +156,8 @@ void transition(const char* variant) {
         std::cout << variant << ',' << passive << ',' << median(transform) << ',' << median(temperature) << ','
                   << (linear.empty() ? 0 : median(linear)) << ',' << (search.empty() ? 0 : median(search)) << ','
                   << (commit.empty() ? 0 : median(commit)) << ',' << median(joint) << ',' << storageChange << ','
-                  << capError << ',' << inductorError << ',' << final.dcOperatingPoint().vc-target << ',' << next << '\n';
+                  << capError << ',' << inductorError << ',' << final.dcOperatingPoint().vc-target << ',' << next << ','
+                  << (nonlinear.empty() ? 0 : median(nonlinear)) << ',' << (transfer.empty() ? 0 : median(transfer)) << '\n';
     }
 }
 #endif
@@ -207,7 +226,7 @@ int main(int argc, char** argv) {
     }
 #ifndef M101_M91
     else if (std::string_view(argv[1]) == "transition") {
-        std::cout << "variant,passive,transform_us,temperature_update_us,linear_dc_us,search_us,joint_apply_us,total_rebias_us,storage_change,cap_constraint_error_v,inductor_constraint_error_a,vc_residual_v,next_output_v\n";
+        std::cout << "variant,passive,transform_us,temperature_update_us,linear_dc_us,search_us,joint_apply_us,total_rebias_us,storage_change,cap_constraint_error_v,inductor_constraint_error_a,vc_residual_v,next_output_v,nonlinear_dc_us,transfer_us\n";
         transition(variant);
     }
 #endif

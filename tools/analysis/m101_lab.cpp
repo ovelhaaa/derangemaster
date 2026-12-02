@@ -138,6 +138,48 @@ void rebiasSweep() {
         }
 }
 
+void rebiasDomain() {
+    std::cout << "profile,temperature_k,r2_ohm,vc,converged\n";
+    for (const int id : {1, 4}) for (const double temp : temperatures) {
+        CircuitParameters p{};
+        p.transistor = static_cast<TransistorId>(id);
+        p.engine = EngineType::GummelPoonAC;
+        ThermalConfiguration thermal{ThermalModel::TransportLeakage, temp};
+        for (int i = 0; i <= 64; ++i) {
+            p.R2 = i == 0 ? 30000 : i == 64 ? 100000 :
+                std::exp(std::log(30000.0) + i*(std::log(100000.0)-std::log(30000.0))/64);
+            RangemasterCircuit circuit;
+            const bool valid = circuit.prepare(192000, p, thermal);
+            std::cout << getTransistorProfile(p.transistor).id << ',' << temp << ',' << p.R2 << ',';
+            if (valid) std::cout << circuit.dcOperatingPoint().vc;
+            std::cout << ',' << valid << '\n';
+        }
+    }
+}
+
+int impulse(char** arg) {
+    const double temp = std::stod(arg[2]);
+    CircuitParameters p{};
+    p.engine = EngineType::GummelPoonAC;
+    p.pickup = makePickup(std::stoi(arg[3]), std::stod(arg[4]));
+    p.C1 = std::stod(arg[5])*1e-9;
+    p.bypassOhms = std::stod(arg[6]);
+    RangemasterCircuit plus, minus;
+    const ThermalConfiguration config{ThermalModel::TransportLeakage, temp};
+    if (!plus.prepare(192000, p, config) || !minus.prepare(192000, p, config)) return 2;
+    constexpr double amplitude = .001;
+    constexpr int count = 65536;
+    std::cout << "out,input_v,input_a,converged\n";
+    for (int i = 0; i < count; ++i) {
+        NodeProbe a{}, b{};
+        plus.processSampleWithProbe(i ? 0 : amplitude, a);
+        minus.processSampleWithProbe(i ? 0 : -amplitude, b);
+        std::cout << (a.vout-b.vout)/(2*amplitude) << ',' << (a.inputTerminalVolts-b.inputTerminalVolts)/(2*amplitude)
+                  << ',' << (a.inputCurrentAmps-b.inputCurrentAmps)/(2*amplitude) << ','
+                  << (a.converged && b.converged) << '\n';
+    }
+    return 0;
+}
 int trace(int argc, char** arg) {
     const auto fs = std::stod(arg[2]);
     const auto id = static_cast<TransistorId>(std::stoi(arg[3]));
@@ -208,6 +250,8 @@ int main(int argc, char** argv) {
     const std::string mode = argv[1];
     if (mode == "bench") transistorBench();
     else if (mode == "rebias") rebiasSweep();
+    else if (mode == "bias-domain") rebiasDomain();
+    else if (mode == "impulse" && argc == 7) return impulse(argv);
     else if (mode == "trace" && (argc == 16 || argc == 17)) return trace(argc, argv);
     else return 1;
 }

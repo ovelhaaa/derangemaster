@@ -82,4 +82,15 @@ add('Rebias Resistance', 'Junction temperature (°C)', 'Effective R2 (kΩ)',
 add('Reference Bias Reachability', 'Junction temperature (°C)', 'Root validated (0/1)',
     'T2 defaults, Legacy GP-AC, Character 0 Ω, 30–100 kΩ. Zero records an unresolved or rejected candidate.', reachable)
 
+domain = defaultdict(list)
+for r in read_csv('rebias-domain.csv'):
+    if r['converged'] == '1':
+        domain[(r['profile'], celsius(r['temperature_k']))].append(float(r['vc']))
+envelopes = defaultdict(list)
+for (profile, t), values in domain.items():
+    envelopes[f'{profile} minimum Vc'].append([t, min(values)])
+    envelopes[f'{profile} maximum Vc'].append([t, max(values)])
+add('Sampled Collector Bias Range', 'Junction temperature (°C)', 'Collector voltage (V)',
+    'T2 defaults, Legacy GP-AC, Character 0 Ω. Extrema over 65 R2 samples from 30 to 100 kΩ.', envelopes)
+
 (ROOT / 'web/src/state/m101Measured.json').write_text(json.dumps(plots, ensure_ascii=False, separators=(',', ':'))+'\n', encoding='utf-8')

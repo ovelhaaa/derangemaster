@@ -113,7 +113,7 @@ test('thermal lab controls are available in Research', async ({ page }) => {
   await page.getByRole('button', { name: 'Start Audio Engine' }).click();
   await expect(page.getByRole('heading', { name: 'Germanium Thermal Lab' })).toBeVisible();
   await page.getByLabel('Thermal Model').selectOption('2');
-  await page.getByLabel('Junction Temperature (°C)').fill('40');
+  await page.getByLabel('Junction Temperature (°C)', { exact: true }).fill('40');
   await page.getByRole('button', { name: 'Apply Thermal Configuration' }).click();
   await expect(page.getByText('40.00 °C', { exact: true }).first()).toBeVisible();
   const saved = page.waitForEvent('download');
