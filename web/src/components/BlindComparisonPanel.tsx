@@ -139,7 +139,7 @@ export const BlindComparisonPanel: React.FC<BlindComparisonPanelProps> = ({
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
         {mode === 'abx' ? (['A', 'B', 'X'] as const).map(label =>
           <button key={label} className={`btn ${!dryActive && abxOrder.at(-1) === label ? 'btn-active' : ''}`}
-            onClick={() => listenAbx(label)}>Listen {label}</button>) : <>
+            disabled={busy} onClick={() => listenAbx(label)}>Listen {label}</button>) : <>
         <button
           className={`btn ${!dryActive && activeBlind === 'X' ? 'btn-active' : ''}`}
           onClick={() => chooseBlind('X')}

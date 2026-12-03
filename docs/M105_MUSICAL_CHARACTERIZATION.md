@@ -18,3 +18,5 @@ Em 150 combinações nativas não houve falhas de convergência. Em 1 kHz e 10 m
 | Single coil Extended Reference / Exact | Amostras idênticas | Amostras idênticas |
 
 O gabinete reduziu mais os picos de resíduo que o resíduo relativo. No par Legacy/J2, o pico caiu de 0,01384 a 0,00851 FS e a relação sinal/resíduo subiu 0,97 dB. Uma diferença mensurável continua presente, com relevância musical a avaliar. [Resultados completos](../artifacts/m105/musical-characterization.json)
+
+A matriz complementar de captadores mede a transferência para o nó quente em dez frequências. No humbucker, o máximo na grade aparece em 3 kHz com os três atalhos. No single coil com os controles a 60% de volume e 50% de tone, o maior valor medido na grade é o limite inferior de 220 Hz. Essa leitura pontual não localiza uma ressonância intermediária. Os testes de interação também isolam R2, Character, Range e volume da guitarra. A métrica de headroom lista o maior nível entre 10, 350 e 750 mV em que a mudança de ganho fica dentro de 1 dB. Uma grade de níveis mais fina é necessária para localizar um limiar.

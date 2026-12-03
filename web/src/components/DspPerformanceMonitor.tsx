@@ -1,6 +1,16 @@
 import { applyQualityProfile, QUALITY_PROFILES, QUALITY_PROFILE_VERSION, selectedQualityProfile } from '../state/m105Candidates';
 import type { DspSlotConfig, OversamplingFactor, WorkletTelemetry } from '../state/types';
 
+const transitionLabels: Record<string, string> = {
+  REQUEST_PENDING: 'Requested',
+  PREPARE_CANDIDATE: 'Pending · preparation',
+  WARMUP: 'Pending · replay',
+  CROSSFADE: 'Pending · crossfade',
+  COMMIT: 'Pending · confirmation',
+  IDLE: 'Applied',
+  REJECTED: 'Rejected',
+};
+
 export function DspPerformanceMonitor({ requested, applied, telemetry, onChange }: {
   requested: DspSlotConfig;
   applied: DspSlotConfig;
@@ -43,7 +53,7 @@ export function DspPerformanceMonitor({ requested, applied, telemetry, onChange 
     {telemetry && <>
       <p>Block mean {ms(telemetry.processTimeMeanUs)} · P95 {ms(telemetry.processP95Us)} · P99 {ms(p99)}
         {' · '}Estimated P99 margin {ms(margin)} · Deadline overruns {telemetry.deadlineOverruns}</p>
-      <p>Transition {telemetry.transitionState ?? '—'} · Solver iterations {diag?.meanIterations?.toFixed(2) ?? '—'}
+      <p>Transition {transitionLabels[telemetry.transitionState ?? ''] ?? '—'} · Solver iterations {diag?.meanIterations?.toFixed(2) ?? '—'}
         {' · '}Convergence failures {diag?.convergenceFailures ?? 0} · Nonfinite events {diag?.nonFiniteEvents ?? 0}</p>
       {margin !== undefined && margin < .2 * (budget ?? 0) && <small>Limited measured worklet headroom at this configuration.</small>}
     </>}

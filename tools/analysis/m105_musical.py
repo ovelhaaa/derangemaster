@@ -58,6 +58,42 @@ def analyze(lab):
     return matrix
 
 
+def controlled_interactions(lab):
+    selected = [('Classic', 0, 0, 0), ('Physical', 0, 2, 1), ('Extended', 2, 3, 3)]
+    variations = [
+        ('reference', 0, 0, 4.7, 1),
+        ('bias R2 +12%', 76160, 0, 4.7, 1),
+        ('character 220 ohm', 0, 220, 4.7, 1),
+        ('range 22 nF', 0, 0, 22, 1),
+        ('guitar volume 30%', 0, 0, 4.7, .3),
+    ]
+    response = []
+    for source, (name, t, j, s) in itertools.product((1, 2), selected):
+        config = (1, 313.15 if t else REF_K, source, 0, 22, .001, 'sine', j, s, 30e-9, 300e-9)
+        points = []
+        for freq in (220, 1000, 1500, 2200, 3000, 4200, 5600, 7500, 10000, 15000):
+            waveform = native(lab, config, freq=freq, volume=.6)
+            sample = waveform[len(waveform)//2:]
+            input_v = phasor(sample['t'], sample['in'], [freq])[0]
+            pickup_v = phasor(sample['t'], sample['pickup_cp'], [freq])[0]
+            metrics = audio_metrics(waveform, freq)
+            points.append(dict(hz=freq, pickup_hot_gain_db=db(pickup_v / input_v), **metrics))
+        response.append(dict(source=source, profile=name, response=points,
+                             peak_on_sampled_grid=max(points, key=lambda row: row['pickup_hot_gain_db'])['hz']))
+
+    controls = []
+    for name, t, j, s in selected:
+        baseline = None
+        for control, r2, character, cap, volume in variations:
+            case = (1, 313.15 if t else REF_K, 1, character, cap, .35, 'sine', j, s, 30e-9, 300e-9)
+            waveform = native(lab, case, freq=1000, volume=volume, r2=r2)
+            if baseline is None:
+                baseline = waveform
+            controls.append(dict(profile=name, control=control, residual=diff(baseline, waveform),
+                                 dc_collector_v=float(waveform['vc_dc'][0]), **audio_metrics(waveform, 1000)))
+    return dict(passive_frequency_response=response, controls_at_1000_hz=controls)
+
+
 def pack_metrics(root):
     manifest = json.loads((root / 'manifest.json').read_text(encoding='utf-8'))
     verified = {}
@@ -93,7 +129,18 @@ def main():
     parser.add_argument('--out', type=Path, default=Path('artifacts/m105'))
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    report = dict(circuit=analyze(args.lab.resolve()), aliasing=aliasing(args.bench.resolve()), listening=pack_metrics(args.pack))
+    lab = args.lab.resolve()
+    matrix = analyze(lab)
+    compression = []
+    for thermal, junction, storage in MECHANISMS:
+        rows = [r for r in matrix if r['stimulus'] == 'sine' and r['frequency_hz'] == 1000 and
+                (r['thermal'], r['junction'], r['storage']) == (thermal, junction, storage)]
+        gain_small = rows[0]['gain_db']
+        changes = {str(r['excitation_v']): r['gain_db'] - gain_small for r in rows}
+        compression.append(dict(thermal=thermal, junction=junction, storage=storage, relative_gain_db=changes,
+                                largest_tested_level_within_1db_v=max(float(v) for v, d in changes.items() if abs(d) <= 1)))
+    report = dict(circuit=matrix, aliasing=aliasing(args.bench.resolve()), compression_at_1000_hz=compression,
+                  interactions=controlled_interactions(lab), listening=pack_metrics(args.pack))
     (args.out / 'musical-characterization.json').write_text(json.dumps(report, indent=2, allow_nan=False) + '\n', encoding='utf-8')
 
 

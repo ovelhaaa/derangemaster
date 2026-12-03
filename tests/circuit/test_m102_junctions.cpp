@@ -1,6 +1,8 @@
 #include "dsp/circuit/RangemasterCircuit.h"
 
+#include <bit>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <iostream>
 #include <limits>
@@ -32,6 +34,23 @@ int main() {
         const double left = (3*c(knee)-4*c(knee-h)+c(knee-2*h))/(2*h);
         const double right = (c(knee+h)-c(knee))/h;
         check(std::abs(left-right) < 1e-6 * c(knee));
+    }
+    const auto sameBits = [](double a, double b) {
+        return std::bit_cast<std::uint64_t>(a) == std::bit_cast<std::uint64_t>(b);
+    };
+    for (double zeroBiasF : {0., 410e-12})
+    for (double grading : {0., 1./3, 1.})
+    for (double forwardCoefficient : {0., .5, .9}) {
+        const double knee = .25 * forwardCoefficient;
+        const double below = std::nextafter(knee, -std::numeric_limits<double>::infinity());
+        const double above = std::nextafter(knee, std::numeric_limits<double>::infinity());
+        const DepletionJunction law({zeroBiasF, .25, grading, forwardCoefficient});
+        const double voltages[]{-6., -.07, below, knee, above, .32, 3.};
+        for (double from : voltages) for (double to : voltages) {
+            const auto step = law.evaluateStep(from, to);
+            check(sameBits(step.deltaCharge, law.difference(from, to)));
+            check(sameBits(step.capacitance, law.capacitance(to)));
+        }
     }
     check(!DepletionParameters{1e-9, 0, .5, .5}.valid());
     check(!DepletionParameters{-1e-9, .25, .5, .5}.valid());

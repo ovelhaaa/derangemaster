@@ -105,9 +105,37 @@ bool run(Case model, double rate, int factor, int source, int blocks, int profil
               << ',' << d.convergenceFailures << ',' << d.nonFiniteEvents << ',' << probeSum << ',' << std::hex << hash << std::dec << '\n';
     return true;
 }
+
+int measureOversampler(int blocks) {
+    if (blocks < 1) return 2;
+    std::array<double, blockSize> input{};
+    for (std::size_t i = 0; i < input.size(); ++i) input[i] = .4 * std::sin(i * .081);
+    std::cout << "fs,os,blocks,mean_us,p50_us,p95_us,p99_us,max_us,latency_samples,checksum\n";
+    for (int factor : {1, 2, 4, 8, 16}) {
+        Oversampler oversampler;
+        oversampler.prepare(static_cast<OversamplingFactor>(factor));
+        double checksum = 0;
+        std::vector<double> times;
+        times.reserve(blocks);
+        for (int b = -48; b < blocks; ++b) {
+            const auto start = Clock::now();
+            for (double sample : input)
+                checksum += oversampler.processSample(sample, [](double internal) { return internal; });
+            if (b >= 0) times.push_back(microseconds(Clock::now() - start));
+        }
+        std::sort(times.begin(), times.end());
+        const auto p = [&](double q) { return times[static_cast<std::size_t>(std::ceil(q * times.size())) - 1]; };
+        const double mean = std::accumulate(times.begin(), times.end(), 0.) / times.size();
+        std::cout << "48000," << factor << ',' << blocks << ',' << mean << ',' << p(.5) << ',' << p(.95) << ','
+                  << p(.99) << ',' << times.back() << ',' << oversampler.latencySamplesBaseRate() << ',' << checksum << '\n';
+    }
+    return 0;
+}
 }
 
 int main(int argc, char** argv) {
+    if (argc > 1 && std::string_view(argv[1]) == "oversampler")
+        return measureOversampler(argc > 2 ? std::atoi(argv[2]) : 4096);
     const int blocks = argc > 1 ? std::atoi(argv[1]) : 1024;
     const bool exact = argc <= 2 || std::string_view(argv[2]) != "reference";
     if (blocks < 1) return 2;

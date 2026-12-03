@@ -35,10 +35,10 @@ def model(probe, index):
         [str(probe), 'm91-model', str(index)], text=True))))
 
 
-def native(lab, case, rate=RATE, freq=1000, duration=DURATION, anchor=0, volume=.6, grading=1/3, capacitances=()):
+def native(lab, case, rate=RATE, freq=1000, duration=DURATION, anchor=0, volume=.6, grading=1/3, capacitances=(), r2=0):
     profile, temp, source, character, cap, amp, wave, j, s, tf, tr = case
     args = [lab, 'storage-trace', rate, profile, 0 if temp == REF_K else 2, temp,
-            source, character, cap, amp, freq, wave, duration, 0, volume, 0,
+            source, character, cap, amp, freq, wave, duration, r2, volume, 0,
             j, grading, .25, .5, s, anchor, tf, tr, *capacitances]
     return np.genfromtxt(io.BytesIO(subprocess.check_output(list(map(str, args)))), delimiter=',', names=True)
 
