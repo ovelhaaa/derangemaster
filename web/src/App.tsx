@@ -1,5 +1,6 @@
 import { GermaniumThermalLab } from './components/GermaniumThermalLab';
 import { JunctionPhysicsLab } from './components/JunctionPhysicsLab';
+import { CarrierStorageLab } from './components/CarrierStorageLab';
 import { DynamicIntegrationLab } from './components/DynamicIntegrationLab';
 import { M81_PRESETS } from './state/m81Candidates';
 import { MonitoringAudit } from './components/MonitoringAudit';
@@ -183,6 +184,7 @@ export const App: React.FC = () => {
     const next = cloneConfig({ ...activeConfig, ...partial });
     if (next.engine !== activeConfig.engine || next.transistorId !== activeConfig.transistorId)
       next.junctions = undefined;
+    if (next.engine !== 'gp-ac') next.storage = undefined;
     if (activeSlot === 'A') setSlotA(next);
     else setSlotB(next);
     syncToWorklet(next, activeSlot, false, 1, 1);
@@ -439,7 +441,8 @@ export const App: React.FC = () => {
   };
 
   const handleExportJsonConfig = () => {
-    const version = slotA.junctions || slotB.junctions ? 'M10.2' : slotA.thermal || slotB.thermal ? 'M10.1' : 'M8';
+    const version = slotA.storage || slotB.storage ? 'M10.3' :
+      slotA.junctions || slotB.junctions ? 'M10.2' : slotA.thermal || slotB.thermal ? 'M10.1' : 'M8';
     const payload = JSON.stringify({ version, physicalExtensionVersion: 2, activeSlot, slotA, slotB }, null, 2);
     const blob = new Blob([payload], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -645,6 +648,12 @@ export const App: React.FC = () => {
         sample={activeSlot === confirmed.slot && JSON.stringify(activeConfig.junctions) === JSON.stringify(confirmed.config.junctions)
           ? telemetry?.junctionState : undefined}
         onApply={junctions => handleUpdateActiveConfig({ junctions })} />}
+      {!blindLocked && performanceMode === 'Research' && <CarrierStorageLab
+        key={JSON.stringify([activeSlot, activeConfig, activeConfig.storage ?? null])} config={activeConfig}
+        module={audioReady ? engineRef.current?.getOfflineWasm() : null}
+        sample={activeSlot === confirmed.slot && JSON.stringify(activeConfig) === JSON.stringify(confirmed.config)
+          ? telemetry?.storageProbe : undefined}
+        onApply={storage => handleUpdateActiveConfig({ storage })} />}
       {!blindLocked && performanceMode === 'Research' && <DynamicIntegrationLab telemetry={telemetry} onApply={(us,theta,slew,hz)=>engineRef.current?.setResearchIntegration(us,theta,slew,hz)} />}
       {!blindLocked && performanceMode === 'Research' && <section className="panel" aria-label="Research and Scientific Diagnostics">
         <div className="section-header" style={{ marginBottom: researchOpen ? '12px' : 0 }}>

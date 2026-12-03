@@ -4,7 +4,9 @@
 
 namespace rangemaster {
 
-BjtEvaluation evaluateGummelPoon(double veb, double vcb, const GummelPoonParams& p) noexcept {
+template<bool WithCharge>
+static BjtEvaluation evaluate(double veb, double vcb, const GummelPoonParams& p,
+                              DiffusionTimes times, DiffusionCharge* diffusion) noexcept {
     BjtEvaluation out{};
     if (!std::isfinite(veb) || !std::isfinite(vcb)) {
         out.valid = false;
@@ -87,7 +89,28 @@ BjtEvaluation evaluateGummelPoon(double veb, double vcb, const GummelPoonParams&
     out.valid = std::isfinite(out.f[0]) && std::isfinite(out.f[1]) &&
                 std::isfinite(out.df[0][0]) && std::isfinite(out.df[0][1]) &&
                 std::isfinite(out.df[1][0]) && std::isfinite(out.df[1][1]);
+    if constexpr (WithCharge) {
+        // SPICE level 1 uses the ideal BE branch, normalized by qb in
+        // forward bias. Reverse BC storage uses the unnormalized ideal branch.
+        const double forwardFactor = veb > 0 ? factor : 1.0;
+        diffusion->charge = {times.forward * (forwardFactor * If), times.reverse * Ir};
+        diffusion->gradient = {{
+            {times.forward * (forwardFactor * dIf_dVeb + (veb > 0 ? If * dFactor_dVeb : 0)),
+             veb > 0 ? times.forward * (If * dFactor_dVcb) : 0},
+            {0, times.reverse * dIr_dVcb}
+        }};
+    }
     return out;
+}
+
+BjtEvaluation evaluateGummelPoon(double veb, double vcb, const GummelPoonParams& p) noexcept {
+    return evaluate<false>(veb, vcb, p, {}, nullptr);
+}
+
+BjtEvaluation evaluateGummelPoon(double veb, double vcb, const GummelPoonParams& p,
+                                DiffusionTimes times, DiffusionCharge& diffusion) noexcept {
+    diffusion = {};
+    return evaluate<true>(veb, vcb, p, times, &diffusion);
 }
 
 } // namespace rangemaster

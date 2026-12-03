@@ -132,7 +132,8 @@ uint32_t rangemaster_get_config_struct_size(void) { return sizeof(RangemasterCon
 static int32_t applyFull(RangemasterHandle* h, const RangemasterConfigC* c,
                          double capUf, double bypassOhms, uint32_t enabled, const rangemaster::PassivePickup* pickup=nullptr,
                          const RangemasterThermalConfigC* thermal=nullptr,
-                         const rangemaster::JunctionConfiguration& junctions={}) {
+                         const rangemaster::JunctionConfiguration& junctions={},
+                         const rangemaster::StorageConfiguration& storage={}) {
     if (!h || !c) return -1;
     if (c->abiVersion != 1 || c->structSize != sizeof(*c)) return -2;
     using namespace rangemaster;
@@ -157,6 +158,7 @@ static int32_t applyFull(RangemasterHandle* h, const RangemasterConfigC* c,
     if (enabled > 1) return -119;
     auto p = h->params;
     p.circuit.junctions = junctions;
+    p.circuit.storage = storage;
     p.circuit.pickup=pickup ? *pickup : PassivePickup{};
     const double capF = capUf * 1e-6;
     if (std::abs(capF - p.circuit.C2) > 1e-15 * p.circuit.C2) p.circuit.C2 = capF;
@@ -213,7 +215,8 @@ static_assert(offsetof(RangemasterSourceConfigC,toneF)==200);
 
 static int32_t applySource(RangemasterHandle* h, const RangemasterSourceConfigC* c,
                            const RangemasterThermalConfigC* thermal,
-                           const rangemaster::JunctionConfiguration& junctions={}) {
+                           const rangemaster::JunctionConfiguration& junctions={},
+                           const rangemaster::StorageConfiguration& storage={}) {
     if (!h || !c) return -1;
     if (c->extensionVersion!=3 || c->structSize!=sizeof(*c) || c->physical.extensionVersion!=2) return -2;
     if (c->passiveEnabled>1 || c->volumeTaper>2) return -120;
@@ -222,7 +225,7 @@ static int32_t applySource(RangemasterHandle* h, const RangemasterSourceConfigC*
     g.windingOhms=c->windingOhms; g.inductanceH=c->inductanceH; g.parasiticF=c->parasiticF;
     g.volumeOhms=c->volumeOhms; g.volume=c->volume; g.toneOhms=c->toneOhms;
     g.tone=c->tone; g.toneF=c->toneF; g.cableF=c->cableF;
-    return applyFull(h,&c->physical.base,c->physical.emitterCapUf,c->physical.bypassOhms,c->physical.emitterBypassEnabled,&g,thermal,junctions);
+    return applyFull(h,&c->physical.base,c->physical.emitterCapUf,c->physical.bypassOhms,c->physical.emitterBypassEnabled,&g,thermal,junctions,storage);
 }
 
 int32_t rangemaster_apply_source_config(RangemasterHandle* h, const RangemasterSourceConfigC* c) {
@@ -240,7 +243,8 @@ static_assert(sizeof(RangemasterJunctionConfigC) == 400);
 static_assert(offsetof(RangemasterJunctionConfigC, eb) == 336);
 static_assert(offsetof(RangemasterJunctionConfigC, cb) == 368);
 
-int32_t rangemaster_apply_junction_config(RangemasterHandle* h, const RangemasterJunctionConfigC* c) {
+static int32_t applyJunction(RangemasterHandle* h, const RangemasterJunctionConfigC* c,
+                             const rangemaster::StorageConfiguration& storage={}) {
     using namespace rangemaster;
     if (!h || !c) return -1;
     if (c->extensionVersion != 5 || c->structSize != sizeof(*c)) return -2;
@@ -250,7 +254,11 @@ int32_t rangemaster_apply_junction_config(RangemasterHandle* h, const Rangemaste
     const JunctionConfiguration junctions{static_cast<JunctionModel>(c->model),
         static_cast<JunctionAnchor>(c->anchor), decode(c->eb), decode(c->cb)};
     if (c->model > 3 || c->anchor > 2 || !junctions.eb.valid() || !junctions.cb.valid()) return -123;
-    return applySource(h, &c->thermal.source, &c->thermal, junctions);
+    return applySource(h, &c->thermal.source, &c->thermal, junctions, storage);
+}
+
+int32_t rangemaster_apply_junction_config(RangemasterHandle* h, const RangemasterJunctionConfigC* c) {
+    return applyJunction(h, c);
 }
 
 int32_t rangemaster_get_junction_config(const RangemasterHandle* h, RangemasterJunctionConfigC* c) {
@@ -279,6 +287,50 @@ int32_t rangemaster_get_junction_state(const RangemasterHandle* h, double* out, 
     std::copy(p.conductionAmps.begin(), p.conductionAmps.end(), out + 8);
     std::copy(p.totalAmps.begin(), p.totalAmps.end(), out + 11);
     out[14] = p.theta;
+    return 1;
+}
+
+static_assert(sizeof(RangemasterStorageConfigC) == 440);
+static_assert(offsetof(RangemasterStorageConfigC, tf) == 424);
+
+int32_t rangemaster_apply_storage_config(RangemasterHandle* h, const RangemasterStorageConfigC* c) {
+    using namespace rangemaster;
+    if (!h || !c) return -1;
+    if (c->extensionVersion != 6 || c->structSize != sizeof(*c)) return -2;
+    const StorageConfiguration storage{static_cast<StorageModel>(c->model),
+        static_cast<StorageHypothesis>(c->hypothesis), c->tf, c->tr};
+    if (c->modelVersion != 1 || c->reserved != 0 || !storage.valid()) return -124;
+    return applyJunction(h, &c->junction, storage);
+}
+
+int32_t rangemaster_get_storage_config(const RangemasterHandle* h, RangemasterStorageConfigC* c) {
+    if (!h || !c) return -1;
+    if (c->extensionVersion != 6 || c->structSize != sizeof(*c)) return -2;
+    const auto rc = rangemaster_get_junction_config(h, &c->junction);
+    if (rc != 1) return rc;
+    const auto& storage = h->params.circuit.storage;
+    c->modelVersion = 1;
+    c->model = static_cast<uint32_t>(storage.model);
+    c->hypothesis = static_cast<uint32_t>(storage.hypothesis);
+    c->reserved = 0;
+    c->tf = storage.tf;
+    c->tr = storage.tr;
+    return 1;
+}
+
+int32_t rangemaster_get_storage_probe(const RangemasterHandle* h, double* out, uint32_t count) {
+    if (!h || !h->prepared || !out || count < 19) return 0;
+    const auto p = h->engine.circuit().junctionProbe();
+    std::copy(p.voltage.begin(), p.voltage.end(), out);
+    std::copy(p.diffusionCharge.begin(), p.diffusionCharge.end(), out + 2);
+    std::copy(p.charge.begin(), p.charge.end(), out + 4);
+    std::copy(p.displacementAmps.begin(), p.displacementAmps.end(), out + 6);
+    std::copy(p.conductionAmps.begin(), p.conductionAmps.end(), out + 8);
+    std::copy(p.differential[0].begin(), p.differential[0].end(), out + 11);
+    std::copy(p.differential[1].begin(), p.differential[1].end(), out + 13);
+    std::copy(p.depletionScale.begin(), p.depletionScale.end(), out + 15);
+    out[17] = p.theta;
+    out[18] = p.jacobianCondition;
     return 1;
 }
 

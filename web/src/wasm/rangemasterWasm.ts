@@ -16,6 +16,8 @@ import { getTransistorMeta } from '../state/transistors';
 import { DEFAULT_THERMAL } from '../state/thermal';
 
 export interface RangemasterWasmModule {
+  _rangemaster_apply_storage_config(h: number, ptr: number): number;
+  _rangemaster_get_storage_probe(h: number, ptr: number, count: number): number;
   _rangemaster_apply_junction_config(h: number, ptr: number): number;
   _rangemaster_get_junction_state(h: number, ptr: number, count: number): number;
   _rangemaster_evaluate_depletion(params: number, pairs: number, count: number): number;
@@ -107,7 +109,7 @@ export function applyFullConfigToHandle(
   if (M._rangemaster_get_config_abi_version() !== 1 || M._rangemaster_get_config_struct_size() !== 104) {
     return { ok: false, error: 'Configuration ABI mismatch; rebuild WASM' };
   }
-  const bytes = cfg.junctions !== undefined ? 400 : cfg.thermal === undefined ? 216 : 320;
+  const bytes = cfg.storage !== undefined ? 440 : cfg.junctions !== undefined ? 400 : cfg.thermal === undefined ? 216 : 320;
   const ptr = M._malloc(bytes);
   if (!ptr) return { ok: false, error: 'Configuration allocation failed' };
   try {
@@ -124,14 +126,24 @@ export function applyFullConfigToHandle(
       if(!Number.isFinite(x))throw new Error('Invalid pickup value');v.setFloat64(144+8*i,x,true);
     });
     if (bytes >= 320) writeThermal(v, cfg.thermal === undefined ? DEFAULT_THERMAL : cfg.thermal);
-    if (cfg.junctions !== undefined) {
-      const j = cfg.junctions;
+    if (bytes >= 400) {
+      const zeroDepletion = { zeroBiasF: 0, potentialV: .25, grading: 1/3, forwardCoefficient: .5 };
+      const j = cfg.junctions === undefined ? { model: 0, anchor: 2, eb: zeroDepletion, cb: zeroDepletion } : cfg.junctions;
       if (!j || ![0, 1, 2, 3].includes(j.model) || ![0, 1, 2].includes(j.anchor)) throw new Error('Invalid junction model/anchor');
       [5, 400, j.model, j.anchor].forEach((x, i) => v.setUint32(320 + 4*i, x, true));
       writeDepletion(v, 336, j.eb);
       writeDepletion(v, 368, j.cb);
     }
-    const rc = bytes === 400 ? M._rangemaster_apply_junction_config(h, ptr) : bytes === 320 ?
+    if (bytes === 440) {
+      const s = cfg.storage;
+      if (!s || s.modelVersion !== 1 || ![0, 1, 2, 3].includes(s.model) || ![0, 1].includes(s.hypothesis) ||
+          ![s.tfSeconds, s.trSeconds].every(Number.isFinite)) throw new Error('Invalid carrier storage configuration');
+      [6, 440, s.modelVersion, s.model, s.hypothesis, 0].forEach((x, i) => v.setUint32(400 + 4*i, x, true));
+      v.setFloat64(424, s.tfSeconds, true);
+      v.setFloat64(432, s.trSeconds, true);
+    }
+    const rc = bytes === 440 ? M._rangemaster_apply_storage_config(h, ptr) :
+      bytes === 400 ? M._rangemaster_apply_junction_config(h, ptr) : bytes === 320 ?
       M._rangemaster_apply_thermal_config(h, ptr) : M._rangemaster_apply_source_config(h, ptr);
     return rc === 1 ? { ok: true } : { ok: false, error: `Configuration rejected: ${CONFIG_FIELDS[-rc - 100] ?? 'ABI/core failure'} (${rc})` };
   } catch (err) {
@@ -216,7 +228,7 @@ export function prepareThermalRebias(M: RangemasterWasmModule, cfg: DspSlotConfi
 }
 
 export const CONFIG_FIELDS = ['abiVersion', 'structSize', 'engine', 'transistor', 'oversampling', 'gpAblationMask',
-  'boost', 'rangeNf', 'inputVolts', 'outputRefVolts', 'outputTrimDb', 'biasTrim', 'supplyVolts', 'sourceOhms', 'loadOhms', 'potTaper', 'boostLinearApprox', 'emitterCapUf', 'bypassOhms', 'emitterBypassEnabled', 'pickup', 'thermal model or coefficients', 'effective R2', 'junction model or parameters'];
+  'boost', 'rangeNf', 'inputVolts', 'outputRefVolts', 'outputTrimDb', 'biasTrim', 'supplyVolts', 'sourceOhms', 'loadOhms', 'potTaper', 'boostLinearApprox', 'emitterCapUf', 'bypassOhms', 'emitterBypassEnabled', 'pickup', 'thermal model or coefficients', 'effective R2', 'junction model or parameters', 'carrier storage model or parameters'];
 export const CONFIG_OFFSETS = [0, 4, 8, 12, 16, 20, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 100];
 export function writeConfig(v: DataView, cfg: DspSlotConfig): void {
   // Do not silently substitute an unknown imported engine/transistor.

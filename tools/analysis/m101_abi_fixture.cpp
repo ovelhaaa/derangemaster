@@ -19,7 +19,7 @@ void write(const char* label, const std::array<double, N>& values) {
     for (const auto v : values) std::cout << ',' << v;
     std::cout << '\n';
 }
-void snapshot(const char* label, RangemasterHandle* handle, bool v5) {
+void snapshot(const char* label, RangemasterHandle* handle, bool v5, bool v6) {
     std::array<double, 14> thermal{};
     std::array<double, 27> storage{};
     require(rangemaster_get_thermal_state(handle, thermal.data(), thermal.size()) == 1);
@@ -31,16 +31,24 @@ void snapshot(const char* label, RangemasterHandle* handle, bool v5) {
         require(rangemaster_get_junction_state(handle, j.data(), j.size()) == 1);
         write("junction", j);
     }
+    if (v6) {
+        std::array<double, 19> carrier{};
+        require(rangemaster_get_storage_probe(handle, carrier.data(), carrier.size()) == 1);
+        write("carrier", carrier);
+    }
 }
 }
 
 int main(int argc, char** argv) {
-    const bool v5 = argc > 1 && std::string_view(argv[1]) == "v5";
+    const std::string_view mode = argc > 1 ? argv[1] : "v4";
+    const bool v6 = mode == "v6";
+    const bool v5 = mode == "v5" || v6;
     std::cout << std::setprecision(17);
     const Handle handle(rangemaster_create(), rangemaster_destroy);
     auto* h = handle.get();
     require(h);
-    RangemasterJunctionConfigC junction{};
+    RangemasterStorageConfigC carrier{};
+    auto& junction = carrier.junction;
     auto& config = junction.thermal;
     config.extensionVersion = 4;
     config.structSize = sizeof(config);
@@ -52,9 +60,19 @@ int main(int argc, char** argv) {
     base.structSize = sizeof(base);
     junction.extensionVersion = 5;
     junction.structSize = sizeof(junction);
-    require((v5 ? rangemaster_get_junction_config(h, &junction) : rangemaster_get_thermal_config(h, &config)) == 1);
+    carrier.extensionVersion = 6;
+    carrier.structSize = sizeof(carrier);
+    require((v6 ? rangemaster_get_storage_config(h, &carrier) :
+        v5 ? rangemaster_get_junction_config(h, &junction) : rangemaster_get_thermal_config(h, &config)) == 1);
+    if (v6) {
+        require(carrier.modelVersion == 1 && carrier.model == 0);
+        carrier.model = 3;
+        carrier.tf = 10e-9;
+        carrier.tr = 300e-9;
+    }
     const auto apply = [&] {
-        return v5 ? rangemaster_apply_junction_config(h, &junction) : rangemaster_apply_thermal_config(h, &config);
+        return v6 ? rangemaster_apply_storage_config(h, &carrier) :
+            v5 ? rangemaster_apply_junction_config(h, &junction) : rangemaster_apply_thermal_config(h, &config);
     };
     if (v5) {
         junction.model = 3;
@@ -80,7 +98,7 @@ int main(int argc, char** argv) {
     config.model = 2;
     config.temperatureK = 313.15;
     require(apply() == 1);
-    snapshot("warm", h, v5);
+    snapshot("warm", h, v5, v6);
     std::array<double, 128> input{}, output{};
     for (int i = 0; i < 128; ++i) input[i] = ((i*37)%127-63)/128.0;
     rangemaster_process_f64(h, input.data(), output.data(), input.size());
@@ -92,23 +110,30 @@ int main(int argc, char** argv) {
     config.biasMode = 1;
     config.effectiveR2 = root[0];
     require(apply() == 1);
-    snapshot("rebiased", h, v5);
+    snapshot("rebiased", h, v5, v6);
     config.effectiveR2 = 35000;
     require(apply() != 1);
-    snapshot("rollback", h, v5);
+    snapshot("rollback", h, v5, v6);
     rangemaster_process_f64(h, input.data(), output.data(), input.size());
     write("rebiased-audio", output);
     config.effectiveR2 = root[0];
     base.oversampling = 8;
     require(apply() == 1);
     require(rangemaster_prepare(h, 96000, 128) == 1 && rangemaster_reset(h) == 1);
-    snapshot("reprepared", h, v5);
+    snapshot("reprepared", h, v5, v6);
     config.biasMode = 0;
     config.model = 3;
     config.betaExponent = 5;
     base.gpAblationMask &= ~4u;
     require(apply() == 1);
-    snapshot("extended-without-leakage", h, v5);
+    snapshot("extended-without-leakage", h, v5, v6);
     rangemaster_process_f64(h, input.data(), output.data(), input.size());
     write("extended-audio", output);
+    if (v6) {
+        require(rangemaster_get_storage_config(h, &carrier) == 1);
+        require(carrier.model == 3 && carrier.tf == 10e-9 && carrier.tr == 300e-9);
+        require(rangemaster_apply_junction_config(h, &junction) == 1);
+        require(rangemaster_get_storage_config(h, &carrier) == 1 && carrier.model == 0);
+        snapshot("import-v5", h, v5, v6);
+    }
 }

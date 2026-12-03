@@ -91,6 +91,21 @@ int32_t rangemaster_get_junction_state(const RangemasterHandle*, double* out, ui
 // In-place pairs: read voltage from each first element, then write charge and C.
 int32_t rangemaster_evaluate_depletion(const RangemasterDepletionParametersC*, double* pairs, uint32_t count);
 
+// Full extension v6, 440 bytes. Nested headers use their original versions.
+// TF and TR are seconds. Config versions 1–5 select S0.
+typedef struct RangemasterStorageConfigC {
+    RangemasterJunctionConfigC junction;
+    uint32_t extensionVersion, structSize, modelVersion, model;
+    uint32_t hypothesis, reserved;
+    double tf, tr;
+} RangemasterStorageConfigC;
+int32_t rangemaster_apply_storage_config(RangemasterHandle*, const RangemasterStorageConfigC*);
+int32_t rangemaster_get_storage_config(const RangemasterHandle*, RangemasterStorageConfigC*);
+// 19 doubles: V(EB,BC), diffusion Q(EB,BC), total junction Q(EB,BC),
+// displacement I(EB,BC), conduction I(B,C,E), differential C (row-major),
+// retained depletion scales (EB,BC), theta, Jacobian condition number.
+int32_t rangemaster_get_storage_probe(const RangemasterHandle*, double* out, uint32_t count);
+
 // Research API v1, independent of preset/config ABI versions 1/2/3.
 int32_t rangemaster_set_research_integration(RangemasterHandle*, uint32_t version, double microseconds, double theta);
 double rangemaster_get_research_damping_samples(const RangemasterHandle*);

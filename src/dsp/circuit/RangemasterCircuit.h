@@ -93,6 +93,8 @@ private:
     void configureJunctions() noexcept;
     std::array<DepletionJunction, 2> junctionLaws_{DepletionJunction{}, DepletionJunction{}};
     std::array<bool, 2> replaceJunction_{};
+    DiffusionTimes diffusionTimes_{};
+    std::array<double, 2> depletionScale_{1, 1};
     NewtonSolver solver_{};
     SolverDiagnostics diag_{};
     std::array<double, 2> pEqBase_{0.0, 0.0};

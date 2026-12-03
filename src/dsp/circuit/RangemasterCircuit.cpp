@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace rangemaster {
 
@@ -19,24 +20,37 @@ struct JunctionCompanion {
     const NodalDkMatrices& matrices;
     double rate;
     double historyWeight;
+    DiffusionTimes times;
+    const std::array<double, 2>& scale;
 
     static BjtEvaluation evaluate(double veb, double vcb, const void* context) noexcept {
         const auto& c = *static_cast<const JunctionCompanion*>(context);
-        auto out = evaluateGummelPoon(veb, vcb, c.gp);
+        DiffusionCharge diffusion;
+        auto out = c.times.active() ? evaluateGummelPoon(veb, vcb, c.gp, c.times, diffusion)
+                                    : evaluateGummelPoon(veb, vcb, c.gp);
         if (!out.valid) return out;
+        out.diffusionCharge = diffusion.charge;
         const double v[]{veb, vcb};
         for (unsigned k = 0; k < 2; ++k) {
-            if (!c.replace[k]) continue;
-            const double linear = c.matrices.cVals[c.matrices.junctionIndex[k]];
+            if (!c.replace[k] && c.scale[k] == 1 && (k == 0 ? c.times.forward : c.times.reverse) == 0)
+                continue;
+            const int index = c.matrices.junctionIndex[k];
+            const double linear = index < 0 ? 0.0 : c.matrices.cVals[index];
             const double from = c.previous.voltage[k];
-            const double charge = c.laws[k].difference(from, v[k]) - linear * (v[k] - from);
+            const double linearDelta = linear * (v[k] - from);
+            const double depletionDelta = c.replace[k] ? c.laws[k].difference(from, v[k]) : linearDelta;
+            const double depletionSlope = c.replace[k] ? c.laws[k].capacitance(v[k]) : linear;
+            double charge = c.scale[k] * depletionDelta - linearDelta;
+            if (c.times.active()) charge += diffusion.charge[k] - c.previous.diffusionCharge[k];
             const double current = c.rate * charge - c.historyWeight * c.previous.correctionAmps[k];
-            const double derivative = c.rate * (c.laws[k].capacitance(v[k]) - linear);
+            const double derivative = c.rate * (c.scale[k] * depletionSlope - linear + diffusion.gradient[k][k]);
             out.junctionCorrectionAmps[k] = current;
             out.f[k] -= current;
             out.df[k][k] -= derivative;
+            out.df[k][1-k] -= c.rate * diffusion.gradient[k][1-k];
             out.valid = out.valid && std::isfinite(current) && std::isfinite(derivative)
-                && std::isfinite(out.f[k]) && std::isfinite(out.df[k][k]);
+                && std::isfinite(out.f[k]) && std::isfinite(out.df[k][k]) &&
+                std::isfinite(out.df[k][1-k]);
         }
         return out;
     }
@@ -68,11 +82,11 @@ bool reanchorResistance(const NodalDkMatrices& m, const CircuitParameters& param
                         CircuitState& s) noexcept {
     constexpr auto N = CircuitState::kMaxCaps;
     const JunctionReanchor junctionContext{fn, ctx, s.junctions};
-    if (params.junctions.model != JunctionModel::Constant) {
+    if (params.junctions.model != JunctionModel::Constant || params.diffusionTimes().active()) {
         fn = &JunctionReanchor::evaluate;
         ctx = &junctionContext;
         for (unsigned k = 0; k < 2; ++k) {
-            if (params.junctions.replaces(k) && m.junctionIndex[k] >= 0)
+            if ((params.junctions.replaces(k) || params.diffusionTimes().active()) && m.junctionIndex[k] >= 0)
                 s.vcLast[m.junctionIndex[k]] = s.junctions.voltage[k];
         }
     }
@@ -239,18 +253,22 @@ bool solveDcOperatingPointCandidate(const CircuitParameters& params,
     outPEqBase = pEq;
 
     if (resetDynamicStates) {
+        const auto times = params.diffusionTimes();
+        DiffusionCharge diffusion;
+        if (times.active() &&
+            !evaluateGummelPoon(res.vn[0], res.vn[1], effectiveGp, times, diffusion).valid) return false;
         outState.numCaps = mat.numCaps;
         outState.x = xEq;
         outState.vcLast = vcEq;
         outState.icLast.fill(0.0);
         outState.vnPrev = res.vn;
         outState.junctions = {res.vn, {}};
+        outState.junctions.diffusionCharge = diffusion.charge;
         outState.fPrev = {res.eval.f[0], res.eval.f[1]};
         outState.lastOutputVolts = 0.0;
         outState.lastInputVolts = 0.0;
     }
     (void)profile;
-    (void)effectiveGp;
     return true;
 }
 
@@ -265,6 +283,35 @@ void RangemasterCircuit::configureJunctions() noexcept {
             (values[k].grading != 0 || values[k].zeroBiasF != mat_.cVals[index]);
         junctionLaws_[k] = DepletionJunction(values[k]);
     }
+    diffusionTimes_ = params_.diffusionTimes();
+    depletionScale_ = {1, 1};
+    if (!diffusionTimes_.active() || params_.storage.hypothesis != StorageHypothesis::OperatingPoint)
+        return;
+
+    // Canonical nominal Rangemaster point for this specimen. Keep this
+    // reference independent of live thermal, pickup and Range settings.
+    CircuitParameters nominal{};
+    nominal.engine = EngineType::GummelPoonAC;
+    nominal.transistor = params_.transistor;
+    nominal.gpAblation = params_.gpAblation;
+    const auto gp = applyGpAblation(profile_->gummelPoon, params_.gpAblation);
+    const auto dc = buildDcBiasMatrices(nominal, *profile_);
+    const std::array<double, 2> guess{.12, -5.0};
+    if (!dc.valid) return;
+    auto nominalProfile = *profile_;
+    nominalProfile.gummelPoon = gp;
+    const NewtonSolver solver(buildSolverConfigForCircuit(nominal, nominalProfile));
+    const auto point = solver.solve(dc.p, dc.f, guess, guess, dc.p, &evalGpThunk, &gp, nullptr);
+    if (!point.converged) return;
+    DiffusionCharge diffusion;
+    if (!evaluateGummelPoon(point.vn[0], point.vn[1], gp, diffusionTimes_, diffusion).valid) return;
+    for (unsigned k = 0; k < 2; ++k) {
+        const int index = mat_.junctionIndex[k];
+        if (index < 0) continue;
+        const double target = replaceJunction_[k] ? junctionLaws_[k].capacitance(point.vn[k]) : mat_.cVals[index];
+        if (target > 0)
+            depletionScale_[k] = std::clamp(1 - diffusion.gradient[k][k] / target, 0.0, 1.0);
+    }
 }
 
 JunctionProbe RangemasterCircuit::junctionProbe() const noexcept {
@@ -273,15 +320,39 @@ JunctionProbe RangemasterCircuit::junctionProbe() const noexcept {
     out.voltage = state_.junctions.voltage;
     const void* context = nullptr;
     const auto fn = selectEvalFn(params_, *profile_, effectiveGpParams_, context);
-    const auto conduction = fn(out.voltage[0], out.voltage[1], context);
+    DiffusionCharge diffusion;
+    const auto conduction = diffusionTimes_.active()
+        ? evaluateGummelPoon(out.voltage[0], out.voltage[1], effectiveGpParams_, diffusionTimes_, diffusion)
+        : fn(out.voltage[0], out.voltage[1], context);
     out.conductionAmps = {conduction.ib, conduction.ic, conduction.ie};
+    out.diffusionCharge = state_.junctions.diffusionCharge;
+    out.differential = diffusion.gradient;
+    out.depletionScale = depletionScale_;
+    const auto& activeMatrices = out.theta == .5 ? mat_ : eventMat_;
+    double df[2][2]{};
     for (unsigned k = 0; k < 2; ++k) {
         const int index = mat_.junctionIndex[k];
-        if (index < 0) continue;
-        out.capacitance[k] = replaceJunction_[k] ? junctionLaws_[k].capacitance(out.voltage[k]) : mat_.cVals[index];
-        out.charge[k] = replaceJunction_[k] ? junctionLaws_[k].charge(out.voltage[k]) : mat_.cVals[index] * out.voltage[k];
-        out.displacementAmps[k] = state_.icLast[index] + state_.junctions.correctionAmps[k];
+        const double linear = index < 0 ? 0.0 : mat_.cVals[index];
+        const double slope = replaceJunction_[k] ? junctionLaws_[k].capacitance(out.voltage[k]) : linear;
+        const double depletion = replaceJunction_[k] ? junctionLaws_[k].charge(out.voltage[k]) : linear * out.voltage[k];
+        out.differential[k][k] += depletionScale_[k] * slope;
+        out.capacitance[k] = out.differential[k][k];
+        out.charge[k] = depletionScale_[k] * depletion + diffusion.charge[k];
+        out.displacementAmps[k] = (index < 0 ? 0.0 : state_.icLast[index]) + state_.junctions.correctionAmps[k];
+        for (unsigned j = 0; j < 2; ++j) {
+            const double residualSlope = out.differential[k][j] - (k == j ? linear : 0.0);
+            df[k][j] = conduction.df[k][j] - (sampleRateHz_ / out.theta) * residualSlope;
+        }
     }
+    const auto& fnMatrix = activeMatrices.F_N;
+    const double a = fnMatrix[0][0]*df[0][0] + fnMatrix[0][1]*df[1][0] - 1;
+    const double b = fnMatrix[0][0]*df[0][1] + fnMatrix[0][1]*df[1][1];
+    const double c = fnMatrix[1][0]*df[0][0] + fnMatrix[1][1]*df[1][0];
+    const double d = fnMatrix[1][0]*df[0][1] + fnMatrix[1][1]*df[1][1] - 1;
+    const double largestSingularValue = .5 * (std::hypot(a+d, b-c) + std::hypot(a-d, b+c));
+    const double determinant = std::abs(a*d - b*c);
+    out.jacobianCondition = determinant > 0 ? largestSingularValue * largestSingularValue / determinant
+                                            : std::numeric_limits<double>::infinity();
     const auto& i = out.displacementAmps;
     out.totalAmps = {conduction.ib + i[0] + i[1], conduction.ic - i[1], conduction.ie + i[0]};
     return out;
@@ -345,6 +416,9 @@ bool RangemasterCircuit::setThermalConfiguration(const ThermalConfiguration& con
         thermal_ = config;
         return true;
     }
+    // The stored charge function changes with the transformed GP parameters.
+    // Start a new equilibrium; the laboratory crossfades the prepared engine.
+    if (diffusionTimes_.active()) return prepare(sampleRateHz_, params_, config);
     auto profile = *profile_;
     profile.gummelPoon = effective;
     const auto cfg = buildSolverConfigForCircuit(params_, profile, solver_.config().profile);
@@ -557,6 +631,9 @@ bool RangemasterCircuit::updateParameters(const CircuitParameters& newParams,
         (newParams.engine != params_.engine) ||
         (newParams.transistor != params_.transistor) ||
         (newParams.junctions != params_.junctions) ||
+        (newParams.diffusionTimes().active() != diffusionTimes_.active()) ||
+        ((newParams.diffusionTimes().active() || diffusionTimes_.active()) && newParams.storage != params_.storage) ||
+        (diffusionTimes_.active() && thermal != thermal_) ||
         (newParams.gpAblation != params_.gpAblation);
 
     const TransistorProfile* candProfile = &getTransistorProfile(newParams.transistor);
@@ -610,7 +687,7 @@ bool RangemasterCircuit::updateParameters(const CircuitParameters& newParams,
     // The published calibrated netlist fixes the emitter branch, so an
     // ignored bypass resistance edit must not reanchor its dynamic states.
     if (!resetDyn && newParams.engine != EngineType::PublishedCalibratedOC44 &&
-        (thermalTransaction || replaceJunction_[0] || replaceJunction_[1] || eventLength_ > 0 ||
+        (thermalTransaction || replaceJunction_[0] || replaceJunction_[1] || diffusionTimes_.active() || eventLength_ > 0 ||
          newParams.bypassOhms != params_.bypassOhms || (newParams.pickup.enabled && newParams.pickup != params_.pickup)) &&
         newParams.C1 == params_.C1 && newParams.C2 == params_.C2 && newParams.C3 == params_.C3 &&
         !reanchorResistance(candMat, newParams, candSolver, evalFn, bjtCtx, candState)) {
@@ -655,7 +732,23 @@ double RangemasterCircuit::processSampleImpl(double vinVolts, NodeProbe* probe) 
         return state_.lastOutputVolts;
     }
 
-    if ((eventRemaining_>0)!=eventActive_) changeHistory(eventRemaining_>0);
+    const bool switchIntegration = (eventRemaining_ > 0) != eventActive_;
+    std::array<double, CircuitState::kMaxCaps> previousX;
+    std::array<double, 2> previousEquilibrium;
+    const bool previousAnchor = hasPrevValidP_;
+    if (switchIntegration) {
+        previousX = state_.x;
+        previousEquilibrium = pEqBase_;
+        changeHistory(eventRemaining_ > 0);
+    }
+    const auto rollbackIntegration = [&] {
+        if (!switchIntegration) return;
+        if (eventActive_) --integrationEvents_;
+        eventActive_ = !eventActive_;
+        state_.x = previousX;
+        pEqBase_ = previousEquilibrium;
+        hasPrevValidP_ = previousAnchor;
+    };
     const auto& m=eventActive_ ? eventMat_ : mat_;
     const bool isCal = (params_.engine == EngineType::PublishedCalibratedOC44);
     const double vcc = isCal ? publishedCalibratedSet().Vcc : params_.Vcc;
@@ -676,8 +769,9 @@ double RangemasterCircuit::processSampleImpl(double vinVolts, NodeProbe* probe) 
     const std::array<double, 2> dcGuess{state_.dcOp.veb, state_.dcOp.vcb};
     const double theta = eventActive_ ? eventTheta_ : .5;
     const JunctionCompanion companion{state_.junctions, effectiveGpParams_, junctionLaws_,
-                                     replaceJunction_, m, sampleRateHz_ / theta, (1 - theta) / theta};
-    const bool nonlinearJunction = replaceJunction_[0] || replaceJunction_[1];
+                                     replaceJunction_, m, sampleRateHz_ / theta, (1 - theta) / theta,
+                                     diffusionTimes_, depletionScale_};
+    const bool nonlinearJunction = replaceJunction_[0] || replaceJunction_[1] || diffusionTimes_.active();
     if (nonlinearJunction) {
         evalFn = &JunctionCompanion::evaluate;
         bjtCtx = &companion;
@@ -695,6 +789,7 @@ double RangemasterCircuit::processSampleImpl(double vinVolts, NodeProbe* probe) 
     }
 
     if (!sol.converged || !sol.eval.valid) {
+        rollbackIntegration();
         // Safe hold policy: do NOT advance capacitor states; break prolonged failure streaks.
         if (diag_.currentConsecutiveFailures >= 16) {
             state_.vnPrev = dcGuess;
@@ -759,6 +854,7 @@ double RangemasterCircuit::processSampleImpl(double vinVolts, NodeProbe* probe) 
     }
 
     if (!stateFinite) {
+        rollbackIntegration();
         ++diag_.nonFiniteEvents;
         if (probe) {
             probe->vout = state_.lastOutputVolts;
@@ -789,6 +885,7 @@ double RangemasterCircuit::processSampleImpl(double vinVolts, NodeProbe* probe) 
     if(eventActive_) { --eventRemaining_; ++dampingSamples_; }
     state_.vnPrev = sol.vn;
     state_.junctions = {sol.vn, {sol.eval.junctionCorrectionAmps[0], sol.eval.junctionCorrectionAmps[1]}, theta};
+    state_.junctions.diffusionCharge = sol.eval.diffusionCharge;
     state_.fPrev = {f0, f1};
     state_.lastOutputVolts = vout;
     state_.lastInputVolts = vinVolts;

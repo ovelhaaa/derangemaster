@@ -3,7 +3,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 
-for (const milestone of ['m101', 'm102'] as const) {
+for (const milestone of ['m101', 'm102', 'm103'] as const) {
 test(`render the ${milestone} listening pack using the laboratory WASM`, async ({ page }, info) => {
   const flag = `${milestone.toUpperCase()}_RENDER_PACK`;
   test.skip(process.env[flag] !== '1' || info.project.name !== 'chromium',
@@ -16,7 +16,10 @@ test(`render the ${milestone} listening pack using the laboratory WASM`, async (
     const { THERMAL_CANDIDATES } = await import('/src/state/m101Candidates.ts');
     // @ts-ignore Vite serves these modules from source.
     const { JUNCTION_CANDIDATES } = await import('/src/state/m102Candidates.ts');
-    return (milestone === 'm101' ? THERMAL_CANDIDATES : JUNCTION_CANDIDATES).map(({ name, config }: any) => ({ name, config }));
+    // @ts-ignore
+    const { STORAGE_CANDIDATES } = await import('/src/state/m103Candidates.ts');
+    return { m101: THERMAL_CANDIDATES, m102: JUNCTION_CANDIDATES, m103: STORAGE_CANDIDATES }[milestone]
+      .map(({ name, config }: any) => ({ name, config }));
   }, milestone);
   const entries: any[] = [];
   const settings: Record<string, any> = {};
@@ -49,7 +52,7 @@ test(`render the ${milestone} listening pack using the laboratory WASM`, async (
       const module = await instantiateRangemasterWasm(binary);
       const result = await exportWavAndManifest(module, buffer, sampleRate, {
         mode: 'latency-compensated', target: 'A', slotConfig: preset.config,
-        inputLabel: milestone === 'm101' ? 'M10.1B composite synthetic DI' : 'M10.2 composite synthetic DI',
+        inputLabel: { m101: 'M10.1B', m102: 'M10.2', m103: 'M10.3' }[milestone] + ' composite synthetic DI',
         levelMatched: false, matchGain: 1,
         includeMonitoring: false, monitorMode: 'direct', cabinetIrBuffer: null, monitorVolume: 1,
       });
@@ -61,20 +64,24 @@ test(`render the ${milestone} listening pack using the laboratory WASM`, async (
       const digest = async (x: ArrayBuffer) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', x)))
         .map(v => v.toString(16).padStart(2, '0')).join('');
       const wav = (source: Float32Array, gain: number) => {
-        const data = new Uint8Array(44 + 2*source.length);
+        // M10.3 uses 24-bit PCM so small S0/S3 differences survive quantization.
+        const stride = milestone === 'm103' ? 3 : 2;
+        const data = new Uint8Array(44 + stride*source.length);
         const v = new DataView(data.buffer);
         const tag = (offset: number, text: string) => data.set(new TextEncoder().encode(text), offset);
         tag(0, 'RIFF'); v.setUint32(4, data.length-8, true); tag(8, 'WAVE');
         tag(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-        v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate*2, true);
-        v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+        v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate*stride, true);
+        v.setUint16(32, stride, true); v.setUint16(34, stride*8, true);
         tag(36, 'data'); v.setUint32(40, data.length-44, true);
         let peak = 0, sum = 0;
         for (let i = 0; i < source.length; ++i) {
           const x = source[i]*gain;
           peak = Math.max(peak, Math.abs(x));
           sum += x*x;
-          v.setInt16(44+2*i, Math.round(x*(x < 0 ? 32768 : 32767)), true);
+          const fullScale = 2**(8*stride-1);
+          const sample = Math.round(x*(x < 0 ? fullScale : fullScale-1));
+          for (let byte = 0; byte < stride; ++byte) data[44+stride*i+byte] = (sample >> (byte*8)) & 255;
         }
         if (peak >= 1) throw Error(`Unexpected clipping at ${peak} FS, gain ${gain}`);
         let binary = '';

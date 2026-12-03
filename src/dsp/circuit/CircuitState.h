@@ -47,6 +47,7 @@ struct JunctionState {
     std::array<double, 2> voltage{};
     std::array<double, 2> correctionAmps{};
     double theta{.5};
+    std::array<double, 2> diffusionCharge{};
 };
 
 struct JunctionProbe {
@@ -54,6 +55,10 @@ struct JunctionProbe {
     // Terminal current order is base, collector, emitter.
     std::array<double, 3> conductionAmps{}, totalAmps{};
     double theta{.5};
+    std::array<double, 2> diffusionCharge{};
+    std::array<std::array<double, 2>, 2> differential{};
+    std::array<double, 2> depletionScale{1, 1};
+    double jacobianCondition{};
 };
 
 struct CircuitState {

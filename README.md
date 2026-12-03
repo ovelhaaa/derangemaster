@@ -79,6 +79,10 @@ python tools/analysis/m7_validate_and_aliasing.py
 
 ## Documentação
 
+### M10.3 — Carrier Storage Lab
+
+Em **Research → Carrier Storage Lab**, o GP-AC oferece carga direta, reversa ou combinada com TF/TR configuráveis, hipótese de ancoragem e comparação de bursts contra S0. A sessão **Germanium Carrier Storage & Recovery** reúne comparações A/B e cegas. Os tempos são hipóteses de pesquisa. A referência padrão continua GP-AC/T0/J0/S0. [Relatório](docs/M103_IMPLEMENTATION_REPORT.md) · [Guia de audição](docs/M103_LISTENING_GUIDE.md) · [Pacote WAV](artifacts/m103/listening-pack.zip)
+
 ### M10.2 — Junction Physics Lab
 
 Em **Research → Junction Physics Lab**, o GP-AC oferece J0–J3, configuração de depleção por junção, ancoragem nominal, curvas C–V/Q–V e telemetria da última amostra interna. Aplique explicitamente para preparar a nova configuração. O J0 permanece como referência padrão. Em **Listening Session → Germanium Junction Dynamics** estão as comparações A/B, com teste cego e opção de registrar ausência de diferença perceptível. [Relatório e resultados](docs/M102_IMPLEMENTATION_REPORT.md) · [Guia de audição](docs/M102_LISTENING_GUIDE.md) · [Pacote WAV](artifacts/m102/listening-pack.zip)

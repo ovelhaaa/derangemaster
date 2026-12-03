@@ -100,6 +100,8 @@ struct ParameterLimits {
     }
     const auto& g = p.pickup;
     const auto& j = p.junctions;
+    if (!p.storage.valid() ||
+        (p.storage.model != StorageModel::None && p.engine != EngineType::GummelPoonAC)) return false;
     if (static_cast<unsigned>(j.model) > 3 || static_cast<unsigned>(j.anchor) > 2 ||
         !j.eb.valid() || !j.cb.valid()) return false;
     if (j.model != JunctionModel::Constant) {
