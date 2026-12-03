@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <iomanip>
 #include <iostream>
 #include <limits>
@@ -201,10 +202,17 @@ int trace(int argc, char** arg) {
     p.pickup = makePickup(source, volume); p.bypassOhms = character;
     p.C1 = range*1e-9;
     if (r2 > 0) p.R2 = r2;
-    const bool storageTrace = std::string_view(arg[1]) == "storage-trace";
+    const bool custom = std::string_view(arg[1]) == "custom-storage-trace";
+    const bool storageTrace = custom || std::string_view(arg[1]) == "storage-trace";
+    if (custom) {
+        const auto stock = p.nominalTransistor();
+        p.customTransistor = CustomTransistorParameters{stock.referenceTempK, stock.ebersMoll, stock.gummelPoon, stock.capacitances};
+        p.customTransistor->gp.betaF *= std::stod(arg[24]);
+        p.customTransistor->capacitances = {std::stod(arg[25]), std::stod(arg[26]), true, true};
+    }
     const bool junctionTrace = storageTrace || std::string_view(arg[1]) == "junction-trace";
     if (junctionTrace) {
-        const auto& caps = getTransistorProfile(id).capacitances;
+        const auto caps = p.nominalTransistor().capacitances;
         const double m = argc > 17 ? std::stod(arg[17]) : 1./3;
         const double vj = argc > 18 ? std::stod(arg[18]) : .25;
         const double fc = argc > 19 ? std::stod(arg[19]) : .5;
@@ -233,6 +241,8 @@ int trace(int argc, char** arg) {
         } else return 1;
     }
     RangemasterCircuit circuit;
+    if (const char* policy = std::getenv("M105_OPTIMIZATION_POLICY"))
+        circuit.setExactOptimization(std::string_view(policy) != "reference");
     if (!circuit.prepare(fs, p, config)) return 2;
     const auto& d = circuit.dcOperatingPoint();
     std::cout << "t,in,out,vc,vb,ve,veb,vcb,ib,ic,ie,c1,c2,c3,il,input_v,input_a,converged,iterations,vc_dc,veb_dc,vcb_dc,ib_dc,ic_dc,vbint,veint,vcint,pickup_cp,pickup_tone,pickup_cable";
@@ -285,6 +295,7 @@ int main(int argc, char** argv) {
     else if (mode == "impulse" && argc == 7) return impulse(argv);
     else if (mode == "trace" && (argc == 16 || argc == 17)) return trace(argc, argv);
     else if (mode == "junction-trace" && argc >= 17 && argc <= 20) return trace(argc, argv);
+    else if (mode == "custom-storage-trace" && argc == 27) return trace(argc, argv);
     else if (mode == "storage-trace" && (argc == 24 || argc == 26)) return trace(argc, argv);
     else return 1;
 }
