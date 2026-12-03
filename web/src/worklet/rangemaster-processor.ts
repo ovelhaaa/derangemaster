@@ -9,7 +9,7 @@ import {
   readDiagnosticsFromPtr,
   readThermalState,
 } from '../wasm/rangemasterWasm';
-import { DspSlotConfig, SlotId, ablationToMask } from '../state/types';
+import { DspSlotConfig, PerformancePhase, PerformancePhases, SlotId, ablationToMask } from '../state/types';
 import { NOMINAL_DEFAULT_CONFIG } from '../state/presets';
 
 declare class AudioWorkletProcessor {
@@ -33,6 +33,11 @@ function nowMicros(): number {
     return performance.now() * 1000.0;
   }
   return Date.now() * 1000.0;
+}
+
+const phaseNames: PerformancePhase[] = ['active', 'prepare', 'replay', 'secondInstance', 'crossfadeMix', 'confirm', 'telemetry'];
+function emptyPhases(): PerformancePhases {
+  return Object.fromEntries(phaseNames.map(name => [name, { count: 0, totalUs: 0, maxUs: 0 }])) as PerformancePhases;
 }
 
 function cloneConfig(c: DspSlotConfig): DspSlotConfig {
@@ -68,6 +73,7 @@ function isCategoryAOnly(a: DspSlotConfig, b: DspSlotConfig): boolean {
     !isStructuralChange(a, b) &&
     JSON.stringify(a.pickup ?? DEFAULT_PICKUP)===JSON.stringify(b.pickup ?? DEFAULT_PICKUP) &&
     (a.bypassOhms ?? 0) === (b.bypassOhms ?? 0) &&
+    a.optimizationPolicy === b.optimizationPolicy &&
     a.boost === b.boost &&
     a.potTaper === b.potTaper &&
     a.boostLinearApprox === b.boostLinearApprox &&
@@ -108,6 +114,11 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
   private candidateRequestId = 0;
   private historyTotal = 0;
   private warmupCursor = 0;
+  private warmupDeadline = 0;
+  private budgetedReplay = false;
+  private replayRestarted = false;
+  private replayUs = 0;
+  private replaySamples = 0;
   private warmPtr = 0;
   private warmOutPtr = 0;
   private warmView: Float64Array | null = null;
@@ -165,6 +176,9 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
   private blockPeakOut = 0.0;
   private blockSqOut = 0.0;
   private blockCountStats = 0;
+  private phases = emptyPhases();
+  private phaseTiming = false;
+  private telemetryDetail: 'off' | 'summary' | 'electrical' | 'full' = 'full';
   private timingRing = new Float64Array(4096);
   private timingCount = 0;
   private timingWrite = 0;
@@ -205,7 +219,18 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
       else this.port.postMessage({type:'research-rejected',reason:'Invalid research integration policy; retained the valid policy.'});
       return;
     }
+    if (type === 'set-transition-policy') {
+      if (!this.xfadeActive && this.state !== 'WARMUP') this.budgetedReplay = msg.policy === 'budgeted';
+      return;
+    }
+    if (type === 'performance-instrumentation') {
+      this.phaseTiming = msg.phases === true;
+      if (msg.detail === 'off' || msg.detail === 'summary' || msg.detail === 'electrical' || msg.detail === 'full')
+        this.telemetryDetail = msg.detail;
+      return;
+    }
     if (type === 'reset-performance-metrics') {
+      this.phases = emptyPhases();
       this.timingRing.fill(0);this.timingHistogram.fill(0);this.timingCount=0;this.timingWrite=0;
       this.wholeRunUs=0;this.wholeRunMaxUs=0;this.deadlineOverruns=0;
       this.procUsSum=0;this.procUsMax=0;this.blockCountStats=0;
@@ -357,7 +382,17 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
         this.port.postMessage({type:'research-rejected',reason:'Research matrix policy rejected; retained the active policy.'});
       }
     }
-    if (this.state === 'COMMIT') this.finishCrossfade();
+    if (this.state === 'COMMIT') {
+      const start = this.phaseStart();
+      this.finishCrossfade();
+      this.phaseEnd('confirm', start);
+    }
+    if (this.budgetedReplay && this.state === 'WARMUP' && this.pendingConfig && !this.replayRestarted) {
+      // Discard at most one superseded candidate before letting a validated request finish.
+      this.replayRestarted = true;
+      this.state = 'REQUEST_PENDING';
+      ++this.coalescedRequests;
+    }
     if ((this.state === 'IDLE' || this.state === 'REQUEST_PENDING' || this.state === 'REJECTED') && this.pendingConfig) {
       let p = this.pendingConfig;
       const target=p;
@@ -395,11 +430,18 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
         this.targetLevelMatchGain = p.gain;
         if(rampPending)this.pendingConfig=target;
         this.state = this.pendingConfig ? 'REQUEST_PENDING' : 'IDLE';
-        if(!rampPending)this.acknowledge(digital ? 'digital' : 'physical', p.id);
+        if (!rampPending) {
+          this.replayRestarted = false;
+          this.acknowledge(digital ? 'digital' : 'physical', p.id);
+        }
         return;
       }
+      const start = this.phaseStart();
       const result = applyFullConfigToHandle(this.M, this.hCand, p.config);
-      if (!result.ok || this.M._rangemaster_reset(this.hCand) !== 1) {
+      const prepared = result.ok && this.M._rangemaster_reset(this.hCand) === 1;
+      this.phaseEnd('prepare', start);
+      if (!prepared) {
+        this.replayRestarted = false;
         this.rejectUpdate(result.error || 'Candidate reset failed', p.id); return;
       }
       if (p.config.customTransistor) this.M._rangemaster_reset_diagnostics(this.hCand);
@@ -410,15 +452,23 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
       this.currentCandLevelMatchGain = p.gain;
       this.candLatency = this.M._rangemaster_get_latency_samples(this.hCand);
       this.warmupCursor = Math.max(0, this.historyTotal - WARMUP_SAMPLES);
+      this.warmupDeadline = this.historyTotal + Math.round(sampleRate * 2);
+      this.replayUs = this.replaySamples = 0;
       this.candDelayRing.fill(0); // inactive candidate only; fully populated before fade
       this.candDelayWrite = 0;
       this.state = 'WARMUP';
       ++this.structuralTransitions;
       this.port.postMessage({ type: 'transition-start', requestId: p.id });
     }
-    if (this.state === 'WARMUP' && this.warmView && this.warmOutView) {
-      // Bound replay to 1.25 quanta; slower catch-up reduces peak competing DSP load.
-      const count = Math.min(n + Math.ceil(n / 4), this.historyTotal - this.warmupCursor);
+    if (!this.budgetedReplay && this.state === 'WARMUP')
+      this.replayHistory(n + Math.ceil(n / 4), this.historyTotal);
+  }
+
+  private replayHistory(limit: number, end: number): void {
+    if (!this.M || !this.warmView || !this.warmOutView) return;
+    const start = this.phaseTiming || this.budgetedReplay ? nowMicros() : 0;
+    const count = Math.min(limit, end - this.warmupCursor);
+    if (count > 0) {
       for (let i = 0; i < count; ++i) this.warmView[i] = this.warmupInputRing[(this.warmupCursor + i) & RING_MASK];
       for (let off = 0; off < count; off += MAX_QUANTUM) {
         this.M._rangemaster_process_f64(this.hCand, this.warmPtr + off * 8, this.warmOutPtr + off * 8, Math.min(MAX_QUANTUM, count - off));
@@ -428,22 +478,57 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
         this.candDelayWrite = (this.candDelayWrite + 1) & RING_MASK;
       }
       this.warmupCursor += count;
-      if (this.warmupCursor === this.historyTotal) {
-        if (this.candConfig.customTransistor) {
-          this.M._rangemaster_get_diagnostics(this.hCand, this.diagPtr);
-          const offset = this.diagPtr >>> 2;
-          const d = this.M.HEAPU32;
-          // u64 convergenceFailures and nonFiniteEvents in the diagnostics ABI.
-          if (d[offset + 18] || d[offset + 19] || d[offset + 20] || d[offset + 21]) {
-            this.state = this.pendingConfig ? 'REQUEST_PENDING' : 'IDLE';
-            this.rejectUpdate('Custom transistor rejected during candidate replay', this.candidateRequestId);
-            if (this.pendingConfig) this.state = 'REQUEST_PENDING';
-            return;
-          }
-        }
-        this.state = 'CROSSFADE'; this.xfadeActive = true; this.xfadePos = 0;
+      if (this.budgetedReplay) {
+        this.replayUs += Math.max(0, nowMicros() - start);
+        this.replaySamples += count;
+      }
+      this.phaseEnd('replay', start);
+    }
+    if (this.warmupCursor !== end) return;
+    if (this.candConfig.customTransistor) {
+      this.M._rangemaster_get_diagnostics(this.hCand, this.diagPtr);
+      const offset = this.diagPtr >>> 2;
+      const d = this.M.HEAPU32;
+      // u64 convergenceFailures and nonFiniteEvents in the diagnostics ABI.
+      if (d[offset + 18] || d[offset + 19] || d[offset + 20] || d[offset + 21]) {
+        this.rejectWarmup('Custom transistor rejected during candidate replay');
+        return;
       }
     }
+    this.state = 'CROSSFADE'; this.xfadeActive = true; this.xfadePos = 0;
+  }
+
+  private rejectWarmup(reason: string): void {
+    this.state = 'IDLE';
+    this.replayRestarted = false;
+    this.rejectUpdate(reason, this.candidateRequestId);
+    if (this.pendingConfig) this.state = 'REQUEST_PENDING';
+  }
+
+  private replayWithinBudget(n: number, callbackStart: number): void {
+    if (this.historyTotal >= this.warmupDeadline || this.historyTotal - this.warmupCursor > RING_SIZE) {
+      this.rejectWarmup('Candidate replay could not catch up within the experimental audio budget');
+      return;
+    }
+    const targetUs = .8 * n * 1e6 / sampleRate;
+    const spareUs = Math.max(0, targetUs - Math.max(0, nowMicros() - callbackStart));
+    const estimatedUs = this.replaySamples >= n * 8 && this.replayUs > 0 ? this.replayUs / this.replaySamples : targetUs / n;
+    // Bounds allow catch-up while containing clock outliers and guaranteeing that
+    // both replay scratch buffers cover every request.
+    this.replayHistory(Math.min(2 * n, Math.floor(spareUs / estimatedUs)), this.historyTotal);
+  }
+
+  private phaseStart(): number {
+    return this.phaseTiming ? nowMicros() : 0;
+  }
+
+  private phaseEnd(phase: PerformancePhase, start: number): void {
+    if (!this.phaseTiming) return;
+    const elapsed = Math.max(0, nowMicros() - start);
+    const values = this.phases[phase];
+    ++values.count;
+    values.totalUs += elapsed;
+    values.maxUs = Math.max(values.maxUs, elapsed);
   }
 
   private rejectUpdate(reason: string, id: number): void {
@@ -507,10 +592,17 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
     }
 
     // 2. Process active WASM circuit (and candidate if crossfading)
+    const activeStart = this.phaseStart();
     M._rangemaster_process_f64(this.hActive, this.inPtr, this.outActivePtr, n);
+    this.phaseEnd('active', activeStart);
     if (this.xfadeActive) {
+      const start = this.phaseStart();
       M._rangemaster_process_f64(this.hCand, this.inPtr, this.outCandPtr, n);
+      this.phaseEnd('secondInstance', start);
     }
+    const fading = this.xfadeActive;
+    const mixStart = fading ? this.phaseStart() : 0;
+    const collectScope = this.telemetryDetail === 'full';
 
     // 3. Latency alignment, crossfade, level match, bypass crossfade & scope ring
     const targetBypass = this.bypassed ? 1.0 : 0.0;
@@ -564,14 +656,21 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
       if (absOut > this.blockPeakOut) this.blockPeakOut = absOut;
       this.blockSqOut += wetSample * wetSample;
 
-      this.scopeInRing[this.scopeWrite] = this.inView[i];
-      this.scopeOutRing[this.scopeWrite] = wetSample;
-      this.scopeWrite = (this.scopeWrite + 1) & (SCOPE_LEN - 1);
+      if (collectScope) {
+        this.scopeInRing[this.scopeWrite] = this.inView[i];
+        this.scopeOutRing[this.scopeWrite] = wetSample;
+        this.scopeWrite = (this.scopeWrite + 1) & (SCOPE_LEN - 1);
+      }
     }
 
     for (let ch = 1; ch < out.length; ++ch) {
       out[ch].set(outL);
     }
+
+    if (fading) this.phaseEnd('crossfadeMix', mixStart);
+    // The active output and its history are ready before the experimental
+    // scheduler uses the remaining callback budget.
+    if (this.budgetedReplay && this.state === 'WARMUP') this.replayWithinBudget(n, t0);
 
     if (this.captureLength && this.capturePosition >= this.captureLength) {
       const samples = this.capture.slice(0, this.captureLength);
@@ -582,7 +681,13 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
     const quantumBudgetUs = (n / sampleRate) * 1e6;
     this.samplesSinceTelemetry += n;
     if (this.samplesSinceTelemetry >= this.telemetryIntervalSamples) {
-      this.emitTelemetry(quantumBudgetUs);
+      if (this.telemetryDetail !== 'off') {
+        const start = this.phaseStart();
+        this.emitTelemetry(quantumBudgetUs);
+        this.phaseEnd('telemetry', start);
+      } else {
+        this.resetTelemetryWindow();
+      }
     }
 
     const elapsedUs = Math.max(0.0, nowMicros() - t0);
@@ -624,6 +729,7 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
     this.candDelayRing = ring;
     this.activeDelayWrite = this.candDelayWrite;
     this.activeRequestId = this.candidateRequestId;
+    this.replayRestarted = false;
     this.state = this.pendingConfig ? 'REQUEST_PENDING' : 'IDLE';
     this.acknowledge('transition-complete', this.activeRequestId);
   }
@@ -636,17 +742,19 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
 
     const diag = readDiagnosticsFromPtr(M, this.diagPtr);
     const dcOp = readDcOpFromPtr(M, this.dcPtr);
-    const thermalState = readThermalState(M, this.hActive, this.dcPtr);
-    const junctionState = this.activeConfig.junctions &&
+    const electrical = this.telemetryDetail === 'electrical' || this.telemetryDetail === 'full';
+    const full = this.telemetryDetail === 'full';
+    const thermalState = electrical ? readThermalState(M, this.hActive, this.dcPtr) : undefined;
+    const junctionState = full && this.activeConfig.junctions &&
       M._rangemaster_get_junction_state(this.hActive, this.diagPtr, 15) === 1
       ? Array.from(new Float64Array(M.HEAPF64.buffer, this.diagPtr, 15)) : undefined;
-    const storageProbe = this.activeConfig.storage &&
+    const storageProbe = full && this.activeConfig.storage &&
       M._rangemaster_get_storage_probe(this.hActive, this.diagPtr, 19) === 1
       ? Array.from(new Float64Array(M.HEAPF64.buffer, this.diagPtr, 19)) : undefined;
-    const capCount = M._rangemaster_get_dynamic_state(this.hActive, this.diagPtr, 18);
-    const dynamicState = Array.from(new Float64Array(M.HEAPF64.buffer, this.diagPtr, 18));
-    M._rangemaster_get_source_probe(this.hActive,this.diagPtr,3);
-    const sourceProbe=Array.from(new Float64Array(M.HEAPF64.buffer,this.diagPtr,3));
+    const capCount = electrical ? M._rangemaster_get_dynamic_state(this.hActive, this.diagPtr, 18) : undefined;
+    const dynamicState = electrical ? Array.from(new Float64Array(M.HEAPF64.buffer, this.diagPtr, 18)) : undefined;
+    if (electrical) M._rangemaster_get_source_probe(this.hActive, this.diagPtr, 3);
+    const sourceProbe = electrical ? Array.from(new Float64Array(M.HEAPF64.buffer, this.diagPtr, 3)) : undefined;
     const cond = readConditioning(M, this.hActive, this.condPtr);
 
     const timings = Array.from(this.timingRing.subarray(0, Math.min(this.timingCount, 4096))).sort((a,b) => a-b);
@@ -660,7 +768,7 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
       return 102300;
     };
     const nSamples = Math.max(1, this.samplesSinceTelemetry);
-    for (let i = 0; i < SCOPE_LEN; ++i) {
+    for (let i = 0; full && i < SCOPE_LEN; ++i) {
       const idx = (this.scopeWrite + i) & (SCOPE_LEN - 1);
       this.scopeInSnap[i] = this.scopeInRing[idx];
       this.scopeOutSnap[i] = this.scopeOutRing[idx];
@@ -674,6 +782,7 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
         latencySamples: LAB_LATENCY,
         internalLatencySamples: this.activeLatency,
         transitionState: this.state,
+        transitionPolicy: this.budgetedReplay ? 'budgeted' : 'fixed',
         requestedId: this.requestId, activeRequestId: this.activeRequestId, candidateRequestId: this.candidateRequestId,
         matrixRebuildCount: M._rangemaster_get_matrix_rebuild_count(this.hActive),
         physicalRequestedOhms: this.pendingConfig?.config.bypassOhms ?? ((this.state==='WARMUP'||this.xfadeActive||this.state==='COMMIT')?this.candConfig.bypassOhms:this.activeConfig.bypassOhms) ?? 0,
@@ -695,6 +804,7 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
         clipped: this.blockPeakOut > 1.0,
         clock: typeof performance !== 'undefined' ? 'performance.now' : 'Date.now',
         observedClockStepUs: Number.isFinite(this.clockResolutionUs) ? this.clockResolutionUs : null,
+        performancePhases: this.phaseTiming ? this.phases : undefined,
         callbackCount: this.timingCount,
         wholeRunMeanUs: this.wholeRunUs / Math.max(1, this.timingCount),
         wholeRunMaxUs: this.wholeRunMaxUs,
@@ -714,12 +824,16 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
         storageProbe,
         diag,
         cond,
-        scopeInput: this.scopeInSnap,
-        scopeOutput: this.scopeOutSnap,
+        scopeInput: full ? this.scopeInSnap : [],
+        scopeOutput: full ? this.scopeOutSnap : [],
         lastError: this.lastError,
       },
     });
 
+    this.resetTelemetryWindow();
+  }
+
+  private resetTelemetryWindow(): void {
     this.samplesSinceTelemetry = 0;
     this.blockPeakIn = 0.0;
     this.blockSqIn = 0.0;
