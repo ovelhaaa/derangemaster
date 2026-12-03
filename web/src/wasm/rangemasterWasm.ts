@@ -14,8 +14,15 @@ import {
 } from '../state/types';
 import { getTransistorMeta } from '../state/transistors';
 import { DEFAULT_THERMAL } from '../state/thermal';
+import { validateCustomProfile } from '../state/customTransistor';
 
 export interface RangemasterWasmModule {
+  _rangemaster_apply_custom_config(h: number, ptr: number): number;
+  _rangemaster_get_catalog_parameters(id: number, ptr: number): number;
+  _rangemaster_transistor_pulse(h: number, version: number, terminal: number,
+    settings: number, rows: number, count: number): number;
+  _rangemaster_transistor_bench(h: number, version: number, fixture: number, terminal: number,
+    loadOhms: number, rows: number, count: number): number;
   _rangemaster_apply_storage_config(h: number, ptr: number): number;
   _rangemaster_get_storage_probe(h: number, ptr: number, count: number): number;
   _rangemaster_apply_junction_config(h: number, ptr: number): number;
@@ -109,7 +116,8 @@ export function applyFullConfigToHandle(
   if (M._rangemaster_get_config_abi_version() !== 1 || M._rangemaster_get_config_struct_size() !== 104) {
     return { ok: false, error: 'Configuration ABI mismatch; rebuild WASM' };
   }
-  const bytes = cfg.storage !== undefined ? 440 : cfg.junctions !== undefined ? 400 : cfg.thermal === undefined ? 216 : 320;
+  const bytes = cfg.customTransistor !== undefined ? 664 :
+    cfg.storage !== undefined ? 440 : cfg.junctions !== undefined ? 400 : cfg.thermal === undefined ? 216 : 320;
   const ptr = M._malloc(bytes);
   if (!ptr) return { ok: false, error: 'Configuration allocation failed' };
   try {
@@ -134,15 +142,24 @@ export function applyFullConfigToHandle(
       writeDepletion(v, 336, j.eb);
       writeDepletion(v, 368, j.cb);
     }
-    if (bytes === 440) {
-      const s = cfg.storage;
+    if (bytes >= 440) {
+      const s = cfg.storage ?? { modelVersion: 1, model: 0, hypothesis: 0, tfSeconds: 0, trSeconds: 0 };
       if (!s || s.modelVersion !== 1 || ![0, 1, 2, 3].includes(s.model) || ![0, 1].includes(s.hypothesis) ||
           ![s.tfSeconds, s.trSeconds].every(Number.isFinite)) throw new Error('Invalid carrier storage configuration');
       [6, 440, s.modelVersion, s.model, s.hypothesis, 0].forEach((x, i) => v.setUint32(400 + 4*i, x, true));
       v.setFloat64(424, s.tfSeconds, true);
       v.setFloat64(432, s.trSeconds, true);
     }
-    const rc = bytes === 440 ? M._rangemaster_apply_storage_config(h, ptr) :
+    if (cfg.customTransistor !== undefined) {
+      const profile = cfg.customTransistor;
+      validateCustomProfile(profile);
+      if (profile.parentProfileId !== cfg.transistorId) throw new Error('Profile parent does not match slot');
+      const mask = (profile.parameters[24] !== null ? 1 : 0) | (profile.parameters[25] !== null ? 2 : 0);
+      [7, 664, 1, mask].forEach((x, i) => v.setUint32(440 + 4*i, x, true));
+      profile.parameters.forEach((x, i) => v.setFloat64(456 + 8*i, x ?? 0, true));
+    }
+    const rc = bytes === 664 ? M._rangemaster_apply_custom_config(h, ptr) :
+      bytes === 440 ? M._rangemaster_apply_storage_config(h, ptr) :
       bytes === 400 ? M._rangemaster_apply_junction_config(h, ptr) : bytes === 320 ?
       M._rangemaster_apply_thermal_config(h, ptr) : M._rangemaster_apply_source_config(h, ptr);
     return rc === 1 ? { ok: true } : { ok: false, error: `Configuration rejected: ${CONFIG_FIELDS[-rc - 100] ?? 'ABI/core failure'} (${rc})` };

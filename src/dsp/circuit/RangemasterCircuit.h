@@ -59,7 +59,7 @@ public:
     void recordNonFiniteInput() noexcept { ++diag_.nonFiniteEvents; }
 
     [[nodiscard]] const CircuitParameters& parameters() const noexcept { return params_; }
-    [[nodiscard]] const TransistorProfile& transistorProfile() const noexcept { return *profile_; }
+    [[nodiscard]] const TransistorProfile& transistorProfile() const noexcept { return profile_; }
     [[nodiscard]] const CircuitState& state() const noexcept { return state_; }
     [[nodiscard]] JunctionProbe junctionProbe() const noexcept;
     [[nodiscard]] const DcOperatingPoint& dcOperatingPoint() const noexcept { return state_.dcOp; }
@@ -79,7 +79,7 @@ private:
 
     double sampleRateHz_{48000.0};
     CircuitParameters params_{};
-    const TransistorProfile* profile_{&defaultTransistorProfile()};
+    TransistorProfile profile_{defaultTransistorProfile()};
     GummelPoonParams effectiveGpParams_{defaultTransistorProfile().gummelPoon};
     ThermalConfiguration thermal_{};
     NodalDkMatrices mat_{};

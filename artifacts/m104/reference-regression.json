@@ -1,0 +1,95 @@
+{
+  "baseline": "c9f2a50b33f2b7fd4aa88e56dfa46016bac0087f",
+  "rows": [
+    {
+      "junction": 0,
+      "mode": "nominal",
+      "configurations": 768,
+      "samples": 393216,
+      "sha256": "87e1316c410e59a7f2b06526490aede9b177769ee45074a6467369422e7d4211",
+      "bit_identical": true,
+      "explicit_zero_times": true
+    },
+    {
+      "junction": 0,
+      "mode": "T2-warm",
+      "configurations": 768,
+      "samples": 393216,
+      "sha256": "6401f2ea033aa4b8902b8ac06dcec6896e5840948ff2c5a3fda2f9d9b58adc22",
+      "bit_identical": true,
+      "explicit_zero_times": true
+    },
+    {
+      "junction": 0,
+      "mode": "T3-cold",
+      "configurations": 768,
+      "samples": 393216,
+      "sha256": "f2b556bec47aeefc61f82315a9b7cf7411ef607beb68479ce764ad51b66630fc",
+      "bit_identical": true,
+      "explicit_zero_times": true
+    },
+    {
+      "junction": 0,
+      "mode": "T2-rebias",
+      "configurations": 96,
+      "samples": 49152,
+      "sha256": "09177b71a97e3bb8259598dcf798c0a13cea59dac880e9b67d5654ee48c0cd0e",
+      "bit_identical": true,
+      "explicit_zero_times": true
+    },
+    {
+      "junction": 1,
+      "mode": "nominal",
+      "configurations": 768,
+      "samples": 393216,
+      "sha256": "73f20a97b0a53db3b4167e09fb4902717e897fdb985ace4682f61f26768f6667",
+      "bit_identical": true,
+      "explicit_zero_times": true
+    },
+    {
+      "junction": 1,
+      "mode": "T2-warm",
+      "configurations": 768,
+      "samples": 393216,
+      "sha256": "7c08b80fd562cd9493a78e6660c8d045e622247358d76de1d78acd3b2dd86120",
+      "bit_identical": true,
+      "explicit_zero_times": true
+    },
+    {
+      "junction": 2,
+      "mode": "nominal",
+      "configurations": 768,
+      "samples": 393216,
+      "sha256": "b45d6daca72ae8b391ccbecc9050677f6e5dc7a3d5a4651198fc8e730b21a576",
+      "bit_identical": true,
+      "explicit_zero_times": true
+    },
+    {
+      "junction": 2,
+      "mode": "T2-warm",
+      "configurations": 768,
+      "samples": 393216,
+      "sha256": "58e7960f236b9a12cf9aaf520901340630e17e7f62919aa1c49c9860567cffd1",
+      "bit_identical": true,
+      "explicit_zero_times": true
+    },
+    {
+      "junction": 3,
+      "mode": "nominal",
+      "configurations": 768,
+      "samples": 393216,
+      "sha256": "0da0d76fc60f0042dc7a915a8f5bbd90d90fc070396f45137c44930ed2b6a9b3",
+      "bit_identical": true,
+      "explicit_zero_times": true
+    },
+    {
+      "junction": 3,
+      "mode": "T2-warm",
+      "configurations": 768,
+      "samples": 393216,
+      "sha256": "3c96c5fdaeaf0f7d28d63935bca011979a8af151c609921412d3566e336f1a16",
+      "bit_identical": true,
+      "explicit_zero_times": true
+    }
+  ]
+}

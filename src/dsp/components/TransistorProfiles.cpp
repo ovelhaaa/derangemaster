@@ -1,6 +1,7 @@
 #include "dsp/components/TransistorProfiles.h"
 
 #include <array>
+#include <cmath>
 
 namespace rangemaster {
 
@@ -160,6 +161,33 @@ constexpr std::array<TransistorProfile, static_cast<std::size_t>(TransistorId::C
 constexpr CalibratedRangemasterSet kCalibratedSet{};
 
 } // namespace
+
+bool CustomTransistorParameters::valid() const noexcept {
+    const auto positive = [](double x, double low, double high) { return x >= low && x <= high; };
+    const auto conduction = [&](const auto& p) {
+        return positive(p.Is, 1e-18, .01) && positive(p.Vt, .005, .1) &&
+               positive(p.betaF, .01, 1e5) && positive(p.betaR, .01, 1e5) &&
+               positive(p.Nf, .1, 10) && positive(p.Nr, .1, 10);
+    };
+    const auto& c = capacitances;
+    return conduction(em) && conduction(gp) && positive(referenceTempK, 273.15, 333.15) &&
+           positive(gp.Vaf, .01, 1e30) && positive(gp.Var, .01, 1e30) &&
+           positive(gp.Ikf, 1e-10, 1e30) && positive(gp.Ikr, 1e-10, 1e30) &&
+           positive(gp.Ise, 0, .01) && positive(gp.Isc, 0, .01) &&
+           positive(gp.Ne, .1, 10) && positive(gp.Nc, .1, 10) &&
+           positive(gp.Rb, 0, 1e5) && positive(gp.Re, 0, 1e5) && positive(gp.Rc, 0, 1e5) &&
+           (c.hasCeb ? positive(c.Ceb, 0, 2e-9) : c.Ceb == 0) &&
+           (c.hasCcb ? positive(c.Ccb, 0, 2e-9) : c.Ccb == 0);
+}
+
+TransistorProfile CustomTransistorParameters::resolve(TransistorProfile parent) const noexcept {
+    parent.referenceTempK = referenceTempK;
+    parent.referenceVt = gp.Vt;
+    parent.ebersMoll = em;
+    parent.gummelPoon = gp;
+    parent.capacitances = capacitances;
+    return parent;
+}
 
 std::size_t transistorProfileCount() noexcept {
     return kProfiles.size();

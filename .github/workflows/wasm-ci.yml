@@ -4,7 +4,7 @@ on:
   push:
     branches: [master, main]
   pull_request:
-    branches: [master, main]
+    branches: [master, main, codex/m103-diffusion-charge]
 
 jobs:
   wasm-and-web:
@@ -46,6 +46,7 @@ jobs:
           node tools/analysis/m101_equivalence.mjs build/m101-abi-fixture
           node tools/analysis/m101_equivalence.mjs build/m101-abi-fixture build-wasm/rangemaster_dsp.js v5
           node tools/analysis/m101_equivalence.mjs build/m101-abi-fixture build-wasm/rangemaster_dsp.js v6
+          node tools/analysis/m101_equivalence.mjs build/m101-abi-fixture build-wasm/rangemaster_dsp.js v7
           node web/scripts/stamp-wasm.mjs
           cd web && npm ci && npm run typecheck && npm run build && npm test
       - name: Browser Qualification
@@ -78,4 +79,5 @@ jobs:
             artifacts/m102/native-wasm-equivalence.json
             artifacts/m103/native-wasm-equivalence.json
             artifacts/m103/browser-*.json
+            artifacts/m104/
           if-no-files-found: ignore

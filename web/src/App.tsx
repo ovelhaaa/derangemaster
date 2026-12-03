@@ -1,6 +1,7 @@
 import { GermaniumThermalLab } from './components/GermaniumThermalLab';
 import { JunctionPhysicsLab } from './components/JunctionPhysicsLab';
 import { CarrierStorageLab } from './components/CarrierStorageLab';
+import { TransistorBench } from './components/TransistorBench';
 import { DynamicIntegrationLab } from './components/DynamicIntegrationLab';
 import { M81_PRESETS } from './state/m81Candidates';
 import { MonitoringAudit } from './components/MonitoringAudit';
@@ -182,8 +183,10 @@ export const App: React.FC = () => {
 
   const handleUpdateActiveConfig = (partial: Partial<DspSlotConfig>) => {
     const next = cloneConfig({ ...activeConfig, ...partial });
-    if (next.engine !== activeConfig.engine || next.transistorId !== activeConfig.transistorId)
+    if (partial.junctions === undefined && (next.engine !== activeConfig.engine || next.transistorId !== activeConfig.transistorId))
       next.junctions = undefined;
+    if (next.engine === 'calibrated-oc44' || (next.transistorId !== activeConfig.transistorId && !partial.customTransistor))
+      next.customTransistor = undefined;
     if (next.engine !== 'gp-ac') next.storage = undefined;
     if (activeSlot === 'A') setSlotA(next);
     else setSlotB(next);
@@ -441,7 +444,7 @@ export const App: React.FC = () => {
   };
 
   const handleExportJsonConfig = () => {
-    const version = slotA.storage || slotB.storage ? 'M10.3' :
+    const version = slotA.customTransistor || slotB.customTransistor ? 'M10.4' : slotA.storage || slotB.storage ? 'M10.3' :
       slotA.junctions || slotB.junctions ? 'M10.2' : slotA.thermal || slotB.thermal ? 'M10.1' : 'M8';
     const payload = JSON.stringify({ version, physicalExtensionVersion: 2, activeSlot, slotA, slotB }, null, 2);
     const blob = new Blob([payload], { type: 'application/json' });
@@ -456,7 +459,7 @@ export const App: React.FC = () => {
   const handleImportJsonConfig = async (file: File) => {
     try {
       const data = JSON.parse(await file.text());
-      if (data.version && !['M7', 'M7.1', 'M8', 'M10.1', 'M10.2', 'M10.3'].includes(data.version)) throw new Error('Unsupported configuration version');
+      if (data.version && !['M7', 'M7.1', 'M8', 'M10.1', 'M10.2', 'M10.3', 'M10.4'].includes(data.version)) throw new Error('Unsupported configuration version');
       if (data.slotA && data.slotB) {
         const M = engineRef.current?.getOfflineWasm();
         if (!M) throw new Error('Start Audio Engine before importing configurations');
@@ -635,6 +638,15 @@ export const App: React.FC = () => {
       />
 
       {/* RESEARCH & DIAGNOSTICS DRAWER */}
+      {!blindLocked && performanceMode === 'Research' && <TransistorBench
+        config={activeConfig} slot={activeSlot} sampleRate={engineRef.current?.getContext()?.sampleRate ?? 48000}
+        confirmed={audioReady ? confirmed : undefined}
+        onApply={(candidate, to) => {
+          if (to === 'A') setSlotA(cloneConfig(candidate)); else setSlotB(cloneConfig(candidate));
+          setActiveSlot(to);
+          setErrorBanner(null);
+          syncToWorklet(candidate, to, false, 1, 1);
+        }} />}
       {!blindLocked && performanceMode === 'Research' && <GermaniumThermalLab
         key={JSON.stringify([activeSlot, activeConfig.transistorId, activeConfig.thermal ?? null])}
         config={activeConfig} ready={audioReady} state={telemetry?.thermalState} dc={telemetry?.dcOp}

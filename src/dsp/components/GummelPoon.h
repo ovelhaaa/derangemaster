@@ -12,4 +12,11 @@ BjtEvaluation evaluateGummelPoon(double veb, double vcb, const GummelPoonParams&
 BjtEvaluation evaluateGummelPoon(double veb, double vcb, const GummelPoonParams& p,
                                 DiffusionTimes times, DiffusionCharge& diffusion) noexcept;
 
+struct GummelPoonBranches {
+    double transport{}, emitterNonideal{}, collectorNonideal{}, normalizedBaseCharge{};
+};
+BjtEvaluation evaluateGummelPoon(double veb, double vcb, const GummelPoonParams& p,
+                                DiffusionTimes times, DiffusionCharge& diffusion,
+                                GummelPoonBranches& branches) noexcept;
+
 } // namespace rangemaster

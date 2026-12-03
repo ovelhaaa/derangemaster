@@ -98,6 +98,8 @@ struct ParameterLimits {
         !isValidPotTaper(p.potTaper)) {
         return false;
     }
+    if (p.customTransistor && (p.engine == EngineType::PublishedCalibratedOC44 ||
+                               !p.customTransistor->valid())) return false;
     const auto& g = p.pickup;
     const auto& j = p.junctions;
     if (!p.storage.valid() ||
@@ -105,7 +107,7 @@ struct ParameterLimits {
     if (static_cast<unsigned>(j.model) > 3 || static_cast<unsigned>(j.anchor) > 2 ||
         !j.eb.valid() || !j.cb.valid()) return false;
     if (j.model != JunctionModel::Constant) {
-        const auto& caps = getTransistorProfile(p.transistor).capacitances;
+        const auto caps = p.nominalTransistor().capacitances;
         if (p.engine != EngineType::GummelPoonAC ||
             (j.replaces(0) && !caps.hasCeb && j.eb.zeroBiasF != 0) ||
             (j.replaces(1) && !caps.hasCcb && j.cb.zeroBiasF != 0)) return false;

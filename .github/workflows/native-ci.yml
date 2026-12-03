@@ -4,7 +4,7 @@ on:
   push:
     branches: [master, main]
   pull_request:
-    branches: [master, main]
+    branches: [master, main, codex/m103-diffusion-charge]
 
 jobs:
   linux-release-and-sanitizers:
@@ -57,8 +57,15 @@ jobs:
           build-rel/m101-dc-sweep > artifacts/m101/dc_t2_uncompensated.csv
           python3 tools/analysis/m101_spice_dc.py --ngspice /usr/bin/ngspice --probe build-rel/m9-probe
           python3 tools/analysis/m101_spice_transient.py --ngspice /usr/bin/ngspice --probe build-rel/m9-probe --lab build-rel/m101-lab
+          python3 tools/analysis/m104_spice.py --ngspice /usr/bin/ngspice --probe build-rel/m9-probe --bench build-rel/m104-bench
       - name: Independent M91 linear fixtures
         run: python3 tools/analysis/m91_linear.py
+      - name: Upload M104 bench qualification
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m104-native-qualification
+          path: artifacts/m104/
       - name: Upload M91 qualification
         uses: actions/upload-artifact@v4
         if: always()

@@ -1,0 +1,42 @@
+{
+  "rate": 48000,
+  "elapsedMs": 30038,
+  "audioSeconds": 17.064,
+  "requested": 30,
+  "applied": 15,
+  "applicationLatencies": [
+    402,
+    964,
+    69,
+    107,
+    51,
+    41,
+    174,
+    701,
+    125,
+    392
+  ],
+  "sweeps": [],
+  "byOs": [
+    {
+      "os": 4,
+      "telemetryFrames": 154,
+      "maxCumulativeMeanUs": 7233.333333333333,
+      "maxCallbackUs": 9000,
+      "maxReportedOverruns": 3478,
+      "maxFailures": 0,
+      "maxNonfinite": 0
+    },
+    {
+      "os": 8,
+      "telemetryFrames": 64,
+      "maxCumulativeMeanUs": 8700,
+      "maxCallbackUs": 13000,
+      "maxReportedOverruns": 5311,
+      "maxFailures": 0,
+      "maxNonfinite": 0
+    }
+  ],
+  "errors": [],
+  "scope": "AudioWorklet telemetry with muted monitoring; no physical dropout measurement."
+}

@@ -13,6 +13,8 @@ builds; a dirty build must not be described as exactly the named commit.
 
 Audio initialization follows a user gesture. Main fetches the WASM bytes and
 transfers a copy to the worklet. The worklet instantiates outside `process()`.
+
+The [M10.4 transistor bench](M104_TRANSISTOR_BENCH_ARCHITECTURE.md) owns an independent analysis Worker and WASM instance. Its requests carry complete nominal configuration snapshots. The [v7 extension](M104_WASM_INTEGRATION.md) copies custom transistor parameters by value into the engine used by the worklet and offline renderer. The ordinary A/B candidate transition acknowledges the applied snapshot.
 Offline tasks instantiate their own module inside a Worker; cancellation terminates
 that worker. Web Audio monitoring uses asynchronous `OfflineAudioContext` after
 worker circuit rendering. The auxiliary main-thread module supplies configuration validation and explicit thermal rebias preparation. Audio playback uses the worklet module.

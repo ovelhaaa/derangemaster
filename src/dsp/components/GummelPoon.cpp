@@ -4,9 +4,10 @@
 
 namespace rangemaster {
 
-template<bool WithCharge>
+template<bool WithCharge, bool WithBranches = false>
 static BjtEvaluation evaluate(double veb, double vcb, const GummelPoonParams& p,
-                              DiffusionTimes times, DiffusionCharge* diffusion) noexcept {
+                              DiffusionTimes times, DiffusionCharge* diffusion,
+                              GummelPoonBranches* branches = nullptr) noexcept {
     BjtEvaluation out{};
     if (!std::isfinite(veb) || !std::isfinite(vcb)) {
         out.valid = false;
@@ -89,6 +90,8 @@ static BjtEvaluation evaluate(double veb, double vcb, const GummelPoonParams& p,
     out.valid = std::isfinite(out.f[0]) && std::isfinite(out.f[1]) &&
                 std::isfinite(out.df[0][0]) && std::isfinite(out.df[0][1]) &&
                 std::isfinite(out.df[1][0]) && std::isfinite(out.df[1][1]);
+    if constexpr (WithBranches)
+        *branches = {Icc, p.Ise * eem1, p.Isc * ecm1, 1.0 / factor};
     if constexpr (WithCharge) {
         // SPICE level 1 uses the ideal BE branch, normalized by qb in
         // forward bias. Reverse BC storage uses the unnormalized ideal branch.
@@ -111,6 +114,14 @@ BjtEvaluation evaluateGummelPoon(double veb, double vcb, const GummelPoonParams&
                                 DiffusionTimes times, DiffusionCharge& diffusion) noexcept {
     diffusion = {};
     return evaluate<true>(veb, vcb, p, times, &diffusion);
+}
+
+BjtEvaluation evaluateGummelPoon(double veb, double vcb, const GummelPoonParams& p,
+                                DiffusionTimes times, DiffusionCharge& diffusion,
+                                GummelPoonBranches& branches) noexcept {
+    diffusion = {};
+    branches = {};
+    return evaluate<true, true>(veb, vcb, p, times, &diffusion, &branches);
 }
 
 } // namespace rangemaster

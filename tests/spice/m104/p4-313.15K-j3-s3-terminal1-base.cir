@@ -1,0 +1,44 @@
+M10.4 p4-313.15K-j3-s3-terminal1 independently linearized common-emitter transistor
+VB base 0 DC -0.12181429307886882 AC 1
+VC coll 0 DC -4.1216691375240018 AC 0
+RRb base bi 2.234
+RRc coll ci 3.6149999999999998e-05
+RRe 0 ei 0.21529999999999999
+.param pi=3.1415926535897931
+.param tk=313.14999999999998 tr=296.45 kb=8.6173332621451788e-05
+.param logscale={3*ln(tk/tr)+0.66/kb*(1/tr-1/tk)}
+.param vt=0.025499999999999998*tk/tr
+.param iss=2.777e-05*exp(logscale)
+.param ise=3.0469999999999998e-06*exp(logscale/2.1179999999999999)
+.param isc=5.9200000000000001e-06*exp(logscale/1.383)
+.func If(v) {iss*(exp(v/(1.1419999999999999*vt))-1)}
+.func Ir(v) {iss*(exp(v/(1.135*vt))-1)}
+.func Ibe(v) {If(v)/156.69999999999999+ise*(exp(v/(2.1179999999999999*vt))-1)}
+.func Ibc(v) {Ir(v)/54.450000000000003+isc*(exp(v/(1.383*vt))-1)}
+.func Icc(a,b) {(1-a/54.100000000000001-b/19.93)*2/(1+sqrt(1+4*(If(a)/1.3220000000000001+Ir(b)/0.1225)))*(If(a)-Ir(b))}
+Btransport ei ci I={Icc(v(ei,bi),v(ci,bi))}
+Bemitter ei bi I={Ibe(v(ei,bi))}
+Bcollector ci bi I={Ibc(v(ci,bi))}
+.func invqb(a,b) {(1-a/54.100000000000001-b/19.93)*2/(1+sqrt(1+4*(If(a)/1.3220000000000001+Ir(b)/0.1225)))}
+Bqf qf 0 V={29999.999999999996*If(v(ei,bi))*(v(ei,bi)>0 ? (invqb(v(ei,bi),v(ci,bi))) : 1)}
+Bqr qr 0 V={300000*Ir(v(ci,bi))}
+Vsf qf nf 0
+Vsr qr nr 0
+Csf nf 0 1p
+Csr nr 0 1p
+Ff ei bi Vsf 1
+Fr ci bi Vsr 1
+BCcb qCcb 0 V={v(ci,bi)<.125 ? 37.5*(1-pow(1-v(ci,bi)/.25,2/3)) : 13.876480314471127+125.99210498948732*(v(ci,bi)-.125)+167.98947331931643*pow(v(ci,bi)-.125,2)}
+VCcb qCcb nCcb 0
+CCcb nCcb 0 1p
+FCcb ci bi VCcb 1
+.options reltol=1e-10 vntol=1e-12 abstol=1e-15 temp=27
+.control
+set wr_singlescale
+set wr_vecnames
+set numdgt=17
+ac dec 10 10 100meg
+wrdata reference.dat i(VB) i(VC)
+quit
+.endc
+.end

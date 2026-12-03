@@ -41,13 +41,17 @@ void snapshot(const char* label, RangemasterHandle* handle, bool v5, bool v6) {
 
 int main(int argc, char** argv) {
     const std::string_view mode = argc > 1 ? argv[1] : "v4";
-    const bool v6 = mode == "v6";
+    const bool v7 = mode == "v7";
+    const bool v6 = mode == "v6" || v7;
     const bool v5 = mode == "v5" || v6;
     std::cout << std::setprecision(17);
     const Handle handle(rangemaster_create(), rangemaster_destroy);
     auto* h = handle.get();
     require(h);
-    RangemasterStorageConfigC carrier{};
+    RangemasterCustomConfigC custom{};
+    custom.extensionVersion = 7;
+    custom.structSize = sizeof(custom);
+    auto& carrier = custom.storage;
     auto& junction = carrier.junction;
     auto& config = junction.thermal;
     config.extensionVersion = 4;
@@ -70,8 +74,13 @@ int main(int argc, char** argv) {
         carrier.tf = 10e-9;
         carrier.tr = 300e-9;
     }
+    if (v7) {
+        require(rangemaster_get_catalog_parameters(base.transistor, &custom.profile) == 1);
+        custom.profile.values[8] *= .85;
+    }
     const auto apply = [&] {
-        return v6 ? rangemaster_apply_storage_config(h, &carrier) :
+        return v7 ? rangemaster_apply_custom_config(h, &custom) :
+            v6 ? rangemaster_apply_storage_config(h, &carrier) :
             v5 ? rangemaster_apply_junction_config(h, &junction) : rangemaster_apply_thermal_config(h, &config);
     };
     if (v5) {
@@ -130,9 +139,18 @@ int main(int argc, char** argv) {
     rangemaster_process_f64(h, input.data(), output.data(), input.size());
     write("extended-audio", output);
     if (v6) {
+        if (v7) {
+            require(rangemaster_get_custom_config(h, &custom) == 1);
+            write("custom", std::to_array(custom.profile.values));
+            auto invalid = custom;
+            invalid.profile.values[12] = 0;
+            require(rangemaster_apply_custom_config(h, &invalid) != 1);
+            snapshot("invalid-custom", h, v5, v6);
+        }
         require(rangemaster_get_storage_config(h, &carrier) == 1);
         require(carrier.model == 3 && carrier.tf == 10e-9 && carrier.tr == 300e-9);
         require(rangemaster_apply_junction_config(h, &junction) == 1);
+        if (v7) require(rangemaster_get_custom_config(h, &custom) == 0);
         require(rangemaster_get_storage_config(h, &carrier) == 1 && carrier.model == 0);
         snapshot("import-v5", h, v5, v6);
     }
