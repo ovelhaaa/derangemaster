@@ -30,6 +30,8 @@ static_assert(offsetof(RangemasterConfigC, boostLinearApprox) == 100);
 struct RangemasterHandle {
     rangemaster::RangemasterEngine engine;
     rangemaster::ParameterState params;
+    rangemaster::ThermalConfiguration thermal{};
+    double preparedR2{}, targetVc{};
     rangemaster::NodeProbe lastProbe{};
     std::array<double, 5> lastCapVoltages{}, lastCapCurrents{};
     std::size_t lastCapCount{0};
@@ -50,21 +52,55 @@ void cacheCompletedBlock(RangemasterHandle* h) noexcept {
     h->lastCapCount = std::min(capacitorCount, h->lastCapVoltages.size());
 }
 
-int32_t applyCandidateUpdate(RangemasterHandle* handle,
-                             const rangemaster::ParameterState& cand) noexcept {
-    if (!handle) {
+bool decodeThermal(const RangemasterThermalConfigC& c, rangemaster::ThermalConfiguration& out) noexcept {
+    using rangemaster::inRangeFinite;
+    if (c.extensionVersion != 4 || c.structSize != sizeof(c) || c.modelVersion != 1 ||
+        c.rebiasVersion != 1 || c.model > 3 || c.biasMode > 1 ||
+        !inRangeFinite(c.temperatureK, 273.15, 333.15) ||
+        !inRangeFinite(c.transportActivationEv, 0, 1.5) ||
+        !inRangeFinite(c.emitterLeakageActivationEv, 0, 1.5) ||
+        !inRangeFinite(c.collectorLeakageActivationEv, 0, 1.5) ||
+        !inRangeFinite(c.transportExponent, -10, 10) ||
+        !inRangeFinite(c.emitterLeakageExponent, -10, 10) ||
+        !inRangeFinite(c.collectorLeakageExponent, -10, 10) ||
+        !inRangeFinite(c.betaExponent, -10, 10)) return false;
+    out = {static_cast<rangemaster::ThermalModel>(c.model), c.temperatureK,
+           {c.transportActivationEv, c.transportExponent, c.emitterLeakageActivationEv,
+            c.emitterLeakageExponent, c.collectorLeakageActivationEv, c.collectorLeakageExponent,
+            c.betaExponent}};
+    return true;
+}
+
+auto resolvedParameters(rangemaster::ParameterState p, double r2) noexcept {
+    if (r2 != 0.0) {
+        p.circuit.R2 = r2;
+        p.circuit.biasTrim = 1.0;
+    }
+    return p;
+}
+
+int32_t applyCandidateUpdate(RangemasterHandle* h, const rangemaster::ParameterState& cand,
+                             const rangemaster::ThermalConfiguration& thermal,
+                             double r2, double target) noexcept {
+    using namespace rangemaster;
+    if (!h || !validateParameterState(cand, h->sampleRate, h->maxBlockSize)) return 0;
+    const bool gp = cand.circuit.engine == EngineType::GummelPoonDC ||
+                    cand.circuit.engine == EngineType::GummelPoonAC;
+    if (!gp && (thermal.model != ThermalModel::Reference || r2 != 0.0)) return 0;
+    if (r2 != 0.0 && (!inRangeFinite(r2, 1000.0, 1e7) ||
+                      !inRangeFinite(target, -cand.circuit.Vcc, 0.0))) return 0;
+    const auto effective = resolvedParameters(cand, r2);
+    if (h->prepared && !h->engine.setParameters(effective, thermal, r2 != 0.0 ? &target : nullptr))
         return 0;
-    }
-    if (!rangemaster::validateParameterState(cand, handle->sampleRate, handle->maxBlockSize)) {
-        return 0;
-    }
-    if (handle->prepared) {
-        if (!handle->engine.setParameters(cand)) {
-            return 0;
-        }
-    }
-    handle->params = cand;
+    h->params = cand;
+    h->thermal = thermal;
+    h->preparedR2 = r2;
+    h->targetVc = target;
     return 1;
+}
+
+int32_t applyCandidateUpdate(RangemasterHandle* h, const rangemaster::ParameterState& cand) noexcept {
+    return h ? applyCandidateUpdate(h, cand, h->thermal, h->preparedR2, h->targetVc) : 0;
 }
 
 } // namespace
@@ -94,7 +130,8 @@ int32_t rangemaster_get_research_storage_state(const RangemasterHandle* h, uint3
 uint32_t rangemaster_get_config_abi_version(void) { return 1; }
 uint32_t rangemaster_get_config_struct_size(void) { return sizeof(RangemasterConfigC); }
 static int32_t applyFull(RangemasterHandle* h, const RangemasterConfigC* c,
-                         double capUf, double bypassOhms, uint32_t enabled, const rangemaster::PassivePickup* pickup=nullptr) {
+                         double capUf, double bypassOhms, uint32_t enabled, const rangemaster::PassivePickup* pickup=nullptr,
+                         const RangemasterThermalConfigC* thermal=nullptr) {
     if (!h || !c) return -1;
     if (c->abiVersion != 1 || c->structSize != sizeof(*c)) return -2;
     using namespace rangemaster;
@@ -140,7 +177,12 @@ static int32_t applyFull(RangemasterHandle* h, const RangemasterConfigC* c,
     p.circuit.R4 = c->loadOhms;
     p.circuit.potTaper = static_cast<PotTaper>(c->potTaper);
     p.circuit.boostLinearApprox = c->boostLinearApprox != 0;
-    return applyCandidateUpdate(h, p) ? 1 : -3;
+    ThermalConfiguration t{};
+    if (thermal && !decodeThermal(*thermal, t)) return -121;
+    const bool rebiased = thermal && thermal->biasMode == 1;
+    if (rebiased && !inRangeFinite(thermal->effectiveR2, 1000.0, 1e7)) return -122;
+    return applyCandidateUpdate(h, p, t, rebiased ? thermal->effectiveR2 : 0.0,
+                               rebiased ? thermal->targetVc : 0.0) ? 1 : -3;
 }
 int32_t rangemaster_apply_config(RangemasterHandle* h, const RangemasterConfigC* c) {
     // A legacy full configuration always selects the legacy nominal topology.
@@ -167,7 +209,8 @@ static_assert(offsetof(RangemasterSourceConfigC,toneOhms)==184);
 static_assert(offsetof(RangemasterSourceConfigC,tone)==192);
 static_assert(offsetof(RangemasterSourceConfigC,toneF)==200);
 
-int32_t rangemaster_apply_source_config(RangemasterHandle* h, const RangemasterSourceConfigC* c) {
+static int32_t applySource(RangemasterHandle* h, const RangemasterSourceConfigC* c,
+                           const RangemasterThermalConfigC* thermal) {
     if (!h || !c) return -1;
     if (c->extensionVersion!=3 || c->structSize!=sizeof(*c) || c->physical.extensionVersion!=2) return -2;
     if (c->passiveEnabled>1 || c->volumeTaper>2) return -120;
@@ -176,7 +219,69 @@ int32_t rangemaster_apply_source_config(RangemasterHandle* h, const RangemasterS
     g.windingOhms=c->windingOhms; g.inductanceH=c->inductanceH; g.parasiticF=c->parasiticF;
     g.volumeOhms=c->volumeOhms; g.volume=c->volume; g.toneOhms=c->toneOhms;
     g.tone=c->tone; g.toneF=c->toneF; g.cableF=c->cableF;
-    return applyFull(h,&c->physical.base,c->physical.emitterCapUf,c->physical.bypassOhms,c->physical.emitterBypassEnabled,&g);
+    return applyFull(h,&c->physical.base,c->physical.emitterCapUf,c->physical.bypassOhms,c->physical.emitterBypassEnabled,&g,thermal);
+}
+
+int32_t rangemaster_apply_source_config(RangemasterHandle* h, const RangemasterSourceConfigC* c) {
+    return applySource(h, c, nullptr);
+}
+
+static_assert(sizeof(RangemasterThermalConfigC) == 320);
+static_assert(offsetof(RangemasterThermalConfigC, temperatureK) == 240);
+
+int32_t rangemaster_apply_thermal_config(RangemasterHandle* h, const RangemasterThermalConfigC* c) {
+    return c ? applySource(h, &c->source, c) : -1;
+}
+
+int32_t rangemaster_get_thermal_config(const RangemasterHandle* h, RangemasterThermalConfigC* c) {
+    if (!h || !c) return -1;
+    if (c->extensionVersion != 4 || c->structSize != sizeof(*c)) return -2;
+    const auto rc = rangemaster_get_source_config(h, &c->source);
+    if (rc != 1) return rc;
+    const auto& t = h->thermal;
+    c->modelVersion = c->rebiasVersion = 1;
+    c->model = static_cast<uint32_t>(t.model);
+    c->biasMode = h->preparedR2 != 0.0;
+    c->temperatureK = t.temperatureK;
+    c->targetVc = h->targetVc;
+    c->effectiveR2 = resolvedParameters(h->params, h->preparedR2).circuit.effectiveR2();
+    const auto& k = t.coefficients;
+    c->transportActivationEv = k.transportActivationEv;
+    c->transportExponent = k.transportExponent;
+    c->emitterLeakageActivationEv = k.emitterLeakageActivationEv;
+    c->emitterLeakageExponent = k.emitterLeakageExponent;
+    c->collectorLeakageActivationEv = k.collectorLeakageActivationEv;
+    c->collectorLeakageExponent = k.collectorLeakageExponent;
+    c->betaExponent = k.betaExponent;
+    return 1;
+}
+
+int32_t rangemaster_find_thermal_r2(const RangemasterHandle* h, const RangemasterThermalConfigC* c,
+                                  double minR2, double maxR2, double* out) {
+    rangemaster::ThermalConfiguration thermal{};
+    if (!h || !h->prepared || !c || !out || !decodeThermal(*c, thermal)) return -2;
+    const auto result = h->engine.circuit().findThermalR2(thermal, c->targetVc, minR2, maxR2);
+    if (result.status != rangemaster::RebiasStatus::Success)
+        return -1 - static_cast<int32_t>(result.status);
+    out[0] = result.effectiveR2;
+    out[1] = result.collectorVoltage;
+    return 1;
+}
+
+int32_t rangemaster_get_thermal_state(const RangemasterHandle* h, double* out, uint32_t count) {
+    using namespace rangemaster;
+    if (!h || !out || !h->prepared || count < 14) return 0;
+    const auto& circuit = h->engine.circuit();
+    const auto& gp = circuit.effectiveGummelPoon();
+    const auto reference = circuit.transistorProfile().referenceTempK;
+    const std::array values{h->thermal.temperatureK,
+        h->thermal.model == ThermalModel::Reference ? reference : h->thermal.temperatureK,
+        reference, gp.Vt, gp.Is, gp.Ise, gp.Isc, gp.betaF, gp.betaR,
+        h->params.circuit.effectiveR2(), circuit.parameters().effectiveR2(),
+        h->targetVc, h->preparedR2 != 0.0 ? circuit.dcOperatingPoint().vc - h->targetVc : 0.0,
+        h->preparedR2 != 0.0 ? 1.0 : 0.0};
+    std::copy(values.begin(), values.end(), out);
+    return 1;
 }
 int32_t rangemaster_get_source_config(const RangemasterHandle* h, RangemasterSourceConfigC* c) {
     if (!h || !c) return -1;
@@ -242,7 +347,9 @@ int32_t rangemaster_prepare(RangemasterHandle* handle, double sampleRateHz, uint
     if (!rangemaster::validateParameterState(handle->params, sampleRateHz, maxBlockSize)) {
         return 0;
     }
-    if (!handle->engine.prepare(sampleRateHz, maxBlockSize, handle->params)) {
+    if (!handle->engine.prepare(sampleRateHz, maxBlockSize,
+                                resolvedParameters(handle->params, handle->preparedR2), handle->thermal,
+                                handle->preparedR2 != 0.0 ? &handle->targetVc : nullptr)) {
         return 0;
     }
     handle->sampleRate = sampleRateHz;

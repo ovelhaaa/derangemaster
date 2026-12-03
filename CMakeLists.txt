@@ -11,6 +11,7 @@ option(RANGEMASTER_BUILD_WASM "Build WebAssembly module via Emscripten" OFF)
 
 set(RANGEMASTER_CORE_SOURCES
     src/dsp/components/TransistorProfiles.cpp
+    src/dsp/components/ThermalModels.cpp
     src/dsp/components/EbersMoll.cpp
     src/dsp/components/GummelPoon.cpp
     src/dsp/solver/NewtonSolver.cpp
@@ -51,11 +52,21 @@ if(RANGEMASTER_BUILD_WASM)
         "-sINITIAL_MEMORY=16777216"
         "-sALLOW_MEMORY_GROWTH=0"
         "-sEXPORTED_RUNTIME_METHODS=[\"HEAPF32\",\"HEAPF64\",\"cwrap\",\"ccall\"]"
-        "-sEXPORTED_FUNCTIONS=[\"_rangemaster_set_research_integration\",\"_rangemaster_get_research_damping_samples\",\"_rangemaster_get_research_events\",\"_rangemaster_get_research_matrix_builds\",\"_rangemaster_get_research_storage_state\",\"_rangemaster_apply_source_config\",\"_rangemaster_get_source_config\",\"_rangemaster_get_source_probe\",\"_malloc\",\"_free\",\"_rangemaster_get_dynamic_state\",\"_rangemaster_get_physical_config\",\"_rangemaster_apply_physical_config\",\"_rangemaster_apply_config\",\"_rangemaster_get_config\",\"_rangemaster_get_config_abi_version\",\"_rangemaster_get_config_struct_size\",\"_rangemaster_create\",\"_rangemaster_destroy\",\"_rangemaster_prepare\",\"_rangemaster_reset\",\"_rangemaster_reset_diagnostics\",\"_rangemaster_process_f64\",\"_rangemaster_process_f32\",\"_rangemaster_set_engine\",\"_rangemaster_set_transistor\",\"_rangemaster_set_transistor_by_name\",\"_rangemaster_set_oversampling\",\"_rangemaster_set_boost\",\"_rangemaster_set_pot_taper\",\"_rangemaster_set_boost_linear_approx\",\"_rangemaster_set_input_volts\",\"_rangemaster_set_output_ref_volts\",\"_rangemaster_set_output_trim_db\",\"_rangemaster_set_range_nf\",\"_rangemaster_set_source_ohms\",\"_rangemaster_set_load_ohms\",\"_rangemaster_set_supply_volts\",\"_rangemaster_set_bias_trim\",\"_rangemaster_set_solver_profile\",\"_rangemaster_set_gp_ablation\",\"_rangemaster_get_sample_rate\",\"_rangemaster_get_internal_sample_rate\",\"_rangemaster_get_latency_samples\",\"_rangemaster_get_matrix_rebuild_count\",\"_rangemaster_get_conditioning\",\"_rangemaster_get_diagnostics\",\"_rangemaster_get_dc_operating_point\"]"
+        "-sEXPORTED_FUNCTIONS=[\"_rangemaster_apply_thermal_config\",\"_rangemaster_get_thermal_config\",\"_rangemaster_find_thermal_r2\",\"_rangemaster_get_thermal_state\",\"_rangemaster_set_research_integration\",\"_rangemaster_get_research_damping_samples\",\"_rangemaster_get_research_events\",\"_rangemaster_get_research_matrix_builds\",\"_rangemaster_get_research_storage_state\",\"_rangemaster_apply_source_config\",\"_rangemaster_get_source_config\",\"_rangemaster_get_source_probe\",\"_malloc\",\"_free\",\"_rangemaster_get_dynamic_state\",\"_rangemaster_get_physical_config\",\"_rangemaster_apply_physical_config\",\"_rangemaster_apply_config\",\"_rangemaster_get_config\",\"_rangemaster_get_config_abi_version\",\"_rangemaster_get_config_struct_size\",\"_rangemaster_create\",\"_rangemaster_destroy\",\"_rangemaster_prepare\",\"_rangemaster_reset\",\"_rangemaster_reset_diagnostics\",\"_rangemaster_process_f64\",\"_rangemaster_process_f32\",\"_rangemaster_set_engine\",\"_rangemaster_set_transistor\",\"_rangemaster_set_transistor_by_name\",\"_rangemaster_set_oversampling\",\"_rangemaster_set_boost\",\"_rangemaster_set_pot_taper\",\"_rangemaster_set_boost_linear_approx\",\"_rangemaster_set_input_volts\",\"_rangemaster_set_output_ref_volts\",\"_rangemaster_set_output_trim_db\",\"_rangemaster_set_range_nf\",\"_rangemaster_set_source_ohms\",\"_rangemaster_set_load_ohms\",\"_rangemaster_set_supply_volts\",\"_rangemaster_set_bias_trim\",\"_rangemaster_set_solver_profile\",\"_rangemaster_set_gp_ablation\",\"_rangemaster_get_sample_rate\",\"_rangemaster_get_internal_sample_rate\",\"_rangemaster_get_latency_samples\",\"_rangemaster_get_matrix_rebuild_count\",\"_rangemaster_get_conditioning\",\"_rangemaster_get_diagnostics\",\"_rangemaster_get_dc_operating_point\"]"
     )
 endif()
 
 if(RANGEMASTER_BUILD_TOOLS AND NOT RANGEMASTER_BUILD_WASM)
+    add_executable(m101-dc-sweep tools/analysis/m101_dc_sweep.cpp)
+    target_link_libraries(m101-dc-sweep PRIVATE rangemaster_core)
+    add_executable(m101-abi-fixture tools/analysis/m101_abi_fixture.cpp)
+    target_link_libraries(m101-abi-fixture PRIVATE rangemaster_c_api)
+    add_executable(m101-thermal-bench tools/analysis/m101_bench.cpp)
+    target_link_libraries(m101-thermal-bench PRIVATE rangemaster_core)
+    add_executable(m101-lab tools/analysis/m101_lab.cpp)
+    target_link_libraries(m101-lab PRIVATE rangemaster_core)
+    add_executable(m101-sensitivity tools/analysis/m101_sensitivity.cpp)
+    target_link_libraries(m101-sensitivity PRIVATE rangemaster_core)
     add_executable(m91-baseline-probe tests/regression/m91_baseline_probe.cpp)
     target_link_libraries(m91-baseline-probe PRIVATE rangemaster_core)
     add_executable(m91-bench tools/analysis/m91_bench.cpp)
@@ -78,6 +89,12 @@ endif()
 
 if(RANGEMASTER_BUILD_TESTS AND NOT RANGEMASTER_BUILD_WASM)
     enable_testing()
+    add_executable(test_thermal tests/unit/test_thermal.cpp)
+    target_link_libraries(test_thermal PRIVATE rangemaster_core)
+    add_test(NAME unit.thermal COMMAND test_thermal)
+    add_executable(test_thermal_circuit tests/circuit/test_thermal_circuit.cpp)
+    target_link_libraries(test_thermal_circuit PRIVATE rangemaster_core)
+    add_test(NAME circuit.thermal COMMAND test_thermal_circuit)
     add_executable(test_m91_integration tests/numerical/test_m91_integration.cpp)
     target_link_libraries(test_m91_integration PRIVATE rangemaster_c_api)
     add_test(NAME numerical.m91_integration COMMAND test_m91_integration)

@@ -2,6 +2,7 @@
 #include <cmath>
 #include <fstream>
 #include <iostream>
+#include <string_view>
 using namespace rangemaster;
 int main(int argc,char** argv) {
  if(argc<2)return 1;
@@ -19,7 +20,18 @@ int main(int argc,char** argv) {
   p.circuit.C1=range;p.circuit.bypassOhms=character;p.oversampling=os;
   RangemasterEngine engine;if(!engine.prepare(fs,128,p))return 2;
 #ifndef M91_BASELINE
-  if(argc>2&&!engine.setResearchIntegration(1,20.833333333,1))return 3;
+  if (argc > 2) {
+   const std::string_view mode(argv[2]);
+   if (mode == "enabled") {
+    if (!engine.setResearchIntegration(1,20.833333333,1)) return 3;
+   } else {
+    if (mode != "T1" && mode != "T2" && mode != "T3") return 5;
+    ThermalConfiguration thermal{};
+    thermal.model = static_cast<ThermalModel>(mode[1] - '0');
+    thermal.temperatureK = getTransistorProfile(p.circuit.transistor).referenceTempK;
+    if (!engine.setThermalConfiguration(thermal)) return 6;
+   }
+  }
 #endif
   for(int i=0;i<512;++i) {
    double y=engine.processSample(.4*(std::sin(i*.057)+.2*std::sin(i*.139)));

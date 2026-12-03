@@ -1,3 +1,4 @@
+import { THERMAL_EXPERIMENTS } from '../state/m101Candidates';
 import { pickupListening } from '../state/pickups';
 import { M8_CANDIDATES } from '../state/m8Candidates';
 import { M81_PRESETS } from '../state/m81Candidates';
@@ -25,6 +26,7 @@ export const LISTENING_SESSIONS: Array<{ title: string; note: string; candidates
   { title: 'Pickup Loading & Guitar Cleanup', note: 'Experiments A-E: buffered/passive, physical volume versus equal digital attenuation (set Drive manually), pickup, cable and Character. Same excitation approximation and monitoring. Start Raw Level; repeat RMS Match and Blind Test. No musical winner selected.', candidates: pickupListening(base()) },
   { title: 'Continuous Character & Voicing', note: 'Exploratory, not approved. Character: compare 100/220/470 Ω to original. Bias: Sweet Bias. Range/Wide Drive: Midrange and Wide. Monitoring: explicitly compare linear reference and minimum-phase Balanced using the cabinet buttons; monitoring is not hidden in a DSP preset. Use Blind Test, ties and no audible difference.', candidates: [M81_PRESETS[0],M81_PRESETS[2],M81_PRESETS[3],M81_PRESETS[1],M81_PRESETS[4],M81_PRESETS[5], M81_PRESETS[6]] },
   { title: 'Dynamic Controls & Transition Quality', note: 'A: Character on sustained notes. B: Volume cleanup. C: Tone on chords. D: Range/pickup/transistor structural changes. E: original versus Research integrator policy. Set policy manually in Research; use identical input/monitoring. Policies are session-only, not A/B slot presets. Record clicks, zipper noise, responsiveness, attacks, naturalness and ties; no universal artifact-free claim.', candidates: [{name:'Original reference',config:base()},{name:'Same circuit for manual Research comparison',config:base()}] },
+  ...THERMAL_EXPERIMENTS,
 ];
 
 export const ListeningSession: React.FC<{ context: Record<string, unknown>; onCompare: (a: DspSlotConfig, b: DspSlotConfig) => void }> = ({ onCompare, context }) => {
@@ -49,7 +51,7 @@ export const ListeningSession: React.FC<{ context: Record<string, unknown>; onCo
       <p>{current.note}</p>
       <select aria-label="Listening candidate" value={candidate} onChange={e => { setCandidate(Number(e.target.value)); setRatings({}); }}>{current.candidates.map((c, i) => <option key={c.name} value={i}>{c.name}</option>)}</select>
       <button className="btn" onClick={() => onCompare(current.candidates[0].config, current.candidates[candidate].config)}>Load baseline A / candidate B</button>
-      <select aria-label="Listening preference" value={preference} onChange={e => setPreference(e.target.value)}><option value="tie">Tie / no audible difference</option><option value="A">Prefer baseline A</option><option value="B">Prefer candidate B</option><option value="undecided">Undecided / partial session</option></select>
+      <select aria-label="Listening preference" value={preference} onChange={e => setPreference(e.target.value)}><option value="tie">Tie</option><option value="no-difference">No audible difference</option><option value="A">Prefer baseline A</option><option value="B">Prefer candidate B</option><option value="undecided">Undecided / partial session</option></select>
       {['Distortion Character','Pickup Loading & Guitar Cleanup','Dynamic Controls & Transition Quality'].includes(current.title) && <div style={{display:'flex',gap:12,flexWrap:'wrap'}}>{CHARACTER_RATINGS.map(name=><label key={name}>{name}<select aria-label={name} value={ratings[name] || ''} onChange={e=>setRatings({...ratings,[name]:e.target.value})}><option value="">Not assessed</option><option>A stronger</option><option>B stronger</option><option>No audible difference</option><option>Undecided</option></select></label>)}</div>}
       <textarea aria-label="Listening notes" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Clarity, dynamics, articulation, treble aggression, body, saturation, pick attack, chords, amplifier interaction…" />
       <button className="btn" onClick={save}>Save locally ({log.length})</button>

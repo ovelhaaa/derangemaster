@@ -100,3 +100,10 @@ M9 adds a hypothetical passive electrical source, not a physical string/magnetic
 ## M9.1 qualification boundary
 
 Localized BE reduces selected matched-reference Character transition errors; it is experimental and does not establish universal absence of clicks or musical approval. Original integration remains the production default. Full nonlinear SPICE coverage of the transistor/source/Range catalog, alternative slew laws, total nonlinear energy accounting, automation sidebands and broader long real-time browser soak coverage remain partial (selected ten-minute Chromium Legacy 4x and passive 8x runs passed). Ideal Volume/Tone endpoints still use structural replay and can respond more slowly. The 16,384-sample warmup remains conservative rather than an automatically shortened pole estimate. See [M9.1 implementation and acceptance status](M91_IMPLEMENTATION_REPORT.md).
+
+
+## M10.1B thermal qualification boundary
+
+Junction temperature is externally imposed. Published profiles supply the nominal parameters, while the thermal coefficients are common engineering hypotheses. Breakdown, self-heating and temperature-dependent junction capacitance remain outside this model. The sampled R2 scan can miss tangency and narrowly spaced roots. Ambiguous, unresolved and invalid transactions preserve the active configuration. A collector-voltage match also changes the input network through R2. [Thermal catalog](M101_THERMAL_PROFILE_CATALOG.md) · [Rebias evidence](M101_REBIAS_ALGORITHM.md)
+
+Headless callback timing includes reported deadline overruns. It supplies no physical playback dropout count. High-amplitude transient SPICE comparison shows larger residuals at the nominal internal rate than at its doubled rate. Pickup-resonance and temperature/Character results apply to selected source networks, and the output package uses a synthetic DI. Subjective audition is pending. [Numerical evidence](M101_NUMERICAL_VALIDATION.md) · [Listening guide](M101_LISTENING_GUIDE.md)

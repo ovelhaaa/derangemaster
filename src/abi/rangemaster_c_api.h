@@ -54,6 +54,26 @@ int32_t rangemaster_apply_source_config(RangemasterHandle*, const RangemasterSou
 int32_t rangemaster_get_source_probe(const RangemasterHandle*, double*, uint32_t);
 int32_t rangemaster_get_physical_config(const RangemasterHandle*, RangemasterPhysicalConfigC*);
 int32_t rangemaster_apply_physical_config(RangemasterHandle*, const RangemasterPhysicalConfigC*);
+// Full laboratory configuration, extension v4. Base biasTrim is the
+// reference trim; an explicitly prepared R2 is applied in Rebiased mode.
+typedef struct RangemasterThermalConfigC {
+    RangemasterSourceConfigC source;
+    uint32_t extensionVersion, structSize, modelVersion, rebiasVersion;
+    uint32_t model, biasMode;
+    double temperatureK, targetVc, effectiveR2;
+    double transportActivationEv, transportExponent;
+    double emitterLeakageActivationEv, emitterLeakageExponent;
+    double collectorLeakageActivationEv, collectorLeakageExponent, betaExponent;
+} RangemasterThermalConfigC;
+int32_t rangemaster_apply_thermal_config(RangemasterHandle*, const RangemasterThermalConfigC*);
+int32_t rangemaster_get_thermal_config(const RangemasterHandle*, RangemasterThermalConfigC*);
+// Control thread only. Returns 1 or -(1 + RebiasStatus). Writes R2 and Vc on success.
+int32_t rangemaster_find_thermal_r2(const RangemasterHandle*, const RangemasterThermalConfigC*,
+                                  double minR2, double maxR2, double* result);
+// Requested K, applied K, reference K, Vt, Is, Ise, Isc, betaF, betaR,
+// reference R2, effective R2, target Vc, residual Vc, biasMode.
+int32_t rangemaster_get_thermal_state(const RangemasterHandle*, double* out, uint32_t count);
+
 // Research API v1, independent of preset/config ABI versions 1/2/3.
 int32_t rangemaster_set_research_integration(RangemasterHandle*, uint32_t version, double microseconds, double theta);
 double rangemaster_get_research_damping_samples(const RangemasterHandle*);

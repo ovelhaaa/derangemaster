@@ -29,9 +29,19 @@ bool RangemasterEngine::setResearchIntegration(unsigned version, double us, doub
     researchMicroseconds_=us;researchTheta_=theta;return true;
 }
 
+bool RangemasterEngine::setThermalConfiguration(const ThermalConfiguration& config) noexcept {
+    return prepared_ && circuit_.setThermalConfiguration(config);
+}
+
 bool RangemasterEngine::prepare(double sampleRateHz,
                                 std::size_t maxBlockSize,
                                 const ParameterState& params) noexcept {
+    return prepare(sampleRateHz, maxBlockSize, params, circuit_.thermalConfiguration());
+}
+
+bool RangemasterEngine::prepare(double sampleRateHz, std::size_t maxBlockSize,
+                                const ParameterState& params, const ThermalConfiguration& thermal,
+                                const double* targetVc) noexcept {
     if (!validateParameterState(params, sampleRateHz, maxBlockSize)) {
         return false;
     }
@@ -42,7 +52,7 @@ bool RangemasterEngine::prepare(double sampleRateHz,
 
     RangemasterCircuit candCircuit{};
     candCircuit.setSolverProfile(circuit_.solverProfile());
-    if (!candCircuit.prepare(internalFs, params.circuit)) {
+    if (!candCircuit.prepare(internalFs, params.circuit, thermal, targetVc)) {
         return false;
     }
 
@@ -82,6 +92,11 @@ bool RangemasterEngine::reset() noexcept {
 }
 
 bool RangemasterEngine::setParameters(const ParameterState& params) noexcept {
+    return setParameters(params, circuit_.thermalConfiguration());
+}
+
+bool RangemasterEngine::setParameters(const ParameterState& params, const ThermalConfiguration& thermal,
+                                      const double* targetVc) noexcept {
     if (!prepared_) {
         return false;
     }
@@ -95,7 +110,9 @@ bool RangemasterEngine::setParameters(const ParameterState& params) noexcept {
     }
 
     // Category A: Digital gain-only change -> zero matrix rebuild, zero DC recalculation
-    if (params.oversampling == params_.oversampling && params.circuit == params_.circuit) {
+    if (params.oversampling == params_.oversampling && params.circuit == params_.circuit &&
+        thermal == circuit_.thermalConfiguration()) {
+        if (targetVc && !(std::abs(circuit_.dcOperatingPoint().vc - *targetVc) <= 1e-6)) return false;
         params_.inputVolts = params.inputVolts;
         params_.outputRefVolts = params.outputRefVolts;
         params_.outputTrimDb = params.outputTrimDb;
@@ -112,7 +129,7 @@ bool RangemasterEngine::setParameters(const ParameterState& params) noexcept {
 
         RangemasterCircuit candCircuit{};
         candCircuit.setSolverProfile(circuit_.solverProfile());
-        if (!candCircuit.prepare(internalFs, params.circuit)) {
+        if (!candCircuit.prepare(internalFs, params.circuit, thermal, targetVc)) {
             return false;
         }
 
@@ -126,7 +143,7 @@ bool RangemasterEngine::setParameters(const ParameterState& params) noexcept {
     }
 
     // Category B / Circuit structural change without oversampling change -> transactional circuit update
-    if (!circuit_.updateParameters(params.circuit)) {
+    if (!circuit_.updateParameters(params.circuit, thermal, targetVc)) {
         return false;
     }
 

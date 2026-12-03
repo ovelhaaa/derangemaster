@@ -59,6 +59,16 @@ struct NodalDkMatrices {
 
 // Qualification harness: same source stamps, explicit known test load, no BJT.
 NodalDkMatrices buildPassivePickupTestMatrices(const PassivePickup&, double loadOhms, double fs) noexcept;
+struct DcBiasMatrices {
+    std::array<double, 2> p{};
+    double f[2][2]{};
+    double collectorSupply{};
+    double collectorCurrent[2]{};
+    bool valid{};
+};
+
+DcBiasMatrices buildDcBiasMatrices(const CircuitParameters& params, const TransistorProfile& profile) noexcept;
+
 NodalDkMatrices buildNodalDkMatrices(const CircuitParameters& params,
                                      const TransistorProfile& profile,
                                      double sampleRateHz, double theta = 0.5) noexcept;

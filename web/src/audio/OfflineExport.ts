@@ -5,6 +5,7 @@ import {
   applyFullConfigToHandle,
   RangemasterWasmModule,
   readDcOpFromPtr,
+  readThermalState,
   readDiagnosticsFromPtr,
 } from '../wasm/rangemasterWasm';
 import { DspSlotConfig, MonitorMode } from '../state/types';
@@ -106,6 +107,7 @@ export async function exportWavAndManifest(
   let rendered = new Float32Array(new ArrayBuffer(inputSamples.length * 4));
   let diag: ReturnType<typeof readDiagnosticsFromPtr> | null = null;
   let dcOp: ReturnType<typeof readDcOpFromPtr> | null = null;
+  let thermalState: ReturnType<typeof readThermalState>;
   let latencySamples = 0;
 
   if (opts.target === 'dry') {
@@ -145,6 +147,7 @@ export async function exportWavAndManifest(
     M._rangemaster_get_dc_operating_point(h, dcPtr);
     diag = readDiagnosticsFromPtr(M, diagPtr);
     dcOp = readDcOpFromPtr(M, dcPtr);
+    if (opts.slotConfig.thermal) thermalState = readThermalState(M, h, dcPtr);
 
     M._free(inPtr);
     M._free(outPtr);
@@ -205,6 +208,8 @@ export async function exportWavAndManifest(
     },
     dsp_configuration: opts.slotConfig,
     dc_operating_point: dcOp,
+    thermal_extension_version: opts.slotConfig.thermal ? 4 : undefined,
+    thermal_effective: thermalState,
     solver_diagnostics: diag,
     peak_float32: maxAbs,
     exported_at_iso: new Date().toISOString(),

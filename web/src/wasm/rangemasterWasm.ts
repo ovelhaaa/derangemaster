@@ -8,6 +8,8 @@ import {
   DspSlotConfig,
   ENGINE_META,
   SolverDiagnostics,
+  ThermalConfig,
+  ThermalState,
 } from '../state/types';
 import { getTransistorMeta } from '../state/transistors';
 
@@ -17,6 +19,9 @@ export interface RangemasterWasmModule {
   _rangemaster_get_research_events(h: number): number;
   _rangemaster_get_research_matrix_builds(h: number): number;
   _rangemaster_get_research_storage_state(h: number, version: number, ptr: number, count: number): number;
+  _rangemaster_apply_thermal_config(h: number, ptr: number): number;
+  _rangemaster_find_thermal_r2(h: number, ptr: number, minR2: number, maxR2: number, out: number): number;
+  _rangemaster_get_thermal_state(h: number, ptr: number, count: number): number;
   _rangemaster_get_source_config(h: number, ptr: number): number;
   _rangemaster_apply_source_config(h: number, ptr: number): number;
   _rangemaster_get_source_probe(h: number, ptr: number, count: number): number;
@@ -97,11 +102,12 @@ export function applyFullConfigToHandle(
   if (M._rangemaster_get_config_abi_version() !== 1 || M._rangemaster_get_config_struct_size() !== 104) {
     return { ok: false, error: 'Configuration ABI mismatch; rebuild WASM' };
   }
-  const ptr = M._malloc(216);
+  const bytes = cfg.thermal === undefined ? 216 : 320;
+  const ptr = M._malloc(bytes);
   if (!ptr) return { ok: false, error: 'Configuration allocation failed' };
   try {
     writeConfig(new DataView(M.HEAPU8.buffer, ptr, 104), cfg);
-    const v = new DataView(M.HEAPU8.buffer, ptr, 216);
+    const v = new DataView(M.HEAPU8.buffer, ptr, bytes);
     const cap = cfg.emitterCapUf === undefined ? 47 : cfg.emitterCapUf, ohms = cfg.bypassOhms === undefined ? 0 : cfg.bypassOhms;
     if (![cap, ohms].every(Number.isFinite) || (cfg.emitterBypassEnabled !== undefined && typeof cfg.emitterBypassEnabled !== 'boolean')) throw new Error('Invalid emitter configuration');
     v.setFloat64(104, cap, true); v.setFloat64(112, ohms, true);
@@ -112,15 +118,74 @@ export function applyFullConfigToHandle(
     [g.windingOhms,g.inductanceH,g.parasiticF,g.volumeOhms,g.volume,g.toneOhms,g.tone,g.toneF,g.cableF].forEach((x,i)=>{
       if(!Number.isFinite(x))throw new Error('Invalid pickup value');v.setFloat64(144+8*i,x,true);
     });
-    const rc = M._rangemaster_apply_source_config(h, ptr);
+    if (cfg.thermal !== undefined) writeThermal(v, cfg.thermal);
+    const rc = cfg.thermal === undefined ? M._rangemaster_apply_source_config(h, ptr) :
+      M._rangemaster_apply_thermal_config(h, ptr);
     return rc === 1 ? { ok: true } : { ok: false, error: `Configuration rejected: ${CONFIG_FIELDS[-rc - 100] ?? 'ABI/core failure'} (${rc})` };
   } catch (err) {
     return { ok: false, error: String(err) };
   } finally { M._free(ptr); }
 }
 
+function writeThermal(v: DataView, t: ThermalConfig): void {
+  if (!t || t.modelVersion !== 1 || t.rebiasVersion !== 1 || ![0, 1, 2, 3].includes(t.model) ||
+      !['uncompensated', 'rebiased'].includes(t.bias?.mode)) throw new Error('Invalid thermal configuration/version');
+  const c = t.coefficients;
+  const { bias } = t;
+  const rebiased = bias.mode === 'rebiased';
+  [4, 320, t.modelVersion, t.rebiasVersion, t.model, rebiased ? 1 : 0]
+    .forEach((x, i) => v.setUint32(216 + 4*i, x, true));
+  [t.temperatureK, rebiased ? bias.targetVc : 0, rebiased ? bias.effectiveR2 : 0,
+    c.transportActivationEv, c.transportExponent, c.emitterLeakageActivationEv, c.emitterLeakageExponent,
+    c.collectorLeakageActivationEv, c.collectorLeakageExponent, c.betaExponent].forEach((x, i) => {
+    if (!Number.isFinite(x)) throw new Error('Invalid thermal value');
+    v.setFloat64(240 + 8*i, x, true);
+  });
+}
+
+export function readThermalState(M: RangemasterWasmModule, h: number, ptr: number): ThermalState | undefined {
+  if (M._rangemaster_get_thermal_state(h, ptr, 14) !== 1) return undefined;
+  const [requestedK, appliedK, referenceK, vt, is, ise, isc, betaF, betaR, referenceR2, effectiveR2,
+    targetVc, residualVc, rebiased] = new Float64Array(M.HEAPF64.buffer, ptr, 14);
+  return { requestedK, appliedK, referenceK, vt, is, ise, isc, betaF, betaR, referenceR2, effectiveR2,
+    targetVc, residualVc, rebiased: rebiased !== 0 };
+}
+
+// Uses the auxiliary WASM instance after an explicit Apply gesture.
+export function prepareThermalRebias(M: RangemasterWasmModule, cfg: DspSlotConfig, thermal: ThermalConfig,
+                                    rate: number, targetOverride?: number): ThermalConfig {
+  const h = M._rangemaster_create(), ptr = M._malloc(448);
+  try {
+    if (!h || !ptr) throw new Error('Thermal analysis allocation failed');
+    M._rangemaster_set_solver_profile(h, 0);
+    const applied = applyFullConfigToHandle(M, h, { ...cfg, thermal: undefined });
+    if (!applied.ok || M._rangemaster_prepare(h, rate, 128) !== 1) {
+      throw new Error(applied.error ?? 'Reference circuit preparation failed');
+    }
+    M._rangemaster_get_dc_operating_point(h, ptr + 320);
+    const targetVc = targetOverride ?? readDcOpFromPtr(M, ptr + 320).vc;
+    writeThermal(new DataView(M.HEAPU8.buffer, ptr, 320), {
+      ...thermal, bias: { mode: 'rebiased', targetVc, effectiveR2: 0 },
+    });
+    const status = M._rangemaster_find_thermal_r2(h, ptr, 30000, 100000, ptr + 320);
+    if (status !== 1) {
+      const reason = ['invalid request', 'DC candidate failed', 'multiple sampled solutions', 'outside supply rails',
+        'refinement exhausted', 'no root resolved in 30 to 100 kilohms'][-status - 2];
+      throw new Error(`Rebias rejected: ${reason ?? status}`);
+    }
+    const effectiveR2 = M.HEAPF64[(ptr + 320)/8];
+    const config: ThermalConfig = { ...thermal, bias: { mode: 'rebiased', targetVc, effectiveR2 } };
+    const verified = applyFullConfigToHandle(M, h, { ...cfg, thermal: config });
+    if (!verified.ok) throw new Error(verified.error);
+    return config;
+  } finally {
+    if (ptr) M._free(ptr);
+    if (h) M._rangemaster_destroy(h);
+  }
+}
+
 export const CONFIG_FIELDS = ['abiVersion', 'structSize', 'engine', 'transistor', 'oversampling', 'gpAblationMask',
-  'boost', 'rangeNf', 'inputVolts', 'outputRefVolts', 'outputTrimDb', 'biasTrim', 'supplyVolts', 'sourceOhms', 'loadOhms', 'potTaper', 'boostLinearApprox', 'emitterCapUf', 'bypassOhms', 'emitterBypassEnabled'];
+  'boost', 'rangeNf', 'inputVolts', 'outputRefVolts', 'outputTrimDb', 'biasTrim', 'supplyVolts', 'sourceOhms', 'loadOhms', 'potTaper', 'boostLinearApprox', 'emitterCapUf', 'bypassOhms', 'emitterBypassEnabled', 'pickup', 'thermal model or coefficients', 'effective R2'];
 export const CONFIG_OFFSETS = [0, 4, 8, 12, 16, 20, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 100];
 export function writeConfig(v: DataView, cfg: DspSlotConfig): void {
   // Do not silently substitute an unknown imported engine/transistor.

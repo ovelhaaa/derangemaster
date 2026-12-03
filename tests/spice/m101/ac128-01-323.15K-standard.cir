@@ -1,0 +1,23 @@
+M101 standard ngspice PNP comparison
+.temp 50
+Vcc rail 0 -9
+R1 base rail 470k
+R2 base 0 68k
+R3 emit 0 3.9k
+Rpot coll rail 10k
+Q1 coll base emit germanium
+.model germanium PNP (IS=2.777e-05 BF=156.69999999999999 BR=54.450000000000003
++ NF=1.1419999999999999 NR=1.135 VAF=19.93 VAR=54.100000000000001
++ IKF=1.3220000000000001 IKR=0.1225 ISE=3.0469999999999998e-06 ISC=5.9200000000000001e-06
++ NE=2.1179999999999999 NC=1.383 RB=2.234 RE=0.21529999999999999 RC=3.6149999999999998e-05
++ TNOM=23.3 EG=0.66 XTI=3 XTB=0)
+.options reltol=1e-9 abstol=1e-13 vntol=1e-10
+.control
+set wr_singlescale
+set wr_vecnames
+set numdgt=17
+op
+wrdata dc.dat v(base) v(emit) v(coll)
+quit
+.endc
+.end

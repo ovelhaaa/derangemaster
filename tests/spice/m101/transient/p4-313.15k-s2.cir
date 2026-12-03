@@ -1,0 +1,51 @@
+M101B independent nonlinear thermal transient
+.param pi=3.1415926535897931
+.param tk=313.14999999999998 tr=296.45 kb=8.6173332621451788e-05
+.param logscale={3*ln(tk/tr)+0.66/kb*(1/tr-1/tk)}
+.param vt=0.025499999999999998*tk/tr
+.param iss=2.777e-05*exp(logscale)
+.param ise=3.0469999999999998e-06*exp(logscale/2.1179999999999999)
+.param isc=5.9200000000000001e-06*exp(logscale/1.383)
+Bexc src 0 V={0.375*(sin(2*pi*1000*time)+sin(2*pi*1200*time))}
+Rp src coil 8000
+Lp coil hot 4.5
+Cp hot 0 120p
+Rupper hot input 425005.39432014577
+Rlower input 0 74994.605679854212
+Rtone hot tc 250000.0
+Ctone tc 0 22n
+Ccable input 0 470p
+Vcc rail 0 -9
+C1 input base 22n
+R1 base rail 470k
+R2 base 0 68k
+R3 emit 0 3.9k
+Rbypass emit bypass 220
+C2 bypass 0 47u
+Rpot coll rail 10k
+C3 coll output 10n
+R4 output 0 1meg
+.func If(v) {iss*(exp(v/(1.1419999999999999*vt))-1)}
+.func Ir(v) {iss*(exp(v/(1.135*vt))-1)}
+.func Ibe(v) {If(v)/156.69999999999999+ise*(exp(v/(2.1179999999999999*vt))-1)}
+.func Ibc(v) {Ir(v)/54.450000000000003+isc*(exp(v/(1.383*vt))-1)}
+.func Icc(a,b) {(1-a/54.100000000000001-b/19.93)*2/(1+sqrt(1+4*(If(a)/1.3220000000000001+Ir(b)/0.1225)))*(If(a)-Ir(b))}
+Btransport ei ci I={Icc(v(ei,bi),v(ci,bi))}
+Bemitter ei bi I={Ibe(v(ei,bi))}
+Bcollector ci bi I={Ibc(v(ci,bi))}
+Bib ib 0 V={Ibe(v(ei,bi))+Ibc(v(ci,bi))}
+Bic ic 0 V={Icc(v(ei,bi),v(ci,bi))-Ibc(v(ci,bi))}
+Rb base bi 2.234
+Re emit ei 0.21529999999999999
+Rc coll ci 3.6149999999999998e-05
+Ccb ci bi 1e-10
+.options method=trap maxord=2 reltol=1e-9 abstol=1e-13 vntol=1e-10
+.control
+set wr_singlescale
+set wr_vecnames
+set numdgt=17
+tran 5.2083333333333332e-06 0.012 0 4.3402777777777775e-07
+wrdata reference.dat v(output) v(coll) v(base) v(emit) v(ei,bi) v(ci,bi) v(ib) v(ic) v(input,base) v(bypass) v(coll,output) v(bi) v(ei) v(ci) v(hot) v(tc) v(input) i(Lp)
+quit
+.endc
+.end

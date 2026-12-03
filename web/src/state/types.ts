@@ -20,8 +20,33 @@ export interface PickupConfig {
   volumeOhms: number; volume: number; volumeTaper: PotTaperId;
   toneOhms: number; tone: number; toneF: number; cableF: number;
 }
+export interface ThermalConfig {
+  modelVersion: 1;
+  rebiasVersion: 1;
+  model: 0 | 1 | 2 | 3;
+  temperatureK: number;
+  coefficients: {
+    transportActivationEv: number;
+    transportExponent: number;
+    emitterLeakageActivationEv: number;
+    emitterLeakageExponent: number;
+    collectorLeakageActivationEv: number;
+    collectorLeakageExponent: number;
+    betaExponent: number;
+  };
+  bias: { mode: 'uncompensated' } | { mode: 'rebiased'; targetVc: number; effectiveR2: number };
+}
+
+export interface ThermalState {
+  requestedK: number; appliedK: number; referenceK: number;
+  vt: number; is: number; ise: number; isc: number; betaF: number; betaR: number;
+  referenceR2: number; effectiveR2: number; targetVc: number; residualVc: number;
+  rebiased: boolean;
+}
+
 export interface DspSlotConfig {
   pickup?: PickupConfig;
+  thermal?: ThermalConfig;
   emitterCapUf?: number; // M8 physical extension; legacy import defaults to 47 uF
   bypassOhms?: number;
   emitterBypassEnabled?: boolean;
@@ -121,6 +146,7 @@ export interface WorkletTelemetry {
   quantumBudgetUs: number;
   deadlineOverruns: number;
   dcOp: DcOperatingPoint;
+  thermalState?: ThermalState;
   diag: SolverDiagnostics;
   cond: ConditioningInfo;
   scopeInput: number[];
