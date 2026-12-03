@@ -172,3 +172,50 @@ test('AC Delta exports finite differences between specimens at different bias po
     expect(nonzero).toBeGreaterThan(0);
   }
 });
+
+test('AC128 capacitance absence, known zero and a positive custom value survive export', async ({ page }) => {
+  test.setTimeout(45000);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start Audio Engine' }).click();
+  await page.getByRole('button', { name: 'Research', exact: true }).click();
+  const bench = page.getByRole('region', { name: 'Virtual Germanium Transistor Bench' });
+  await bench.getByLabel('Specimen').selectOption('ac128-01');
+  await bench.getByRole('button', { name: 'Clone to Custom Profile' }).click();
+  const capacitance = bench.getByLabel('Ceb (pF)', { exact: true });
+  const exportProfile = async () => {
+    const pending = page.waitForEvent('download');
+    await bench.getByRole('button', { name: 'Export profile' }).click();
+    return JSON.parse(readFileSync((await (await pending).path())!, 'utf8'));
+  };
+  const absent = await exportProfile();
+  expect(absent.parameters[24]).toBeNull();
+  expect(absent.parameterProvenance[24].classification).toBe('Unknown');
+  await capacitance.fill('0');
+  const zero = await exportProfile();
+  expect(zero.parameters[24]).toBe(0);
+  expect(zero.parameterProvenance[24].classification).toBe('User-defined');
+  await capacitance.fill('95');
+  await bench.getByRole('button', { name: 'Compare', exact: true }).click();
+  await bench.getByLabel('Depletion').selectOption('3');
+  await expect(bench.getByRole('button', { name: 'Load selected in A' })).toBeEnabled({ timeout: 10000 });
+  await bench.getByRole('button', { name: 'Load selected in A' }).click();
+  await expect(bench.getByText('DSP confirmed · slot A')).toBeVisible({ timeout: 15000 });
+  const comparison = page.getByRole('region', { name: 'A/B Comparison Controls' });
+  await comparison.getByRole('button', { name: 'Info', exact: true }).click();
+  await expect(comparison.getByText(/Ceb = 95 pF/)).toBeVisible();
+  const saved = await exportProfile();
+  expect(saved.parameters[24]).toBeCloseTo(95e-12, 20);
+  expect(saved.hypotheses.junctions.model).toBe(3);
+  expect(saved.hypotheses.junctions.eb.zeroBiasF).toBeCloseTo(95e-12, 20);
+  await bench.getByRole('button', { name: 'Parameters', exact: true }).click();
+  await bench.getByLabel('Import profile').setInputFiles({
+    name: 'ac128-custom.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)),
+  });
+  await expect(capacitance).toHaveValue('95');
+  await bench.getByRole('button', { name: 'Save profile' }).click();
+  await expect(bench.getByText('Profile saved locally')).toBeVisible();
+  await bench.getByRole('button', { name: 'Delete profile' }).click();
+  await bench.getByRole('button', { name: 'Restore last deleted' }).click();
+  const restored = await exportProfile();
+  expect(restored).toEqual(saved);
+});

@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
 import fs from 'node:fs';
 import { applyFullConfigToHandle, CONFIG_OFFSETS, instantiateRangemasterWasm, writeConfig, verifyWasmBytes } from '../src/wasm/rangemasterWasm';
 import { NOMINAL_DEFAULT_CONFIG } from '../src/state/presets';
@@ -272,4 +272,39 @@ test('M91 research policy waits for structural replay and crossfade commit',asyn
  for(let n=82;n<500;n++)block(p,n);
  expect(p.activeConfig.rangeNf).toBe(22);expect(p.researchPolicy.microseconds).toBe(20.833333333);
  expect(p.pendingResearch).toBeNull();expect(p.state).toBe('IDLE');
+});
+test('budgeted replay discards one obsolete candidate and confirms the latest request', async () => {
+  const p = await processor();
+  for (let n = 0; n < 150; n++) block(p, n);
+  let now = 0;
+  const clock = vi.spyOn(performance, 'now').mockImplementation(() => (now += .025));
+  try {
+    p.handleMessage({ type: 'set-transition-policy', policy: 'budgeted' });
+    p.handleMessage({ type: 'set-config', requestId: 1, slot: 'B', config: { ...cfg(), rangeNf: 10 } });
+    block(p, 150);
+    expect(p.state).toBe('WARMUP');
+    p.handleMessage({ type: 'set-config', requestId: 2, slot: 'B', config: { ...cfg(), rangeNf: 22 } });
+    for (let n = 151; n < 500; n++) block(p, n);
+    expect(p.coalescedRequests).toBe(1);
+    expect(p.activeRequestId).toBe(2);
+    expect(p.activeConfig.rangeNf).toBe(22);
+    expect(p.port.messages.some((m: any) => m.type === 'config-applied' && m.requestId === 1)).toBe(false);
+  } finally { clock.mockRestore(); }
+});
+
+test('budgeted replay retains the active signal when the prospective candidate times out', async () => {
+  const p = await processor(), control = await processor();
+  for (let n = 0; n < 150; n++) { block(p, n); block(control, n); }
+  let now = 0;
+  const clock = vi.spyOn(performance, 'now').mockImplementation(() => (now += 5));
+  try {
+    p.handleMessage({ type: 'set-transition-policy', policy: 'budgeted' });
+    p.handleMessage({ type: 'set-config', requestId: 1, slot: 'B', config: { ...cfg(), rangeNf: 22 } });
+    for (let n = 150; n < 920; n++) expect(block(p, n)).toEqual(block(control, n));
+    expect(p.activeRequestId).toBe(0);
+    expect(p.state).toBe('REJECTED');
+    expect(p.port.messages).toContainEqual(expect.objectContaining({
+      type: 'param-rejected', requestId: 1, reason: expect.stringContaining('could not catch up'),
+    }));
+  } finally { clock.mockRestore(); }
 });

@@ -24,6 +24,7 @@ public:
     // Explicit experimental control, called outside the audio callback.
     bool setThermalConfiguration(const ThermalConfiguration& config) noexcept;
 
+    void setExactOptimization(bool enabled) noexcept { circuit_.setExactOptimization(enabled); }
     void setSolverProfile(SolverProfile profile) noexcept { circuit_.setSolverProfile(profile); }
     [[nodiscard]] SolverProfile solverProfile() const noexcept { return circuit_.solverProfile(); }
 

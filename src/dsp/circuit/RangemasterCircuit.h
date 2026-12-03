@@ -1,5 +1,7 @@
 #pragma once
 
+#include "dsp/components/GummelPoon.h"
+
 #include "dsp/circuit/CircuitMatrices.h"
 #include "dsp/circuit/CircuitParameters.h"
 #include "dsp/circuit/CircuitState.h"
@@ -46,6 +48,8 @@ public:
     RebiasResult setThermalRebiased(const ThermalConfiguration& config, double targetVc,
                                     double minR2, double maxR2) noexcept;
     [[nodiscard]] const ThermalConfiguration& thermalConfiguration() const noexcept { return thermal_; }
+    void setExactOptimization(bool enabled) noexcept { exactOptimization_ = enabled; }
+    [[nodiscard]] bool exactOptimization() const noexcept { return exactOptimization_; }
     [[nodiscard]] const GummelPoonParams& effectiveGummelPoon() const noexcept { return effectiveGpParams_; }
 
     void setSolverProfile(SolverProfile profile) noexcept;
@@ -80,7 +84,9 @@ private:
     double sampleRateHz_{48000.0};
     CircuitParameters params_{};
     TransistorProfile profile_{defaultTransistorProfile()};
+    bool exactOptimization_{true};
     GummelPoonParams effectiveGpParams_{defaultTransistorProfile().gummelPoon};
+    GummelPoonCoefficients gpCoefficients_{effectiveGpParams_};
     ThermalConfiguration thermal_{};
     NodalDkMatrices mat_{};
     NodalDkMatrices eventMat_{};

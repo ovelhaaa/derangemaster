@@ -106,3 +106,7 @@ Apply validates the complete configuration on an auxiliary WASM handle. The Work
 ABI v6 embeds the complete 400-byte v5 payload. Offsets 400–420 contain version 6, size 440, storage model version 1, S0–S3 bitmask, parametrization hypothesis and a reserved zero field, all uint32. Offsets 424 and 432 contain float64 TF and TR in seconds. Full imports from v1–v5 select S0. Presets, A/B, the worklet and the offline renderer use the same versioned serializer.
 
 Storage and thermal changes that affect the charge law are structural worklet transitions. A candidate validates and replays input independently before crossfade. The v6 probe reads 19 doubles at the last accepted internal sample, including the full 2×2 differential charge matrix and Jacobian condition. The research burst invokes the same served WASM on an auxiliary handle and reruns the circuit with S0. [ABI declarations](../src/abi/rangemaster_c_api.h) · [State and homotopy](M103_STATE_AND_HOMOTOPY.md)
+
+## M10.5 · Qualidade física e orçamento
+
+O seletor de otimização usa `rangemaster_set_optimization_policy` no mesmo handle, fora do loop de amostras. As estruturas de configuração v1–v7 continuam compatíveis. O Worklet suporta uma política experimental de replay pós-render com orçamento estimado, e mantém o replay fixo por padrão. A telemetria de fases e o nível de sondas são configuráveis para ensaio. A bancada usa um Worker reaproveitável e resultados identificados por revisão. [Transições](M105_STRUCTURAL_TRANSITIONS.md) · [Tempo real](M105_REALTIME_QUALIFICATION.md)

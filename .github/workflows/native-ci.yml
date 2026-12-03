@@ -4,7 +4,7 @@ on:
   push:
     branches: [master, main]
   pull_request:
-    branches: [master, main, codex/m103-diffusion-charge]
+    branches: [master, main, codex/m103-diffusion-charge, codex/m104-transistor-bench]
 
 jobs:
   linux-release-and-sanitizers:
@@ -58,6 +58,16 @@ jobs:
           python3 tools/analysis/m101_spice_dc.py --ngspice /usr/bin/ngspice --probe build-rel/m9-probe
           python3 tools/analysis/m101_spice_transient.py --ngspice /usr/bin/ngspice --probe build-rel/m9-probe --lab build-rel/m101-lab
           python3 tools/analysis/m104_spice.py --ngspice /usr/bin/ngspice --probe build-rel/m9-probe --bench build-rel/m104-bench
+      - name: M105 paired numerical and independent SPICE qualification
+        run: |
+          python3 tools/analysis/m105_benchmark.py build-rel/m105-bench --blocks 128 --repetitions 1 --out build/m105-ci
+          python3 tools/analysis/m105_spice_regression.py --ngspice /usr/bin/ngspice --probe build-rel/m9-probe --lab build-rel/m101-lab --out build/m105-ci
+      - name: Upload M105 native qualification
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m105-native-qualification
+          path: build/m105-ci/
       - name: Independent M91 linear fixtures
         run: python3 tools/analysis/m91_linear.py
       - name: Upload M104 bench qualification

@@ -67,7 +67,10 @@ function pedalResponse(M: RangemasterWasmModule, h: number, ptr: number, rate: n
 
 async function evaluate(r: BenchRequest): Promise<BenchResult> {
   const start = performance.now();
-  const M = await (modulePromise ??= load(r.wasmUrl));
+  const M = await (modulePromise ??= load(r.wasmUrl).catch(error => {
+    modulePromise = undefined;
+    throw error;
+  }));
   const series: BenchSeries[] = [];
   const h = M._rangemaster_create();
   const ptr = M._malloc(4096 * BENCH_ROW_WIDTH * 8);

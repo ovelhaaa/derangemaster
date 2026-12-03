@@ -1,0 +1,390 @@
+[
+  {
+    "fixture": "oc44-warm-j0-s3-burst",
+    "config": [
+      1,
+      313.15,
+      0,
+      470,
+      4.7,
+      0.75,
+      "short-burst",
+      0,
+      3,
+      1e-08,
+      3e-07
+    ],
+    "custom": null,
+    "simulations": [
+      {
+        "rate": 192000,
+        "samples": 2304,
+        "native_trace_equal": true,
+        "trace_sha256": "34162ff8cedcfa13c32deacf6b0a568a2a3203141ac9a84ee1593a308bc6a875",
+        "behavioral_peak_v": 0.024045953622827188,
+        "behavioral_common_grid_peak_v": 0.024045953622827188,
+        "behavioral_rms_v": 0.000724355626603535,
+        "conventional_bjt_peak_v": 0.024041339765093483,
+        "charge_defect_c": [
+          5.517878821451793e-22,
+          1.031163006945414e-22
+        ],
+        "terminal_kcl_a": 1.0842021724855044e-19
+      },
+      {
+        "rate": 384000,
+        "samples": 4608,
+        "native_trace_equal": true,
+        "trace_sha256": "fda17615c38ed409634fd0e305c56940e0e12454d0ea689e767f5d03b613fb29",
+        "behavioral_peak_v": 0.01761234125621708,
+        "behavioral_common_grid_peak_v": 0.009119580532768345,
+        "behavioral_rms_v": 0.00030638582442755005,
+        "conventional_bjt_peak_v": 0.017613500310063424,
+        "charge_defect_c": [
+          4.030852538609646e-22,
+          1.0465975401748208e-22
+        ],
+        "terminal_kcl_a": 2.168404344971009e-19
+      },
+      {
+        "rate": 768000,
+        "samples": 9216,
+        "native_trace_equal": true,
+        "trace_sha256": "7ca44a95b71d73e35eb0b3327d0e8c484329fc665c09ddb1788b17e633cb75ff",
+        "behavioral_peak_v": 0.00917701352120831,
+        "behavioral_common_grid_peak_v": 0.00029227453203617415,
+        "behavioral_rms_v": 9.799095706975423e-05,
+        "conventional_bjt_peak_v": 0.009164486835438426,
+        "charge_defect_c": [
+          3.6375519872509063e-22,
+          1.6236458844648804e-22
+        ],
+        "terminal_kcl_a": 2.168404344971009e-19
+      }
+    ]
+  },
+  {
+    "fixture": "oc44-warm-j3-s3-burst",
+    "config": [
+      1,
+      313.15,
+      0,
+      470,
+      4.7,
+      0.75,
+      "short-burst",
+      3,
+      3,
+      1e-08,
+      3e-07
+    ],
+    "custom": null,
+    "simulations": [
+      {
+        "rate": 192000,
+        "samples": 2304,
+        "native_trace_equal": true,
+        "trace_sha256": "5b72d2141feb0aff43c70271a0398522c9ce7aa9f9824d0c504e383eb10d2da2",
+        "behavioral_peak_v": 0.017332902837140174,
+        "behavioral_common_grid_peak_v": 0.017332902837140174,
+        "behavioral_rms_v": 0.0005941867359136473,
+        "conventional_bjt_peak_v": 0.01733131746102573,
+        "charge_defect_c": [
+          3.8171549913902246e-21,
+          1.0342554642138398e-22
+        ],
+        "terminal_kcl_a": 2.168404344971009e-19
+      },
+      {
+        "rate": 384000,
+        "samples": 4608,
+        "native_trace_equal": true,
+        "trace_sha256": "801a6f03fb2a8d13adb4ac6668641ff39c6a48ede56670d5a739b6c2f8a37c9f",
+        "behavioral_peak_v": 0.014418687093248561,
+        "behavioral_common_grid_peak_v": 0.009504126370940558,
+        "behavioral_rms_v": 0.00028444583662130243,
+        "conventional_bjt_peak_v": 0.014417250132769843,
+        "charge_defect_c": [
+          3.261377669253387e-21,
+          1.0361550419515393e-22
+        ],
+        "terminal_kcl_a": 2.168404344971009e-19
+      },
+      {
+        "rate": 768000,
+        "samples": 9216,
+        "native_trace_equal": true,
+        "trace_sha256": "69cadac045de38685e3e277158c52fb0070e6f9206b161091b300d5380165167",
+        "behavioral_peak_v": 0.009530708756352452,
+        "behavioral_common_grid_peak_v": 0.000679506716510514,
+        "behavioral_rms_v": 0.00011000047881748656,
+        "conventional_bjt_peak_v": 0.009532134759104152,
+        "charge_defect_c": [
+          1.2826748062180982e-21,
+          1.175796548143194e-22
+        ],
+        "terminal_kcl_a": 2.168404344971009e-19
+      }
+    ]
+  },
+  {
+    "fixture": "oc44-single-coil-j3-s3",
+    "config": [
+      0,
+      296.45,
+      1,
+      220,
+      22,
+      0.35,
+      "multi",
+      3,
+      3,
+      3e-08,
+      3e-07
+    ],
+    "custom": null,
+    "simulations": [
+      {
+        "rate": 192000,
+        "samples": 2304,
+        "native_trace_equal": true,
+        "trace_sha256": "926517100e51ca3f8cbfc9bfa3f114938b3c149a6bc183e53f6f2f3c65fea572",
+        "behavioral_peak_v": 0.0002607990797740545,
+        "behavioral_common_grid_peak_v": 0.0002607990797740545,
+        "behavioral_rms_v": 2.1356182616009537e-05,
+        "conventional_bjt_peak_v": 0.00026079276395084283,
+        "charge_defect_c": [
+          1.1206517629891346e-22,
+          1.0253769924977583e-22
+        ],
+        "terminal_kcl_a": 1.0842021724855044e-19
+      },
+      {
+        "rate": 384000,
+        "samples": 4608,
+        "native_trace_equal": true,
+        "trace_sha256": "d08985e6c567c5c541565b63c932499f396a0faa43116f1cdc93f987865e173f",
+        "behavioral_peak_v": 6.452771906662047e-05,
+        "behavioral_common_grid_peak_v": 6.417397045406503e-05,
+        "behavioral_rms_v": 5.269873062983495e-06,
+        "conventional_bjt_peak_v": 6.451625251244208e-05,
+        "charge_defect_c": [
+          1.152473907034771e-22,
+          1.0470345060074408e-22
+        ],
+        "terminal_kcl_a": 1.0842021724855044e-19
+      },
+      {
+        "rate": 768000,
+        "samples": 9216,
+        "native_trace_equal": true,
+        "trace_sha256": "9b909de5e4ded72364b96170937df4086a071a55c36da8d09caff99f4b205fe7",
+        "behavioral_peak_v": 1.552059866903599e-05,
+        "behavioral_common_grid_peak_v": 1.548372760831751e-05,
+        "behavioral_rms_v": 1.3135910790697347e-06,
+        "conventional_bjt_peak_v": 1.5511717020619264e-05,
+        "charge_defect_c": [
+          1.2732775410891224e-22,
+          9.997634741756321e-23
+        ],
+        "terminal_kcl_a": 1.0842021724855044e-19
+      }
+    ]
+  },
+  {
+    "fixture": "oc44-small-signal-j3-s3",
+    "config": [
+      1,
+      296.45,
+      0,
+      0,
+      4.7,
+      0.01,
+      "sine",
+      3,
+      3,
+      1e-08,
+      3e-07
+    ],
+    "custom": null,
+    "simulations": [
+      {
+        "rate": 192000,
+        "samples": 2304,
+        "native_trace_equal": true,
+        "trace_sha256": "4b84c5375fcc24a5f36ffb0d141663153e7498aed7e90e2c74bfecfdb0c1f7f5",
+        "behavioral_peak_v": 0.0015185421126340352,
+        "behavioral_common_grid_peak_v": 0.0015185421126340352,
+        "behavioral_rms_v": 4.1825070707235294e-05,
+        "conventional_bjt_peak_v": 0.0015177822439681223,
+        "charge_defect_c": [
+          2.7200024986216355e-23,
+          9.9817347128001e-23
+        ],
+        "terminal_kcl_a": 1.0842021724855044e-19
+      },
+      {
+        "rate": 384000,
+        "samples": 4608,
+        "native_trace_equal": true,
+        "trace_sha256": "634e9e60f570fed6c707dbca453e7b738f3c5a531e22c2da6afcae276427090c",
+        "behavioral_peak_v": 0.0008560940044516751,
+        "behavioral_common_grid_peak_v": 0.0002384420068142941,
+        "behavioral_rms_v": 1.3741539815071869e-05,
+        "conventional_bjt_peak_v": 0.0008553562526325787,
+        "charge_defect_c": [
+          2.157958667402114e-23,
+          5.746595472513055e-23
+        ],
+        "terminal_kcl_a": 5.421010862427522e-20
+      },
+      {
+        "rate": 768000,
+        "samples": 9216,
+        "native_trace_equal": true,
+        "trace_sha256": "1accb034ed283d300ea31252a0c74b673b2814e2d5e7d4edb13c9517f7415352",
+        "behavioral_peak_v": 0.00031952205116986395,
+        "behavioral_common_grid_peak_v": 3.3372185233027096e-06,
+        "behavioral_rms_v": 3.5808610874510237e-06,
+        "conventional_bjt_peak_v": 0.00031749184172036315,
+        "charge_defect_c": [
+          3.6728581351146726e-23,
+          6.403841859801277e-23
+        ],
+        "terminal_kcl_a": 1.0842021724855044e-19
+      }
+    ]
+  },
+  {
+    "fixture": "ac128-warm-humbucker-j3-s3",
+    "config": [
+      4,
+      313.15,
+      2,
+      220,
+      22,
+      0.35,
+      "multi",
+      3,
+      3,
+      1e-07,
+      3e-07
+    ],
+    "custom": null,
+    "simulations": [
+      {
+        "rate": 192000,
+        "samples": 2304,
+        "native_trace_equal": true,
+        "trace_sha256": "dbc2555e417a2d4b9c4ea40585f694bf1aa9f56e520977151f37b59abd3a2156",
+        "behavioral_peak_v": 9.589916554458844e-05,
+        "behavioral_common_grid_peak_v": 9.589916554458844e-05,
+        "behavioral_rms_v": 8.663709677680266e-06,
+        "conventional_bjt_peak_v": 9.342295863520866e-05,
+        "charge_defect_c": [
+          0.0,
+          8.492535940551563e-22
+        ],
+        "terminal_kcl_a": 1.0842021724855044e-19
+      },
+      {
+        "rate": 384000,
+        "samples": 4608,
+        "native_trace_equal": true,
+        "trace_sha256": "30625023aae81c71c36304bf33c4475c8850a43d9e4703c5d49e24c9fbeb91ad",
+        "behavioral_peak_v": 2.3184621693018992e-05,
+        "behavioral_common_grid_peak_v": 2.3138857682451774e-05,
+        "behavioral_rms_v": 2.1534040156498452e-06,
+        "conventional_bjt_peak_v": 2.0982390430100695e-05,
+        "charge_defect_c": [
+          0.0,
+          9.103692931250945e-22
+        ],
+        "terminal_kcl_a": 2.168404344971009e-19
+      },
+      {
+        "rate": 768000,
+        "samples": 9216,
+        "native_trace_equal": true,
+        "trace_sha256": "0af4c9fc8b680bde090c6704b4467aa24645ffefaa92dda293b687a45e6344a4",
+        "behavioral_peak_v": 5.383711275397385e-06,
+        "behavioral_common_grid_peak_v": 5.381584886492152e-06,
+        "behavioral_rms_v": 5.789495690286874e-07,
+        "conventional_bjt_peak_v": 1.7660234576694078e-05,
+        "charge_defect_c": [
+          0.0,
+          9.511777682729873e-22
+        ],
+        "terminal_kcl_a": 2.168404344971009e-19
+      }
+    ]
+  },
+  {
+    "fixture": "ac128-custom-warm-humbucker-j3-s3",
+    "config": [
+      4,
+      313.15,
+      2,
+      220,
+      22,
+      0.35,
+      "multi",
+      3,
+      3,
+      1e-07,
+      3e-07
+    ],
+    "custom": [
+      0.9,
+      9.5e-11,
+      8.2e-11
+    ],
+    "simulations": [
+      {
+        "rate": 192000,
+        "samples": 2304,
+        "native_trace_equal": true,
+        "trace_sha256": "ab23640e274220c976ee84d94eb1e14d6c8d3db5e70b6f8f77b05fb534588a3d",
+        "behavioral_peak_v": 9.80086403618366e-05,
+        "behavioral_common_grid_peak_v": 9.80086403618366e-05,
+        "behavioral_rms_v": 8.451626293582858e-06,
+        "conventional_bjt_peak_v": 9.590359105118157e-05,
+        "charge_defect_c": [
+          2.1257161625528746e-22,
+          7.321713166332245e-22
+        ],
+        "terminal_kcl_a": 2.168404344971009e-19
+      },
+      {
+        "rate": 384000,
+        "samples": 4608,
+        "native_trace_equal": true,
+        "trace_sha256": "7a3514e82c26a8856141bf6c614300f6167e14105ad3a8ecc58e17e4cc6489f2",
+        "behavioral_peak_v": 2.3605625953708465e-05,
+        "behavioral_common_grid_peak_v": 2.3605625953708465e-05,
+        "behavioral_rms_v": 2.0900375542596117e-06,
+        "conventional_bjt_peak_v": 2.1548655174244424e-05,
+        "charge_defect_c": [
+          8.89157300706179e-22,
+          6.730582123507758e-22
+        ],
+        "terminal_kcl_a": 2.168404344971009e-19
+      },
+      {
+        "rate": 768000,
+        "samples": 9216,
+        "native_trace_equal": true,
+        "trace_sha256": "b0e9cda527a51ec30872afce51fb595aae6ad647e5d04c272e7c418dd866aac2",
+        "behavioral_peak_v": 5.231976527457494e-06,
+        "behavioral_common_grid_peak_v": 5.173329853655484e-06,
+        "behavioral_rms_v": 5.618742705511178e-07,
+        "conventional_bjt_peak_v": 1.582869604660475e-05,
+        "charge_defect_c": [
+          8.61546502830409e-22,
+          8.150453721743063e-22
+        ],
+        "terminal_kcl_a": 2.168404344971009e-19
+      }
+    ]
+  }
+]

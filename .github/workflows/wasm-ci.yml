@@ -4,7 +4,7 @@ on:
   push:
     branches: [master, main]
   pull_request:
-    branches: [master, main, codex/m103-diffusion-charge]
+    branches: [master, main, codex/m103-diffusion-charge, codex/m104-transistor-bench]
 
 jobs:
   wasm-and-web:
@@ -49,7 +49,7 @@ jobs:
           node tools/analysis/m101_equivalence.mjs build/m101-abi-fixture build-wasm/rangemaster_dsp.js v7
           node web/scripts/stamp-wasm.mjs
           cd web && npm ci && npm run typecheck && npm run build && npm test
-      - name: Browser Qualification
+      - name: Prepare browser and audio test dependencies
         run: |
           cd web
           npx playwright install --with-deps chromium firefox
@@ -57,7 +57,17 @@ jobs:
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=derangemaster rate=48000
           pactl set-default-sink derangemaster
-          npm run test:browser
+      - name: Render M105 listening pack
+        run: |
+          cd web
+          M105_RENDER_PACK=1 npm run test:browser -- m101-listening-render.spec.ts --project chromium -g 'render the m105'
+      - name: Upload M105 listening pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: m105-listening-pack
+          path: build/m105-listening/
+      - name: Browser Qualification
+        run: cd web && npm run test:browser
       - name: Upload built laboratory
         uses: actions/upload-artifact@v4
         with:

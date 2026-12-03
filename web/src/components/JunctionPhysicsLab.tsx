@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NOMINAL_DEFAULT_CONFIG } from '../state/presets';
-import { getTransistorMeta } from '../state/transistors';
+import { getTransistorMeta, nominalCapacitances } from '../state/transistors';
 import { DcOperatingPoint, DepletionParameters, DspSlotConfig, JunctionConfig } from '../state/types';
 import { applyFullConfigToHandle, evaluateDepletion, RangemasterWasmModule, readDcOpFromPtr } from '../wasm/rangemasterWasm';
 
@@ -47,8 +47,7 @@ export function JunctionPhysicsLab({ config, module, rate, dc, sample, onApply }
 }) {
   const tx = getTransistorMeta(config.transistorId);
   const custom = config.customTransistor;
-  const ceb = custom ? custom.parameters[24] : tx.hasCeb ? tx.cebPf * 1e-12 : null;
-  const ccb = custom ? custom.parameters[25] : tx.hasCcb ? tx.ccbPf * 1e-12 : null;
+  const [ceb, ccb] = nominalCapacitances(config);
   const ebPf = (ceb ?? 0) * 1e12, cbPf = (ccb ?? 0) * 1e12;
   const [draft, setDraft] = useState<JunctionConfig>(() => config.junctions ?? {
     model: 0, anchor: 0, eb: defaultDepletion(ebPf), cb: defaultDepletion(cbPf),

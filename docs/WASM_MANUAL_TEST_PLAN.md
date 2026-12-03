@@ -8,7 +8,7 @@ Executados com sucesso sobre o build de produção (`web/dist`) servido localmen
 - Inicialização do `AudioContext` (`48 kHz`) e convergência DC (`Vb = -1.0488 V`, `Ve = -0.9376 V`, `Vc = -6.6107 V`, `Ic = 0.239 mA`).
 - Reprodução contínua de `Synthetic DI: Blues-Rock Riff` e `Coherent Sine (500 Hz / 1000 Hz)` com `0` falhas de convergência, `0` eventos não finitos e `0` exaustões de orçamento.
 - Medição real de callback do AudioWorklet: **`333–367 µs` (`4x`)** e **`700 µs` (`8x`)** contra orçamento de `2.667 µs` (`128` amostras), `0` overruns.
-- Troca dos 5 engines, troca `OC44 #2 ↔ AC128 #1*` (exibição de `Ceb Absent`), troca de Range, Bypass, Slots A/B, `Match RMS A/B`, `Blind Test` (X/Y + revelação), Osciloscópio, Espectro + Tabela Harmônica (`THD = 29.82%` a `500 Hz 0.35 V`), Circuit/Solver Monitors, Ablação GP-AC e Exportação WAV Float32.
+- Troca dos 5 engines, troca `OC44 #2 ↔ AC128 #1*` (exibição de `Ceb Unknown`), troca de Range, Bypass, Slots A/B, `Match RMS A/B`, `Blind Test` (X/Y + revelação), Osciloscópio, Espectro + Tabela Harmônica (`THD = 29.82%` a `500 Hz 0.35 V`), Circuit/Solver Monitors, Ablação GP-AC e Exportação WAV Float32.
 
 ### Limitação Explícita de Ambiente
 - **Entrada ao vivo física (`getUserMedia()` com interface de áudio USB / guitarra real):** **NÃO foi testada fisicamente** neste ambiente automatizado por ausência de hardware de captura conectado. A implementação de `getUserMedia()` está concluída, mas requer qualificação manual pelo usuário conforme o roteiro abaixo.

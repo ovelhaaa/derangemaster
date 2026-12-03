@@ -1,0 +1,7 @@
+# M10.5 · Qualificação numérica
+
+`m103_regression.py` repetiu as regressões de referência com 1.228.800 amostras J0/S0 e 2.359.296 amostras J1–J3/S0. A comparação histórica e S3 com tempos explicitamente nulos preservaram todos os hashes SHA-256. A matriz M10.5 também verificou saídas F64 e contadores de S1–S3, T2, alterações e fontes passivas. Os traces de SPICE compararam bytes de saída, estados e sondas entre referência e exato. [Regressão](../artifacts/m105/reference-regression.json) · [Pares](../artifacts/m105/native-paired.json)
+
+Os 18 testes nativos passaram, incluindo ABI, reancoragem, integração localizada, carga, perfis customizados e robustez. Os testes Native/WASM v4–v7 passaram 14, 20, 29 e 34 blocos ou snapshots respectivamente, além das regressões anteriores de ABI v1–v3. A comparação de quatro engines a 8× ficou abaixo de \(2,975	imes 10^{-8}\) FS no export PCM, e os estados integrados Native/WASM ficaram na ordem de \(10^{-14}\). As duas medidas usam tolerâncias numéricas por plataforma e representação.
+
+O stress de 768 pontos, com os oito perfis, T2 frio/quente, 1,5 V/FS, TF de 10 µs, TR de 100 µs e OS de até 16×, acumulou 36.700.160 chamadas de solver. Os contadores e picos publicados coincidiram com o binário auditado. Não houve falhas de convergência, não finitos ou recuperação nesses sinais. A afirmação de igualdade de áudio amostra a amostra vem das regressões e dos traces pareados, pois o ensaio de stress guarda picos e contadores. [Candidato](../artifacts/m105/stress.csv) · [Auditado](../artifacts/m105/stress-audited.csv)

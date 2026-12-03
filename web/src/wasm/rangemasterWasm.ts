@@ -17,6 +17,7 @@ import { DEFAULT_THERMAL } from '../state/thermal';
 import { validateCustomProfile } from '../state/customTransistor';
 
 export interface RangemasterWasmModule {
+  _rangemaster_set_optimization_policy?(h: number, policy: number): number;
   _rangemaster_apply_custom_config(h: number, ptr: number): number;
   _rangemaster_get_catalog_parameters(id: number, ptr: number): number;
   _rangemaster_transistor_pulse(h: number, version: number, terminal: number,
@@ -116,6 +117,10 @@ export function applyFullConfigToHandle(
   if (M._rangemaster_get_config_abi_version() !== 1 || M._rangemaster_get_config_struct_size() !== 104) {
     return { ok: false, error: 'Configuration ABI mismatch; rebuild WASM' };
   }
+  const policy = cfg.optimizationPolicy ?? 'exact';
+  if ((policy !== 'exact' && policy !== 'reference') ||
+      (cfg.optimizationPolicy !== undefined && !M._rangemaster_set_optimization_policy))
+    return { ok: false, error: 'Unsupported DSP optimization policy' };
   const bytes = cfg.customTransistor !== undefined ? 664 :
     cfg.storage !== undefined ? 440 : cfg.junctions !== undefined ? 400 : cfg.thermal === undefined ? 216 : 320;
   const ptr = M._malloc(bytes);
@@ -162,6 +167,7 @@ export function applyFullConfigToHandle(
       bytes === 440 ? M._rangemaster_apply_storage_config(h, ptr) :
       bytes === 400 ? M._rangemaster_apply_junction_config(h, ptr) : bytes === 320 ?
       M._rangemaster_apply_thermal_config(h, ptr) : M._rangemaster_apply_source_config(h, ptr);
+    if (rc === 1) M._rangemaster_set_optimization_policy?.(h, Number(policy === 'exact'));
     return rc === 1 ? { ok: true } : { ok: false, error: `Configuration rejected: ${CONFIG_FIELDS[-rc - 100] ?? 'ABI/core failure'} (${rc})` };
   } catch (err) {
     return { ok: false, error: String(err) };

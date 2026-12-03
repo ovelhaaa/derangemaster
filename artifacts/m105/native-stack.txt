@@ -1,0 +1,6 @@
+GCC -O3 -fstack-usage. Static frames, excluding callees.
+src/dsp/circuit/RangemasterCircuit.cpp:744:8:double rangemaster::RangemasterCircuit::processSampleImpl(double, rangemaster::NodeProbe*)	16	static
+src/dsp/solver/NewtonSolver.cpp:377:14:rangemaster::SolverResult rangemaster::NewtonSolver::solve(const std::array<double, 2>&, const double (*)[2], const std::array<double, 2>&, const std::array<double, 2>&, const std::array<double, 2>&, const std::array<double, 2>&, const std::array<double, 2>&, bool, rangemaster::BjtEvalFn, const void*, rangemaster::SolverDiagnostics*, const std::array<double, 2>*) const	1152	static
+src/dsp/core/RangemasterEngine.cpp:42:6:bool rangemaster::RangemasterEngine::prepare(double, std::size_t, const rangemaster::ParameterState&, const rangemaster::ThermalConfiguration&, const double*)	16848	static
+src/dsp/core/RangemasterEngine.cpp:36:6:bool rangemaster::RangemasterEngine::prepare(double, std::size_t, const rangemaster::ParameterState&)	64	static
+src/dsp/core/RangemasterEngine.cpp:211:6:void rangemaster::RangemasterEngine::processBlock(const double*, double*, std::size_t)	128	static

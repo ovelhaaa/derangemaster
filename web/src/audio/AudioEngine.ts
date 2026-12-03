@@ -7,7 +7,7 @@ import { LiveInputInfo, requestLiveInputStream } from './LiveInputSource';
 import { generateTestBuffer } from './TestSignalGenerator';
 
 export interface EngineCallbacks {
-  onConfigApplied?: (config: DspSlotConfig, slot: SlotId, kind: string, restoreRequested?: boolean) => void;
+  onConfigApplied?: (config: DspSlotConfig, slot: SlotId, kind: string, restoreRequested?: boolean, requestId?: number) => void;
   onCapture?: (samples: Float32Array) => void;
   onReady: (sampleRate: number) => void;
   onTelemetry: (t: WorkletTelemetry) => void;
@@ -123,7 +123,7 @@ export class RangemasterAudioEngine {
         this.captureResolve?.(msg.samples); this.captureResolve = null;
       } else if (msg.type === 'config-applied' && msg.requestId > this.confirmedRequestId) {
         this.confirmedRequestId = msg.requestId;
-        this.callbacks.onConfigApplied?.(msg.activeConfig, msg.activeSlot, msg.kind, msg.requestId === this.requestId || this.latestWasRejected);
+        this.callbacks.onConfigApplied?.(msg.activeConfig, msg.activeSlot, msg.kind, msg.requestId === this.requestId || this.latestWasRejected, msg.requestId);
       } else if (msg.type === 'param-rejected' && msg.requestId === this.requestId) {
         this.latestWasRejected = true;
         this.callbacks.onParamRejected(msg.reason, msg.activeConfig, msg.activeSlot, this.requestedSlot);
@@ -196,6 +196,14 @@ export class RangemasterAudioEngine {
     this.workletNode?.port.postMessage({type:'research-integration', microseconds, theta, slew, hz});
   }
 
+  setTransitionPolicy(policy: 'fixed' | 'budgeted'): void {
+    this.workletNode?.port.postMessage({ type: 'set-transition-policy', policy });
+  }
+
+  setPerformanceInstrumentation(detail: 'off' | 'summary' | 'electrical' | 'full', phases = false): void {
+    this.workletNode?.port.postMessage({ type: 'performance-instrumentation', detail, phases });
+  }
+
   resetPerformanceMetrics(): void { this.workletNode?.port.postMessage({type:'reset-performance-metrics'}); }
   getStageLevels() { return { ...Object.fromEntries(Object.entries(this.meters).map(([k, m]) => [k, m.read()])), 'Circuit Output (pre-match)': this.circuitLevel }; }
   private installCabinetIr(b: AudioBuffer): void {
@@ -258,11 +266,12 @@ export class RangemasterAudioEngine {
     };
   }
 
-  setConfig(config: DspSlotConfig, slot: SlotId, levelMatchGain = 1.0): void {
+  setConfig(config: DspSlotConfig, slot: SlotId, levelMatchGain = 1.0): number {
     this.requestedSlot = slot; this.latestWasRejected = false;
     const message = { type: 'set-config', requestId: ++this.requestId, config: structuredClone(config), slot, levelMatchGain };
     if (this.workletReady) this.workletNode?.port.postMessage(message);
     else this.startupRequest = message;
+    return message.requestId;
   }
 
   captureReference(seconds = 4): Promise<Float32Array> {

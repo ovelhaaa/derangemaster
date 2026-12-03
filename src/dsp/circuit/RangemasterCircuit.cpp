@@ -12,6 +12,16 @@ namespace rangemaster {
 
 namespace {
 
+struct PreparedGpContext {
+    const GummelPoonParams& gp;
+    const GummelPoonCoefficients& coefficients;
+
+    static BjtEvaluation evaluate(double veb, double vcb, const void* context) noexcept {
+        const auto& c = *static_cast<const PreparedGpContext*>(context);
+        return evaluateGummelPoonPrepared(veb, vcb, c.gp, c.coefficients);
+    }
+};
+
 struct JunctionCompanion {
     const JunctionState& previous;
     const GummelPoonParams& gp;
@@ -22,12 +32,17 @@ struct JunctionCompanion {
     double historyWeight;
     DiffusionTimes times;
     const std::array<double, 2>& scale;
+    const GummelPoonCoefficients* gpCoefficients;
 
     static BjtEvaluation evaluate(double veb, double vcb, const void* context) noexcept {
         const auto& c = *static_cast<const JunctionCompanion*>(context);
         DiffusionCharge diffusion;
-        auto out = c.times.active() ? evaluateGummelPoon(veb, vcb, c.gp, c.times, diffusion)
-                                    : evaluateGummelPoon(veb, vcb, c.gp);
+        const bool storage = c.times.active();
+        auto out = c.gpCoefficients
+            ? (storage ? evaluateGummelPoonPrepared(veb, vcb, c.gp, *c.gpCoefficients, c.times, diffusion)
+                       : evaluateGummelPoonPrepared(veb, vcb, c.gp, *c.gpCoefficients))
+            : (storage ? evaluateGummelPoon(veb, vcb, c.gp, c.times, diffusion)
+                       : evaluateGummelPoon(veb, vcb, c.gp));
         if (!out.valid) return out;
         out.diffusionCharge = diffusion.charge;
         const double v[]{veb, vcb};
@@ -38,12 +53,16 @@ struct JunctionCompanion {
             const double linear = index < 0 ? 0.0 : c.matrices.cVals[index];
             const double from = c.previous.voltage[k];
             const double linearDelta = linear * (v[k] - from);
-            const double depletionDelta = c.replace[k] ? c.laws[k].difference(from, v[k]) : linearDelta;
-            const double depletionSlope = c.replace[k] ? c.laws[k].capacitance(v[k]) : linear;
-            double charge = c.scale[k] * depletionDelta - linearDelta;
+            DepletionJunction::Evaluation depletion{linearDelta, linear};
+            if (c.replace[k]) {
+                const auto& law = c.laws[k];
+                depletion = c.gpCoefficients ? law.evaluateStep(from, v[k])
+                    : DepletionJunction::Evaluation{law.difference(from, v[k]), law.capacitance(v[k])};
+            }
+            double charge = c.scale[k] * depletion.deltaCharge - linearDelta;
             if (c.times.active()) charge += diffusion.charge[k] - c.previous.diffusionCharge[k];
             const double current = c.rate * charge - c.historyWeight * c.previous.correctionAmps[k];
-            const double derivative = c.rate * (c.scale[k] * depletionSlope - linear + diffusion.gradient[k][k]);
+            const double derivative = c.rate * (c.scale[k] * depletion.capacitance - linear + diffusion.gradient[k][k]);
             out.junctionCorrectionAmps[k] = current;
             out.f[k] -= current;
             out.df[k][k] -= derivative;
@@ -433,6 +452,7 @@ bool RangemasterCircuit::setThermalConfiguration(const ThermalConfiguration& con
         !reanchorResistance(mat_, params_, candidateSolver, fn, ctx, next)) return false;
     thermal_ = config;
     effectiveGpParams_ = effective;
+    gpCoefficients_ = GummelPoonCoefficients(effectiveGpParams_);
     solver_.setConfig(cfg);
     state_ = next;
     pEqBase_ = equilibrium;
@@ -565,6 +585,7 @@ bool RangemasterCircuit::prepare(double sampleRateHz, const CircuitParameters& p
     thermal_ = thermal;
     profile_ = candProfile;
     effectiveGpParams_ = candGp;
+    gpCoefficients_ = GummelPoonCoefficients(effectiveGpParams_);
     mat_ = candMat;
     configureJunctions();
     if(eventLength_)++alternativeMatrixBuilds_;
@@ -704,6 +725,7 @@ bool RangemasterCircuit::updateParameters(const CircuitParameters& newParams,
     thermal_ = thermal;
     profile_ = candProfile;
     effectiveGpParams_ = candGp;
+    gpCoefficients_ = GummelPoonCoefficients(effectiveGpParams_);
     mat_ = candMat;
     if (structuralChanged) configureJunctions();
     if(eventLength_)++alternativeMatrixBuilds_;
@@ -772,11 +794,15 @@ double RangemasterCircuit::processSampleImpl(double vinVolts, NodeProbe* probe) 
     const double theta = eventActive_ ? eventTheta_ : .5;
     const JunctionCompanion companion{state_.junctions, effectiveGpParams_, junctionLaws_,
                                      replaceJunction_, m, sampleRateHz_ / theta, (1 - theta) / theta,
-                                     diffusionTimes_, depletionScale_};
+                                     diffusionTimes_, depletionScale_, exactOptimization_ ? &gpCoefficients_ : nullptr};
     const bool nonlinearJunction = replaceJunction_[0] || replaceJunction_[1] || diffusionTimes_.active();
+    const PreparedGpContext preparedGp{effectiveGpParams_, gpCoefficients_};
     if (nonlinearJunction) {
         evalFn = &JunctionCompanion::evaluate;
         bjtCtx = &companion;
+    } else if (exactOptimization_ && evalFn == &evalGpThunk) {
+        evalFn = &PreparedGpContext::evaluate;
+        bjtCtx = &preparedGp;
     }
 
     const SolverResult sol = solver_.solve(

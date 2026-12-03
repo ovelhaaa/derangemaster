@@ -186,6 +186,7 @@ export async function exportWavAndManifest(
     output_domain: useMonitoring ? 'monitored normalized output' : opts.target === 'dry' ? 'digital input (FS)' : 'normalized circuit output (volts / outputRefVolts * outputTrimGain)',
     tail_seconds: mode === 'full-tail' ? 2 : 0,
     solver_profile: 'Reference',
+    optimization_policy: opts.slotConfig.optimizationPolicy ?? 'exact',
     laboratory_latency_samples: LAB_LATENCY,
     export_laboratory_latency_added: 0,
     export_target: opts.target,

@@ -32,6 +32,21 @@ public:
         return v <= knee_ ? reverseCap(v) : kneeCap_ + kneeSlope_ * (v - knee_);
     }
 
+    struct Evaluation {
+        double deltaCharge;
+        double capacitance;
+    };
+
+    // A descending reverse-bias step uses the same endpoint capacitance
+    // in the local integral and in the Jacobian.
+    [[nodiscard]] Evaluation evaluateStep(double from, double to) const noexcept {
+        const double slope = capacitance(to);
+        if (p_.zeroBiasF == 0 || p_.grading == 0 || !(to < from && to < knee_))
+            return {difference(from, to), slope};
+        if (from <= knee_) return {-reverseDifference(to, from, slope), slope};
+        return {-(reverseDifference(to, knee_, slope) + forwardDifference(knee_, from)), slope};
+    }
+
     [[nodiscard]] double charge(double v) const noexcept { return difference(0, v); }
 
     // Local integrals avoid subtracting two nearly equal absolute charges.
@@ -50,13 +65,17 @@ private:
     }
 
     [[nodiscard]] double reverseDifference(double from, double to) const noexcept {
+        return reverseDifference(from, to, reverseCap(from));
+    }
+
+    [[nodiscard]] double reverseDifference(double from, double to, double fromCap) const noexcept {
         const double width = p_.potentialV - from;
         const double relative = -(to - from) / width;
         const double logarithm = relative > -.5 ? std::log1p(relative)
             : std::log((p_.potentialV - to) / width);
         const double exponent = 1 - p_.grading;
         const double integral = exponent == 0 ? -logarithm : -std::expm1(exponent * logarithm) / exponent;
-        return reverseCap(from) * width * integral;
+        return fromCap * width * integral;
     }
 
     [[nodiscard]] double forwardDifference(double from, double to) const noexcept {
