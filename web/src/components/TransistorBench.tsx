@@ -331,7 +331,7 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
       </select></label>
       <label>Temperature (K)<input type="number" min="273.15" max="333.15" step=".01" disabled={!gp}
         value={thermal.temperatureK} onChange={e => setThermal({ ...thermal, temperatureK: +e.target.value })} /></label>
-      <label>Thermal model<select value={thermal.model} disabled={!gp}
+      <label>Temperature law<select value={thermal.model} disabled={!gp}
         onChange={e => setThermal({ ...thermal, model: +e.target.value as typeof thermal.model })}>
         {[0, 1, 2, 3].map(n => <option key={n} value={n}>T{n}</option>)}
       </select></label>
