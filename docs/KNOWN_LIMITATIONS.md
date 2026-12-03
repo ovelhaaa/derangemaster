@@ -1,6 +1,6 @@
 # KNOWN_LIMITATIONS — Limitações Técnicas e Físicas Conhecidas
 
-Este documento registra com transparência as limitações físicas, numéricas e experimentais conhecidas da implementação **RANGEMASTER** após a etapa **M7**.
+Este documento registra as limitações físicas, numéricas e experimentais conhecidas do DERangeMaster até a etapa M10.3.
 
 ---
 
@@ -22,10 +22,10 @@ Este documento registra com transparência as limitações físicas, numéricas 
 
 ---
 
-## 3. Capacitâncias de Junção Lineares ($C_{eb}$, $C_{cb}$) e Modelo Isotérmico
+## 3. Referência linear e modelos experimentais
 
-- Seguindo Holmes, Holters & van Walstijn (2017, *DAFx-17*) e Holmes (2019), $C_{eb}$ e $C_{cb}$ são capacitâncias lineares constantes de datasheet, omitindo capacitância de depleção não linear $C_j(V)$ e capacitância de difusão ($\tau_F / \tau_R$).
-- O modelo opera de forma isotérmica à temperatura de referência ($T = 296{,}45\text{ K}$, $V_T = 25{,}5\text{ mV}$), sem deriva térmica de $I_s(T)$, $I_{CBO}(T)$ ou $\beta_F(T)$.
+- GP-AC/T0/J0/S0 preserva as capacitâncias lineares de datasheet e a temperatura nominal de Holmes. T1–T3, J1–J3 e S1–S3 são extensões experimentais.
+- Os dados disponíveis não identificam depleção e difusão separadamente. A ancoragem ajusta a diagonal local até o limite de depleção zero. Oferece uma hipótese para quantificar a dupla contabilização.
 
 ---
 
@@ -35,9 +35,9 @@ Este documento registra com transparência as limitações físicas, numéricas 
 
 ---
 
-## 5. Alimentação Ideal ($-9\text{ V}$) e Impedância Puramente Resistiva ($R_{\text{in}}$)
+## 5. Alimentação ideal e fonte de guitarra
 
-- A bateria é modelada como fonte DC ideal (sem resistência interna / sag dinâmico), e a fonte de guitarra como resistência pura $R_{\text{in}}$ configurável (sem modelo $R\text{-}L\text{-}C$ de captador magnético).
+- A bateria é uma fonte DC ideal. Legacy usa resistência de fonte configurável. Os perfis passivos usam redes RLC hipotéticas e carecem de caracterização individual de captador e cabo.
 
 ---
 
@@ -74,8 +74,7 @@ Este documento registra com transparência as limitações físicas, numéricas 
   capture copies allocate. JS heap readings include test harness allocations and GC.
 - Offline jobs can be terminated; browser-native monitoring renders may finish in
   the background before cancellation is observed. No audio is sent to a server.
-- Pages returned HTTP 404. Hosted smoke testing cannot be claimed until publication.
-  Select GitHub Actions in repository Settings > Pages. Local CI does not prove deploy.
+- GitHub Pages published M10.2 after merges #6 and #7. The M10.3 PR builds a separate qualification artifact. [Pages run](https://github.com/ovelhaaa/derangemaster/actions/runs/47104955066)
 - Native/WASM equivalence is currently sampled for engines A-D at 8x; it is not a new
   exhaustive numerical requalification across every physical parameter combination.
 
@@ -108,6 +107,10 @@ Junction temperature is externally imposed. Published profiles supply the nomina
 
 ## M10.2 depletion hypotheses
 
-Published capacitances are biased datasheet values. Each J1–J3 curve relies on explicitly selected parameters and the AC128 emitter-base curve is unavailable. The forward continuation covers the numerical domain with a regularized depletion polynomial. Diffusion charge, independent C–V temperature coefficients and specimen calibration remain open. Strong bursts show integration-sensitive differences against SPICE. Reference-rate residuals include filtering and temporal error, and listening conclusions require user feedback. [Profile catalog](M102_JUNCTION_PROFILE_CATALOG.md) · [SPICE comparison](M102_SPICE_VALIDATION.md)
+Published capacitances are biased datasheet values. Each J1–J3 curve relies on explicitly selected parameters and the AC128 emitter-base curve is unavailable. The forward continuation covers the numerical domain with a depletion polynomial. Independent C–V temperature coefficients and specimen calibration remain open. Strong bursts show integration-sensitive differences against SPICE. [Profile catalog](M102_JUNCTION_PROFILE_CATALOG.md) · [SPICE comparison](M102_SPICE_VALIDATION.md)
+
+## M10.3 carrier storage
+
+TF/TR are research hypotheses. S1–S3 model quasi-static charge, giving circuit-dependent recovery with the existing external caps. Bias-dependent TF and excess phase are outside this release. The −41 dBc alias plateau arises in the transition band near 21.5 kHz. A low measured electrical difference in the audible band still requires listening evaluation. [Transit-time catalog](M103_TRANSIT_TIME_CATALOG.md) · [Oversampling data](../artifacts/m103/oversampling.json) · [Listening guide](M103_LISTENING_GUIDE.md)
 
 Headless callback timing includes reported deadline overruns. It supplies no physical playback dropout count. High-amplitude transient SPICE comparison shows larger residuals at the nominal internal rate than at its doubled rate. Pickup-resonance and temperature/Character results apply to selected source networks, and the output package uses a synthetic DI. Subjective audition is pending. [Numerical evidence](M101_NUMERICAL_VALIDATION.md) · [Listening guide](M101_LISTENING_GUIDE.md)

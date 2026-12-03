@@ -1,0 +1,9 @@
+# M10.3 · Saturação e recuperação
+
+Veb e Vcb positivos simultaneamente sinalizam polarização direta de ambas as junções. O monitor usa esta definição para a trajetória e a contagem de amostras, com cargas e correntes na mesma escala de tempo. A carga reversa pode ter impacto mínimo em operação ativa contínua e crescer quando Vcb cruza a região direta.
+
+No burst de 0,75 V a 40 °C com Character 470 Ω e 4,7 nF, o caso J3/S3 com TF 10 ns e TR 300 ns produziu uma diferença de pico S3−S0 de 17,0 mV durante o traço completo. Após 4 ms, a diferença de pico foi 2,15 mV, enquanto a cauda S0 atingiu 240 mV RMS na janela de recuperação. As diferenças de pico de tensão nos capacitores externos C1/C2/C3 foram respectivamente 0,711/0,011/0,513 mV. A diferença pareada inclui a reação do circuito externo às novas correntes. O resultado continua dominado pela recuperação já presente com os capacitores externos.
+
+O pacote de análise retém o burst severo e as varreduras TF/TR. Valores em microssegundos no topo da grade ilustram sensibilidade e limites numéricos. A medição direta de caudas de armazenamento do espécime sob pulsos de extração fica para bancada. [Traços e métricas](../artifacts/m103/)
+
+Na bancada ngspice de transistor isolado, a fonte de base de −340 mV passa por 100 Ω e o coletor usa carga de 1 kΩ. Mantendo as capacitâncias lineares e usando TF 30 ns e TR 300 ns, o tempo para o coletor assentar dentro de 10% da excursão, contado a partir do fim da borda de desligamento, foi 0,118 µs em S1, 1,111 µs em S2 e 1,222 µs em S3. S0 já estava dentro desse limite ao fim da borda. O BJT convencional deu 1,224 µs em S3, com desacordo máximo de forma de onda de 28,8 mV em relação à referência comportamental durante a comutação. [Netlists de pulso](../tests/spice/m103/) · [Dados SPICE](../artifacts/m103/spice-validation.json)

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cmath>
 
 namespace rangemaster {
@@ -21,6 +22,7 @@ struct BjtEvaluation {
 
     bool valid{true};
     double junctionCorrectionAmps[2]{};
+    std::array<double, 2> diffusionCharge{};
 };
 
 // Overflow-safe exponential:

@@ -550,3 +550,11 @@ input[type='range'] {
 .thermal-plots table { margin: .65rem 0; }
 .thermal-plots th, .thermal-plots td { text-align: right; padding-right: .75rem; }
 .thermal-legend { display: flex; flex-wrap: wrap; gap: .75rem; list-style: none; padding: 0; }
+.storage-controls { display: flex; flex-wrap: wrap; gap: .75rem; align-items: start; }
+.storage-controls label { display: grid; gap: .25rem; }
+.storage-controls input { width: 9rem; }
+.storage-probe { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; }
+.storage-probe dd, .storage-plot { margin: 0; }
+.storage-plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: .8rem; }
+.storage-plot canvas { width: 100%; background: #f7f3e8; border: 1px solid #c5bdaf; }
+@media (max-width: 520px) { .storage-probe { grid-template-columns: 1fr; } }

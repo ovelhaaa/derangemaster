@@ -43,6 +43,9 @@ function pickupStructure(c: DspSlotConfig): string {
   const g={...(c.pickup ?? DEFAULT_PICKUP),volume:(c.pickup?.volume ?? 1)===0?0:(c.pickup?.volume ?? 1)===1?1:.5,tone:(c.pickup?.tone ?? 1)===0?0:1}; return JSON.stringify(g);
 }
 function isStructuralChange(a: DspSlotConfig, b: DspSlotConfig): boolean {
+  const storage = b.storage;
+  const activeStorage = storage && b.gpAblation.enableJunctionCaps &&
+    (((storage.model & 1) !== 0 && storage.tfSeconds !== 0) || ((storage.model & 2) !== 0 && storage.trSeconds !== 0));
   return (
     pickupStructure(a)!==pickupStructure(b) ||
     (a.emitterCapUf ?? 47) !== (b.emitterCapUf ?? 47) ||
@@ -53,6 +56,8 @@ function isStructuralChange(a: DspSlotConfig, b: DspSlotConfig): boolean {
     a.oversampling !== b.oversampling ||
     a.rangeNf !== b.rangeNf ||
     JSON.stringify(a.junctions) !== JSON.stringify(b.junctions) ||
+    JSON.stringify(a.storage) !== JSON.stringify(b.storage) ||
+    (Boolean(activeStorage) && JSON.stringify(a.thermal) !== JSON.stringify(b.thermal)) ||
     ablationToMask(a.gpAblation) !== ablationToMask(b.gpAblation)
   );
 }
@@ -621,6 +626,9 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
     const junctionState = this.activeConfig.junctions &&
       M._rangemaster_get_junction_state(this.hActive, this.diagPtr, 15) === 1
       ? Array.from(new Float64Array(M.HEAPF64.buffer, this.diagPtr, 15)) : undefined;
+    const storageProbe = this.activeConfig.storage &&
+      M._rangemaster_get_storage_probe(this.hActive, this.diagPtr, 19) === 1
+      ? Array.from(new Float64Array(M.HEAPF64.buffer, this.diagPtr, 19)) : undefined;
     const capCount = M._rangemaster_get_dynamic_state(this.hActive, this.diagPtr, 18);
     const dynamicState = Array.from(new Float64Array(M.HEAPF64.buffer, this.diagPtr, 18));
     M._rangemaster_get_source_probe(this.hActive,this.diagPtr,3);
@@ -689,6 +697,7 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
         dcOp,
         thermalState,
         junctionState,
+        storageProbe,
         diag,
         cond,
         scopeInput: this.scopeInSnap,

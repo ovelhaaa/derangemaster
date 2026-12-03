@@ -1,5 +1,6 @@
 import { THERMAL_EXPERIMENTS } from '../state/m101Candidates';
 import { JUNCTION_EXPERIMENTS } from '../state/m102Candidates';
+import { STORAGE_EXPERIMENTS } from '../state/m103Candidates';
 import { pickupListening } from '../state/pickups';
 import { M8_CANDIDATES } from '../state/m8Candidates';
 import { M81_PRESETS } from '../state/m81Candidates';
@@ -29,6 +30,7 @@ export const LISTENING_SESSIONS: Array<{ title: string; note: string; candidates
   { title: 'Dynamic Controls & Transition Quality', note: 'A: Character on sustained notes. B: Volume cleanup. C: Tone on chords. D: Range/pickup/transistor structural changes. E: original versus Research integrator policy. Set policy manually in Research; use identical input/monitoring. Policies are session-only, not A/B slot presets. Record clicks, zipper noise, responsiveness, attacks, naturalness and ties; no universal artifact-free claim.', candidates: [{name:'Original reference',config:base()},{name:'Same circuit for manual Research comparison',config:base()}] },
   ...THERMAL_EXPERIMENTS,
   ...JUNCTION_EXPERIMENTS,
+  ...STORAGE_EXPERIMENTS,
 ];
 
 export const ListeningSession: React.FC<{ context: Record<string, unknown>; onCompare: (a: DspSlotConfig, b: DspSlotConfig) => void }> = ({ onCompare, context }) => {
@@ -38,7 +40,8 @@ export const ListeningSession: React.FC<{ context: Record<string, unknown>; onCo
   const [storageError, setStorageError] = useState('');
   const [log, setLog] = useState<unknown[]>(() => { try { return JSON.parse(localStorage.getItem('derangemaster-listening-v1') || '[]'); } catch { return []; } });
   const current = LISTENING_SESSIONS[session];
-  const showRatings = ['Distortion Character','Pickup Loading & Guitar Cleanup','Dynamic Controls & Transition Quality'].includes(current.title) || current.title.startsWith('Germanium Junction Dynamics');
+  const showRatings = ['Distortion Character','Pickup Loading & Guitar Cleanup','Dynamic Controls & Transition Quality'].includes(current.title) ||
+    current.title.startsWith('Germanium Junction Dynamics') || current.title.startsWith('Germanium Carrier Storage & Recovery');
   const save = () => {
     const next = [...log, { session: current.title, candidates: [current.candidates[0], current.candidates[candidate]], preference, ...(showRatings ? { ratings } : {}), notes, timestamp: new Date().toISOString(), context: structuredClone(context) }];
     setLog(next);

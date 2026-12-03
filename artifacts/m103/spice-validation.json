@@ -1,0 +1,1080 @@
+{
+  "cases": [
+    {
+      "name": "circuit-00-j0-s0",
+      "case": [
+        1,
+        313.15,
+        0,
+        470,
+        4.7,
+        0.75,
+        "short-burst",
+        0,
+        0,
+        1e-08,
+        3e-07
+      ],
+      "rates": {
+        "192000": {
+          "behavioral_peak_v": 0.023206961932994707,
+          "behavioral_rms_v": 0.0007219594645140803,
+          "behavioral_common_grid_peak_v": 0.023206961932994707,
+          "bjt_peak_v": 0.023189810787317078,
+          "forward_charge_peak_error_c": 0.0,
+          "reverse_charge_peak_error_c": 0.0,
+          "charge_defect_c": [
+            5.287638974645857e-22,
+            1.0372098695912566e-22
+          ],
+          "terminal_kcl_a": 2.168404344971009e-19,
+          "peak_condition": 4945.0540164522,
+          "failures": 0,
+          "saturation_samples": 140
+        },
+        "384000": {
+          "behavioral_peak_v": 0.017263565858791935,
+          "behavioral_rms_v": 0.0003044383687335497,
+          "behavioral_common_grid_peak_v": 0.00923325990828111,
+          "bjt_peak_v": 0.017261635557564103,
+          "forward_charge_peak_error_c": 0.0,
+          "reverse_charge_peak_error_c": 0.0,
+          "charge_defect_c": [
+            4.020410797014906e-22,
+            1.0490895833288502e-22
+          ],
+          "terminal_kcl_a": 2.168404344971009e-19,
+          "peak_condition": 5016.374464361587,
+          "failures": 0,
+          "saturation_samples": 280
+        },
+        "768000": {
+          "behavioral_peak_v": 0.009278203817919911,
+          "behavioral_rms_v": 9.967144318301665e-05,
+          "behavioral_common_grid_peak_v": 0.0002784029268303456,
+          "bjt_peak_v": 0.009243148368626025,
+          "forward_charge_peak_error_c": 0.0,
+          "reverse_charge_peak_error_c": 0.0,
+          "charge_defect_c": [
+            3.6167780610639437e-22,
+            1.0486006631170123e-22
+          ],
+          "terminal_kcl_a": 2.168404344971009e-19,
+          "peak_condition": 4970.0513090351415,
+          "failures": 0,
+          "saturation_samples": 561
+        }
+      },
+      "reference_refinement_peak_v": 0.0005895211968378611,
+      "reference_bjt_behavioral_peak_v": 0.0009223983205464137
+    },
+    {
+      "name": "circuit-01-j0-s1",
+      "case": [
+        1,
+        313.15,
+        0,
+        470,
+        4.7,
+        0.75,
+        "short-burst",
+        0,
+        1,
+        1e-08,
+        3e-07
+      ],
+      "rates": {
+        "192000": {
+          "behavioral_peak_v": 0.024045953622827188,
+          "behavioral_rms_v": 0.000731276123715374,
+          "behavioral_common_grid_peak_v": 0.024045953622827188,
+          "bjt_peak_v": 0.024059589742878862,
+          "forward_charge_peak_error_c": 1.8583382371119163e-14,
+          "reverse_charge_peak_error_c": 0.0,
+          "charge_defect_c": [
+            5.485480745836473e-22,
+            1.0296561596034445e-22
+          ],
+          "terminal_kcl_a": 2.168404344971009e-19,
+          "peak_condition": 4875.83984743153,
+          "failures": 0,
+          "saturation_samples": 140
+        },
+        "384000": {
+          "behavioral_peak_v": 0.01761234125621708,
+          "behavioral_rms_v": 0.0003060613714525925,
+          "behavioral_common_grid_peak_v": 0.009119580532768345,
+          "bjt_peak_v": 0.01760845203462502,
+          "forward_charge_peak_error_c": 1.384258375682774e-14,
+          "reverse_charge_peak_error_c": 0.0,
+          "charge_defect_c": [
+            4.0300240453325467e-22,
+            1.1027210177223335e-22
+          ],
+          "terminal_kcl_a": 2.168404344971009e-19,
+          "peak_condition": 4911.018338665948,
+          "failures": 0,
+          "saturation_samples": 280
+        },
+        "768000": {
+          "behavioral_peak_v": 0.00917701352120831,
+          "behavioral_rms_v": 9.78978862848369e-05,
+          "behavioral_common_grid_peak_v": 0.00023561305569153035,
+          "bjt_peak_v": 0.009167928576768833,
+          "forward_charge_peak_error_c": 7.507550985187897e-15,
+          "reverse_charge_peak_error_c": 0.0,
+          "charge_defect_c": [
+            3.6326920992037655e-22,
+            1.6787111524396934e-22
+          ],
+          "terminal_kcl_a": 2.168404344971009e-19,
+          "peak_condition": 4809.979805709948,
+          "failures": 0,
+          "saturation_samples": 561
+        }
+      },
+      "reference_refinement_peak_v": 0.000584213503467268,
+      "reference_bjt_behavioral_peak_v": 0.0009226691619312888
+    },
+    {
+      "name": "circuit-02-j0-s2",
+      "case": [
+        1,
+        313.15,
+        0,
+        470,
+        4.7,
+        0.75,
+        "short-burst",
+        0,
+        2,
+        1e-08,
+        3e-07
+      ],
+      "rates": {
+        "192000": {
+          "behavioral_peak_v": 0.02319142769868021,
+          "behavioral_rms_v": 0.0007114709514280215,
+          "behavioral_common_grid_peak_v": 0.02319142769868021,
+          "bjt_peak_v": 0.023196136263715528,
+          "forward_charge_peak_error_c": 0.0,
+          "reverse_charge_peak_error_c": 5.395247053477501e-13,
+          "charge_defect_c": [
+            5.318738017231331e-22,
+            1.0373413568036793e-22
+          ],
+          "terminal_kcl_a": 1.0842021724855044e-19,
+          "peak_condition": 4942.866144273004,
+          "failures": 0,
+          "saturation_samples": 140
+        },
+        "384000": {
+          "behavioral_peak_v": 0.01726362273254589,
+          "behavioral_rms_v": 0.00030441552452031216,
+          "behavioral_common_grid_peak_v": 0.009248794142595607,
+          "bjt_peak_v": 0.017268608106948163,
+          "forward_charge_peak_error_c": 0.0,
+          "reverse_charge_peak_error_c": 9.00371997026741e-14,
+          "charge_defect_c": [
+            4.020305278980224e-22,
+            1.0490895833288502e-22
+          ],
+          "terminal_kcl_a": 2.168404344971009e-19,
+          "peak_condition": 5012.856560128865,
+          "failures": 0,
+          "saturation_samples": 281
+        },
+        "768000": {
+          "behavioral_peak_v": 0.009278203818087374,
+          "behavioral_rms_v": 9.968153397990348e-05,
+          "behavioral_common_grid_peak_v": 0.0002627630466776054,
+          "bjt_peak_v": 0.009257183486090545,
+          "forward_charge_peak_error_c": 0.0,
+          "reverse_charge_peak_error_c": 2.1515043039028832e-14,
+          "charge_defect_c": [
+            3.585446272956993e-22,
+            1.5882110099088215e-22
+          ],
+          "terminal_kcl_a": 2.168404344971009e-19,
+          "peak_condition": 4960.196975062737,
+          "failures": 0,
+          "saturation_samples": 566
+        }
+      },
+      "reference_refinement_peak_v": 0.0005826072557164608,
+      "reference_bjt_behavioral_peak_v": 0.0009225147579297044
+    },
+    {
+      "name": "circuit-03-j0-s3",
+      "case": [
+        1,
+        313.15,
+        0,
+        470,
+        4.7,
+        0.75,
+        "short-burst",
+        0,
+        3,
+        1e-08,
+        3e-07
+      ],
+      "rates": {
+        "192000": {
+          "behavioral_peak_v": 0.024045953622827188,
+          "behavioral_rms_v": 0.000724355626603535,
+          "behavioral_common_grid_peak_v": 0.024045953622827188,
+          "bjt_peak_v": 0.024041339765093483,
+          "forward_charge_peak_error_c": 1.8583382371119163e-14,
+          "reverse_charge_peak_error_c": 4.94056517757627e-13,
+          "charge_defect_c": [
+            5.517878821451793e-22,
+            1.031163006945414e-22
+          ],
+          "terminal_kcl_a": 1.0842021724855044e-19,
+          "peak_condition": 4874.659244353019,
+          "failures": 0,
+          "saturation_samples": 140
+        },
+        "384000": {
+          "behavioral_peak_v": 0.01761234125621708,
+          "behavioral_rms_v": 0.00030638582442755005,
+          "behavioral_common_grid_peak_v": 0.009119580532768345,
+          "bjt_peak_v": 0.017613500310063424,
+          "forward_charge_peak_error_c": 1.384258375682774e-14,
+          "reverse_charge_peak_error_c": 8.755348186189248e-14,
+          "charge_defect_c": [
+            4.030852538609646e-22,
+            1.0465975401748208e-22
+          ],
+          "terminal_kcl_a": 2.168404344971009e-19,
+          "peak_condition": 4905.023992273781,
+          "failures": 0,
+          "saturation_samples": 281
+        },
+        "768000": {
+          "behavioral_peak_v": 0.00917701352120831,
+          "behavioral_rms_v": 9.799095706975423e-05,
+          "behavioral_common_grid_peak_v": 0.00029227453203617415,
+          "bjt_peak_v": 0.009164486835438426,
+          "forward_charge_peak_error_c": 7.507550985187897e-15,
+          "reverse_charge_peak_error_c": 2.0949858660586002e-14,
+          "charge_defect_c": [
+            3.6375519872509063e-22,
+            1.6236458844648804e-22
+          ],
+          "terminal_kcl_a": 2.168404344971009e-19,
+          "peak_condition": 4797.111306030259,
+          "failures": 0,
+          "saturation_samples": 565
+        }
+      },
+      "reference_refinement_peak_v": 0.0005747757017591226,
+      "reference_bjt_behavioral_peak_v": 0.0009226480206048215
+    },
+    {
+      "name": "circuit-04-j3-s0",
+      "case": [
+        1,
+        313.15,
+        0,
+        470,
+        4.7,
+        0.75,
+        "short-burst",
+        3,
+        0,
+        1e-08,
+        3e-07
+      ],
+      "rates": {
+        "192000": {
+          "behavioral_peak_v": 0.016179098568866512,
+          "behavioral_rms_v": 0.0005859873612116555,
+          "behavioral_common_grid_peak_v": 0.016179098568866512,
+          "bjt_peak_v": 0.016178933674634577,
+          "forward_charge_peak_error_c": 0.0,
+          "reverse_charge_peak_error_c": 0.0,
+          "charge_defect_c": [
+            3.812459287385566e-21,
+            1.0422148292513122e-22
+          ],
+          "terminal_kcl_a": 1.0842021724855044e-19,
+          "peak_condition": 5017.081591568213,
+          "failures": 0,
+          "saturation_samples": 144
+        },
+        "384000": {
+          "behavioral_peak_v": 0.013712244961128134,
+          "behavioral_rms_v": 0.0002780815824605682,
+          "behavioral_common_grid_peak_v": 0.009342686652956844,
+          "bjt_peak_v": 0.013711897721691013,
+          "forward_charge_peak_error_c": 0.0,
+          "reverse_charge_peak_error_c": 0.0,
+          "charge_defect_c": [
+            3.286828655111944e-21,
+            1.0487973128286561e-22
+          ],
+          "terminal_kcl_a": 2.168404344971009e-19,
+          "peak_condition": 5144.361203359348,
+          "failures": 0,
+          "saturation_samples": 284
+        },
+        "768000": {
+          "behavioral_peak_v": 0.00940990955798357,
+          "behavioral_rms_v": 0.00011071800921594801,
+          "behavioral_common_grid_peak_v": 0.000863146704297213,
+          "bjt_peak_v": 0.00940986061410845,
+          "forward_charge_peak_error_c": 0.0,
+          "reverse_charge_peak_error_c": 0.0,
+          "charge_defect_c": [
+            1.2700219316822346e-21,
+            1.1191116540666536e-22
+          ],
+          "terminal_kcl_a": 2.168404344971009e-19,
+          "peak_condition": 5186.737088241594,
+          "failures": 0,
+          "saturation_samples": 568
+        }
+      },
+      "reference_refinement_peak_v": 0.0006013353168703439,
+      "reference_bjt_behavioral_peak_v": 0.0009235639857672062
+    },
+    {
+      "name": "circuit-05-j3-s1",
+      "case": [
+        1,
+        313.15,
+        0,
+        470,
+        4.7,
+        0.75,
+        "short-burst",
+        3,
+        1,
+        1e-08,
+        3e-07
+      ],
+      "rates": {
+        "192000": {
+          "behavioral_peak_v": 0.017332902837140174,
+          "behavioral_rms_v": 0.0006141507230742349,
+          "behavioral_common_grid_peak_v": 0.017332902837140174,
+          "bjt_peak_v": 0.01733128859936517,
+          "forward_charge_peak_error_c": 1.576382122337778e-14,
+          "reverse_charge_peak_error_c": 0.0,
+          "charge_defect_c": [
+            3.815902103567891e-21,
+            1.0342554642138398e-22
+          ],
+          "terminal_kcl_a": 2.168404344971009e-19,
+          "peak_condition": 4950.992033786247,
+          "failures": 0,
+          "saturation_samples": 142
+        },
+        "384000": {
+          "behavioral_peak_v": 0.014418687093248561,
+          "behavioral_rms_v": 0.0002841018967961567,
+          "behavioral_common_grid_peak_v": 0.009504126370940558,
+          "bjt_peak_v": 0.014417119080765067,
+          "forward_charge_peak_error_c": 1.2774520680770552e-14,
+          "reverse_charge_peak_error_c": 0.0,
+          "charge_defect_c": [
+            3.2607011421410696e-21,
+            1.0352838311784949e-22
+          ],
+          "terminal_kcl_a": 2.168404344971009e-19,
+          "peak_condition": 5037.689853560078,
+          "failures": 0,
+          "saturation_samples": 283
+        },
+        "768000": {
+          "behavioral_peak_v": 0.009530708756352452,
+          "behavioral_rms_v": 0.00010993400508993967,
+          "behavioral_common_grid_peak_v": 0.000679506716510514,
+          "bjt_peak_v": 0.009532073104717848,
+          "forward_charge_peak_error_c": 8.525233265018474e-15,
+          "reverse_charge_peak_error_c": 0.0,
+          "charge_defect_c": [
+            1.2822434444533489e-21,
+            1.165251307997689e-22
+          ],
+          "terminal_kcl_a": 2.168404344971009e-19,
+          "peak_condition": 5013.4201523021975,
+          "failures": 0,
+          "saturation_samples": 567
+        }
+      },
+      "reference_refinement_peak_v": 0.000598541841421607,
+      "reference_bjt_behavioral_peak_v": 0.0009233221359212784
+    },
+    {
+      "name": "circuit-06-j3-s2",
+      "case": [
+        1,
+        313.15,
+        0,
+        470,
+        4.7,
+        0.75,
+        "short-burst",
+        3,
+        2,
+        1e-08,
+        3e-07
+      ],
+      "rates": {
+        "192000": {
+          "behavioral_peak_v": 0.016179098568866512,
+          "behavioral_rms_v": 0.000569163741406399,
+          "behavioral_common_grid_peak_v": 0.016179098568866512,
+          "bjt_peak_v": 0.016179079770021643,
+          "forward_charge_peak_error_c": 0.0,
+          "reverse_charge_peak_error_c": 5.55624781572809e-13,
+          "charge_defect_c": [
+            3.813461759202146e-21,
+            1.0171150675329933e-22
+          ],
+          "terminal_kcl_a": 2.168404344971009e-19,
+          "peak_condition": 5015.870688492349,
+          "failures": 0,
+          "saturation_samples": 141
+        },
+        "384000": {
+          "behavioral_peak_v": 0.013712244961128134,
+          "behavioral_rms_v": 0.0002784043734596012,
+          "behavioral_common_grid_peak_v": 0.009342686652956844,
+          "bjt_peak_v": 0.013711937331271656,
+          "forward_charge_peak_error_c": 0.0,
+          "reverse_charge_peak_error_c": 8.798622410202532e-14,
+          "charge_defect_c": [
+            3.248037362392052e-21,
+            1.0496689328849248e-22
+          ],
+          "terminal_kcl_a": 1.0842021724855044e-19,
+          "peak_condition": 5143.94258028229,
+          "failures": 0,
+          "saturation_samples": 284
+        },
+        "768000": {
+          "behavioral_peak_v": 0.00940990955798357,
+          "behavioral_rms_v": 0.00011079252538470019,
+          "behavioral_common_grid_peak_v": 0.000863146704297213,
+          "bjt_peak_v": 0.009409952655963963,
+          "forward_charge_peak_error_c": 0.0,
+          "reverse_charge_peak_error_c": 2.1247658613152214e-14,
+          "charge_defect_c": [
+            1.2703327302571172e-21,
+            1.2135727618659487e-22
+          ],
+          "terminal_kcl_a": 2.168404344971009e-19,
+          "peak_condition": 5186.713114454641,
+          "failures": 0,
+          "saturation_samples": 572
+        }
+      },
+      "reference_refinement_peak_v": 0.0005908947437038847,
+      "reference_bjt_behavioral_peak_v": 0.0009234201290726496
+    },
+    {
+      "name": "circuit-07-j3-s3",
+      "case": [
+        1,
+        313.15,
+        0,
+        470,
+        4.7,
+        0.75,
+        "short-burst",
+        3,
+        3,
+        1e-08,
+        3e-07
+      ],
+      "rates": {
+        "192000": {
+          "behavioral_peak_v": 0.017332902837140174,
+          "behavioral_rms_v": 0.0005941867359136473,
+          "behavioral_common_grid_peak_v": 0.017332902837140174,
+          "bjt_peak_v": 0.01733131746102573,
+          "forward_charge_peak_error_c": 1.882555028367861e-14,
+          "reverse_charge_peak_error_c": 5.595081537479388e-13,
+          "charge_defect_c": [
+            3.8171549913902246e-21,
+            1.0342554642138398e-22
+          ],
+          "terminal_kcl_a": 2.168404344971009e-19,
+          "peak_condition": 4949.894694606129,
+          "failures": 0,
+          "saturation_samples": 140
+        },
+        "384000": {
+          "behavioral_peak_v": 0.014418687093248561,
+          "behavioral_rms_v": 0.00028444583662130243,
+          "behavioral_common_grid_peak_v": 0.009504126370940558,
+          "bjt_peak_v": 0.014417250132769843,
+          "forward_charge_peak_error_c": 1.2774520680770552e-14,
+          "reverse_charge_peak_error_c": 8.542697696545085e-14,
+          "charge_defect_c": [
+            3.261377669253387e-21,
+            1.0361550419515393e-22
+          ],
+          "terminal_kcl_a": 2.168404344971009e-19,
+          "peak_condition": 5037.066319697441,
+          "failures": 0,
+          "saturation_samples": 284
+        },
+        "768000": {
+          "behavioral_peak_v": 0.009530708756352452,
+          "behavioral_rms_v": 0.00011000047881748656,
+          "behavioral_common_grid_peak_v": 0.000679506716510514,
+          "bjt_peak_v": 0.009532134759104152,
+          "forward_charge_peak_error_c": 8.525233265018474e-15,
+          "reverse_charge_peak_error_c": 2.1168714001552596e-14,
+          "charge_defect_c": [
+            1.2826748062180982e-21,
+            1.175796548143194e-22
+          ],
+          "terminal_kcl_a": 2.168404344971009e-19,
+          "peak_condition": 5013.407606191822,
+          "failures": 0,
+          "saturation_samples": 572
+        }
+      },
+      "reference_refinement_peak_v": 0.0005976378764023238,
+      "reference_bjt_behavioral_peak_v": 0.0009234291490516355
+    },
+    {
+      "name": "circuit-08-j3-s3",
+      "case": [
+        0,
+        296.45,
+        1,
+        220,
+        22,
+        0.35,
+        "multi",
+        3,
+        3,
+        3e-08,
+        3e-07
+      ],
+      "rates": {
+        "192000": {
+          "behavioral_peak_v": 0.0002607990797740545,
+          "behavioral_rms_v": 2.1356182616009537e-05,
+          "behavioral_common_grid_peak_v": 0.0002607990797740545,
+          "bjt_peak_v": 0.00026079276395084283,
+          "forward_charge_peak_error_c": 7.873400277978316e-16,
+          "reverse_charge_peak_error_c": 0.0,
+          "charge_defect_c": [
+            1.1206517629891346e-22,
+            1.0253769924977583e-22
+          ],
+          "terminal_kcl_a": 1.0842021724855044e-19,
+          "peak_condition": 3315.8151520179736,
+          "failures": 0,
+          "saturation_samples": 0
+        },
+        "384000": {
+          "behavioral_peak_v": 6.452771906662047e-05,
+          "behavioral_rms_v": 5.269873062983495e-06,
+          "behavioral_common_grid_peak_v": 6.417397045406503e-05,
+          "bjt_peak_v": 6.451625251244208e-05,
+          "forward_charge_peak_error_c": 1.9317912849321007e-16,
+          "reverse_charge_peak_error_c": 0.0,
+          "charge_defect_c": [
+            1.152473907034771e-22,
+            1.0470345060074408e-22
+          ],
+          "terminal_kcl_a": 1.0842021724855044e-19,
+          "peak_condition": 3267.86220773428,
+          "failures": 0,
+          "saturation_samples": 0
+        },
+        "768000": {
+          "behavioral_peak_v": 1.552059866903599e-05,
+          "behavioral_rms_v": 1.3135910790697347e-06,
+          "behavioral_common_grid_peak_v": 1.548372760831751e-05,
+          "bjt_peak_v": 1.5511717020619264e-05,
+          "forward_charge_peak_error_c": 4.485999359230503e-17,
+          "reverse_charge_peak_error_c": 0.0,
+          "charge_defect_c": [
+            1.2732775410891224e-22,
+            9.997634741756321e-23
+          ],
+          "terminal_kcl_a": 1.0842021724855044e-19,
+          "peak_condition": 3056.94086580583,
+          "failures": 0,
+          "saturation_samples": 0
+        }
+      },
+      "reference_refinement_peak_v": 2.3484102087627245e-05,
+      "reference_bjt_behavioral_peak_v": 1.9809031383544173e-06
+    },
+    {
+      "name": "circuit-09-j3-s3",
+      "case": [
+        1,
+        296.45,
+        0,
+        0,
+        4.7,
+        0.01,
+        "sine",
+        3,
+        3,
+        1e-08,
+        3e-07
+      ],
+      "rates": {
+        "192000": {
+          "behavioral_peak_v": 0.0015185421126340352,
+          "behavioral_rms_v": 4.1825070707235294e-05,
+          "behavioral_common_grid_peak_v": 0.0015185421126340352,
+          "bjt_peak_v": 0.0015177822439681223,
+          "forward_charge_peak_error_c": 1.4602990470556704e-15,
+          "reverse_charge_peak_error_c": 1.0097419586828951e-28,
+          "charge_defect_c": [
+            2.7200024986216355e-23,
+            9.9817347128001e-23
+          ],
+          "terminal_kcl_a": 1.0842021724855044e-19,
+          "peak_condition": 5478.270869675551,
+          "failures": 0,
+          "saturation_samples": 0
+        },
+        "384000": {
+          "behavioral_peak_v": 0.0008560940044516751,
+          "behavioral_rms_v": 1.3741539815071869e-05,
+          "behavioral_common_grid_peak_v": 0.0002384420068142941,
+          "bjt_peak_v": 0.0008553562526325787,
+          "forward_charge_peak_error_c": 8.246724406582141e-16,
+          "reverse_charge_peak_error_c": 1.0097419586828951e-28,
+          "charge_defect_c": [
+            2.157958667402114e-23,
+            5.746595472513055e-23
+          ],
+          "terminal_kcl_a": 5.421010862427522e-20,
+          "peak_condition": 4900.933913514892,
+          "failures": 0,
+          "saturation_samples": 0
+        },
+        "768000": {
+          "behavioral_peak_v": 0.00031952205116986395,
+          "behavioral_rms_v": 3.5808610874510237e-06,
+          "behavioral_common_grid_peak_v": 3.3372185233027096e-06,
+          "bjt_peak_v": 0.00031749184172036315,
+          "forward_charge_peak_error_c": 3.10014187404458e-16,
+          "reverse_charge_peak_error_c": 1.0097419586828951e-28,
+          "charge_defect_c": [
+            3.6728581351146726e-23,
+            6.403841859801277e-23
+          ],
+          "terminal_kcl_a": 1.0842021724855044e-19,
+          "peak_condition": 4074.7366280711744,
+          "failures": 0,
+          "saturation_samples": 0
+        }
+      },
+      "reference_refinement_peak_v": 5.971658089411452e-05,
+      "reference_bjt_behavioral_peak_v": 3.806237665125115e-05
+    },
+    {
+      "name": "circuit-10-j3-s3",
+      "case": [
+        4,
+        313.15,
+        2,
+        220,
+        22,
+        0.35,
+        "multi",
+        3,
+        3,
+        1e-07,
+        3e-07
+      ],
+      "rates": {
+        "192000": {
+          "behavioral_peak_v": 9.589916554458844e-05,
+          "behavioral_rms_v": 8.663709677680266e-06,
+          "behavioral_common_grid_peak_v": 9.589916554458844e-05,
+          "bjt_peak_v": 9.342295863520866e-05,
+          "forward_charge_peak_error_c": 1.0220670220719165e-15,
+          "reverse_charge_peak_error_c": 4.52364397489937e-26,
+          "charge_defect_c": [
+            0.0,
+            8.492535940551563e-22
+          ],
+          "terminal_kcl_a": 1.0842021724855044e-19,
+          "peak_condition": 630.682538577445,
+          "failures": 0,
+          "saturation_samples": 0
+        },
+        "384000": {
+          "behavioral_peak_v": 2.3184621693018992e-05,
+          "behavioral_rms_v": 2.1534040156498452e-06,
+          "behavioral_common_grid_peak_v": 2.3138857682451774e-05,
+          "bjt_peak_v": 2.0982390430100695e-05,
+          "forward_charge_peak_error_c": 2.4621560248746016e-16,
+          "reverse_charge_peak_error_c": 4.52364397489937e-26,
+          "charge_defect_c": [
+            0.0,
+            9.103692931250945e-22
+          ],
+          "terminal_kcl_a": 2.168404344971009e-19,
+          "peak_condition": 473.42090307127603,
+          "failures": 0,
+          "saturation_samples": 0
+        },
+        "768000": {
+          "behavioral_peak_v": 5.383711275397385e-06,
+          "behavioral_rms_v": 5.789495690286874e-07,
+          "behavioral_common_grid_peak_v": 5.381584886492152e-06,
+          "bjt_peak_v": 1.7660234576694078e-05,
+          "forward_charge_peak_error_c": 5.245669301841678e-17,
+          "reverse_charge_peak_error_c": 4.52364397489937e-26,
+          "charge_defect_c": [
+            0.0,
+            9.511777682729873e-22
+          ],
+          "terminal_kcl_a": 2.168404344971009e-19,
+          "peak_condition": 309.5486061744261,
+          "failures": 0,
+          "saturation_samples": 0
+        }
+      },
+      "reference_refinement_peak_v": 1.0083782450204595e-05,
+      "reference_bjt_behavioral_peak_v": 1.718392047017625e-05
+    },
+    {
+      "name": "circuit-11-j0-s3",
+      "case": [
+        4,
+        296.45,
+        1,
+        0,
+        22,
+        0.5,
+        "short-burst",
+        0,
+        3,
+        1e-07,
+        3e-07
+      ],
+      "rates": {
+        "192000": {
+          "behavioral_peak_v": 0.00014106867501466336,
+          "behavioral_rms_v": 1.9498421954460656e-05,
+          "behavioral_common_grid_peak_v": 0.00014106867501466336,
+          "bjt_peak_v": 0.0001391459809028106,
+          "forward_charge_peak_error_c": 1.4203991348038514e-15,
+          "reverse_charge_peak_error_c": 0.0,
+          "charge_defect_c": [
+            2.524354896707238e-29,
+            9.995247961243256e-22
+          ],
+          "terminal_kcl_a": 1.0842021724855044e-19,
+          "peak_condition": 318.638989309529,
+          "failures": 0,
+          "saturation_samples": 0
+        },
+        "384000": {
+          "behavioral_peak_v": 3.482009027373778e-05,
+          "behavioral_rms_v": 4.815592480360064e-06,
+          "behavioral_common_grid_peak_v": 3.482009027373778e-05,
+          "bjt_peak_v": 3.30146526577868e-05,
+          "forward_charge_peak_error_c": 3.5419305995556404e-16,
+          "reverse_charge_peak_error_c": 0.0,
+          "charge_defect_c": [
+            1.262177448353619e-29,
+            9.993632249863771e-22
+          ],
+          "terminal_kcl_a": 5.421010862427522e-20,
+          "peak_condition": 228.7784916322983,
+          "failures": 0,
+          "saturation_samples": 0
+        },
+        "768000": {
+          "behavioral_peak_v": 8.863546224202601e-06,
+          "behavioral_rms_v": 1.2186034198134442e-06,
+          "behavioral_common_grid_peak_v": 8.802140366012678e-06,
+          "bjt_peak_v": 8.903191011211398e-06,
+          "forward_charge_peak_error_c": 8.7015527774821e-17,
+          "reverse_charge_peak_error_c": 0.0,
+          "charge_defect_c": [
+            0.0,
+            9.99741517317019e-22
+          ],
+          "terminal_kcl_a": 5.421010862427522e-20,
+          "peak_condition": 147.76527683032035,
+          "failures": 0,
+          "saturation_samples": 0
+        }
+      },
+      "reference_refinement_peak_v": 1.8699896192657037e-05,
+      "reference_bjt_behavioral_peak_v": 6.759365213895863e-06
+    }
+  ],
+  "isolated": [
+    {
+      "eb": -0.06,
+      "cb": -4,
+      "driven": "eb",
+      "charge_pc": [
+        -0.0599260617873512,
+        -0.6735
+      ],
+      "capacitance_pf": [
+        0.2728535264982706,
+        -0.0
+      ],
+      "finite_difference_pf": [
+        0.2728536381757929,
+        0.0
+      ],
+      "capacitance_absolute_error_pf": [
+        1.1167752227507477e-07,
+        0.0
+      ],
+      "low_frequency_current_gain": 26.065446736871433,
+      "unity_crossing_hz": null
+    },
+    {
+      "eb": -0.06,
+      "cb": -4,
+      "driven": "cb",
+      "charge_pc": [
+        -0.0599260617873512,
+        -0.6735
+      ],
+      "capacitance_pf": [
+        -0.0,
+        2.2161062238865171e-07
+      ],
+      "finite_difference_pf": [
+        0.0,
+        0.0
+      ],
+      "capacitance_absolute_error_pf": [
+        0.0,
+        2.2161062238865171e-07
+      ],
+      "low_frequency_current_gain": 27102.6983563784,
+      "unity_crossing_hz": null
+    },
+    {
+      "eb": 0.1,
+      "cb": -4,
+      "driven": "eb",
+      "charge_pc": [
+        4.073190806248196,
+        -0.6735
+      ],
+      "capacitance_pf": [
+        153.15890455072375,
+        -0.0
+      ],
+      "finite_difference_pf": [
+        153.15866205236418,
+        0.0
+      ],
+      "capacitance_absolute_error_pf": [
+        0.0002424983595661823,
+        0.0
+      ],
+      "low_frequency_current_gain": 122.9851961013222,
+      "unity_crossing_hz": 5304595.971644381
+    },
+    {
+      "eb": 0.1,
+      "cb": -4,
+      "driven": "cb",
+      "charge_pc": [
+        4.073190806248196,
+        -0.6735
+      ],
+      "capacitance_pf": [
+        -0.37688070914459065,
+        2.2161062238865171e-07
+      ],
+      "finite_difference_pf": [
+        -0.376880227389144,
+        0.0
+      ],
+      "capacitance_absolute_error_pf": [
+        4.817554466586055e-07,
+        2.2161062238865171e-07
+      ],
+      "low_frequency_current_gain": 5443.102838483877,
+      "unity_crossing_hz": null
+    },
+    {
+      "eb": 0.13,
+      "cb": 0.05,
+      "driven": "eb",
+      "charge_pc": [
+        7.76122714549849,
+        3.4647531241210805
+      ],
+      "capacitance_pf": [
+        285.7376102374306,
+        -0.0
+      ],
+      "finite_difference_pf": [
+        285.7370539167578,
+        0.0
+      ],
+      "capacitance_absolute_error_pf": [
+        0.000556320672782793,
+        0.0
+      ],
+      "low_frequency_current_gain": 96.44778778457224,
+      "unity_crossing_hz": null
+    },
+    {
+      "eb": 0.13,
+      "cb": 0.05,
+      "driven": "cb",
+      "charge_pc": [
+        7.76122714549849,
+        3.4647531241210805
+      ],
+      "capacitance_pf": [
+        -1.1551293976383712,
+        150.26351048996995
+      ],
+      "finite_difference_pf": [
+        -1.1551275139508994,
+        150.26336692173814
+      ],
+      "capacitance_absolute_error_pf": [
+        1.8836874719280589e-06,
+        0.00014356823181080458
+      ],
+      "low_frequency_current_gain": 10.685215389552331,
+      "unity_crossing_hz": null
+    },
+    {
+      "eb": 0.17,
+      "cb": 0.13,
+      "driven": "eb",
+      "charge_pc": [
+        32.96370006526731,
+        74.90254727978936
+      ],
+      "capacitance_pf": [
+        1188.2322985186934,
+        -0.0
+      ],
+      "finite_difference_pf": [
+        1188.2294685687136,
+        0.0
+      ],
+      "capacitance_absolute_error_pf": [
+        0.0028299499795534024,
+        0.0
+      ],
+      "low_frequency_current_gain": 121.56180976743428,
+      "unity_crossing_hz": null
+    },
+    {
+      "eb": 0.17,
+      "cb": 0.13,
+      "driven": "cb",
+      "charge_pc": [
+        32.96370006526731,
+        74.90254727978936
+      ],
+      "capacitance_pf": [
+        -5.246241507342518,
+        2744.2336246047926
+      ],
+      "finite_difference_pf": [
+        -5.246230057918686,
+        2744.228296886721
+      ],
+      "capacitance_absolute_error_pf": [
+        1.1449423832499985e-05,
+        0.005327718071281782
+      ],
+      "low_frequency_current_gain": 14.477322453758527,
+      "unity_crossing_hz": null
+    }
+  ],
+  "isolated_pulse": [
+    {
+      "model": 0,
+      "behavioral": {
+        "time_to_tenth_us": 9.46952126104915e-05,
+        "peak_terminal_kcl_a": 9.696777969500937e-14,
+        "peak_forward_vcb": 0.24061888828393574
+      },
+      "bjt": {
+        "time_to_tenth_us": 9.439492657865894e-05,
+        "peak_terminal_kcl_a": 2.5000791367690844e-13,
+        "peak_forward_vcb": 0.24061882996742384
+      },
+      "peak_collector_voltage_disagreement_v": 8.239425477007956e-06,
+      "peak_diffusion_pc": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "model": 1,
+      "behavioral": {
+        "time_to_tenth_us": 0.11794492493333722,
+        "peak_terminal_kcl_a": 1.2183053768423106e-13,
+        "peak_forward_vcb": 0.24061888693312833
+      },
+      "bjt": {
+        "time_to_tenth_us": 0.11633878830416333,
+        "peak_terminal_kcl_a": 2.512525777709218e-13,
+        "peak_forward_vcb": 0.24061882863372436
+      },
+      "peak_collector_voltage_disagreement_v": 0.00016325709079989537,
+      "peak_diffusion_pc": [
+        477.3842702301595,
+        0.0
+      ]
+    },
+    {
+      "model": 2,
+      "behavioral": {
+        "time_to_tenth_us": 1.1110895123968658,
+        "peak_terminal_kcl_a": 1.269175737258307e-13,
+        "peak_forward_vcb": 0.23134965302238186
+      },
+      "bjt": {
+        "time_to_tenth_us": 1.1107189774444712,
+        "peak_terminal_kcl_a": 2.699906270775543e-13,
+        "peak_forward_vcb": 0.23135454323487586
+      },
+      "peak_collector_voltage_disagreement_v": 0.02896525775339226,
+      "peak_diffusion_pc": [
+        0.0,
+        2995.911150572895
+      ]
+    },
+    {
+      "model": 3,
+      "behavioral": {
+        "time_to_tenth_us": 1.221935639995352,
+        "peak_terminal_kcl_a": 1.1600870341962451e-13,
+        "peak_forward_vcb": 0.23017808268984333
+      },
+      "bjt": {
+        "time_to_tenth_us": 1.2235232913134693,
+        "peak_terminal_kcl_a": 2.5644590617712737e-13,
+        "peak_forward_vcb": 0.2301832832452402
+      },
+      "peak_collector_voltage_disagreement_v": 0.028771664712585132,
+      "peak_diffusion_pc": [
+        392.2977699971016,
+        2871.107831237984
+      ]
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 
 #include "dsp/components/TransistorProfiles.h"
 #include "dsp/components/DepletionJunction.h"
+#include "dsp/components/DiffusionCharge.h"
 
 #include <algorithm>
 #include <cmath>
@@ -130,6 +131,11 @@ struct CircuitParameters {
     TransistorId transistor{TransistorId::OC44_02};
     GummelPoonAblationFlags gpAblation{};
     JunctionConfiguration junctions{};
+    StorageConfiguration storage{};
+
+    [[nodiscard]] DiffusionTimes diffusionTimes() const noexcept {
+        return gpAblation.enableJunctionCaps ? storage.times() : DiffusionTimes{};
+    }
 
     bool operator==(const CircuitParameters&) const noexcept = default;
 

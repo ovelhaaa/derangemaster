@@ -1,0 +1,50 @@
+M101B independent nonlinear thermal transient
+.param pi=3.1415926535897931
+.param tk=313.14999999999998 tr=296.45 kb=8.6173332621451788e-05
+.param logscale={3*ln(tk/tr)+0.66/kb*(1/tr-1/tk)}
+.param vt=0.025499999999999998*tk/tr
+.param iss=2.2450000000000001e-06*exp(logscale)
+.param ise=9.4059999999999997e-08*exp(logscale/1.548)
+.param isc=3.4429999999999998e-07*exp(logscale/1.494)
+Bexc src 0 V={(time<0.004?0.75*sin(2*pi*1000*time):0)}
+Rin src input 1000
+Vcc rail 0 -9
+C1 input base 4.7n
+R1 base rail 470k
+R2 base 0 68k
+R3 emit 0 3.9k
+Rbypass emit bypass 470
+C2 bypass 0 47u
+Rpot coll rail 10k
+C3 coll output 10n
+R4 output 0 1meg
+.func If(v) {iss*(exp(v/(1.0669999999999999*vt))-1)}
+.func Ir(v) {iss*(exp(v/(1.0800000000000001*vt))-1)}
+.func Ibe(v) {If(v)/283.5+ise*(exp(v/(1.548*vt))-1)}
+.func Ibc(v) {Ir(v)/24.100000000000001+isc*(exp(v/(1.494*vt))-1)}
+.func Icc(a,b) {(1-a/12.4-b/6.8630000000000004)*2/(1+sqrt(1+4*(If(a)/0.057930000000000002+Ir(b)/1.012)))*(If(a)-Ir(b))}
+Rb base bi 23.600000000000001
+Re emit ei 0.60489999999999999
+Rc coll ci 2.2629999999999998e-05
+
+
+Qreference ci bi ei standard
+.model standard PNP (IS=1.0495102297578908e-05 BF=283.5 BR=24.100000000000001
++ NF=1.111205352288579 NR=1.1247439367119638
++ ISE=2.5472592425642058e-07 NE=1.6121329759538146
++ ISC=9.6659335159643222e-07 NC=1.5558957791182164
++ VAF=6.8630000000000004 VAR=12.4 IKF=0.057930000000000002 IKR=1.012 TNOM=27
++ RB=0 RE=0 RC=0
++ CJE=4.1e-10 CJC=1.05e-11
++ VJE=.25 VJC=.25 MJE=.3333333333333333 MJC=.3333333333333333 FC=.5 XCJC=1
++ TF=1e-08 TR=2.9999999999999999e-07 XTF=0 PTF=0)
+.options method=trap maxord=2 reltol=1e-7 abstol=1e-12 vntol=2e-8 temp=27
+.control
+set wr_singlescale
+set wr_vecnames
+set numdgt=17
+tran 5.2083333333333332e-06 0.012 0 4.3402777777777775e-07
+wrdata reference.dat v(output) v(coll) v(base) v(emit) v(ei,bi) v(ci,bi) v(output) v(output) v(input,base) v(bypass) v(coll,output) v(bi) v(ei) v(ci) v(output) v(output) v(output) v(output)
+quit
+.endc
+.end

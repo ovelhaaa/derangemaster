@@ -1,0 +1,7 @@
+# M10.3 · Caracterização musical
+
+Os seis estados T/J/S são comparados com fonte, nível, Range, Character e espécime iguais. Em OC44 #2, Legacy, 4,7 nF, 350 mV de entrada e 1 kHz, o resíduo RMS relativo a T0/J0/S0 foi −24,25 dB ao alterar só temperatura, −31,58 dB ao alterar só a depleção e −45,96 dB ao alterar só difusão. J3/S3 nominal deu −33,47 dB e T2/J3/S3 deu −22,73 dB. Os resíduos incluem alterações de fase e forma de onda. Servem para dimensionar diferenças elétricas, sem limiar de audibilidade presumido.
+
+Na varredura de 1 mV, o efeito isolado de S3 com fonte Legacy sobre o ganho foi −0,021 dB em 1 kHz, −0,093 dB em 8 kHz e −0,103 dB em 20 kHz. A caracterização contém ganho, fase, impedância, harmônicos, THD, razão de picos, saturação e produtos de intermodulação. Com a fonte Legacy do burst quente, os quatro produtos medidos se alteraram em até 0,029 dB. Captador acoplado, volume, temperatura, Character e Range constam nos pares de multitone e recuperação. Notas, acordes e ataques usam a mesma DI sintética no pacote WASM.
+
+Comparar J3 zero-bias e J3 ancorado na mesma condição produziu resíduo −29,63 dB relativo. Com a mesma curva J3 ancorada, a comparação entre S3 aditivo e S3 com compensação da depleção produziu resíduo −41,04 dB. No pacote WASM, o par Reference/Diffusion teve resíduo de −41,95 dB em Direct e −42,95 dB em Balanced. A preferência musical permanece aberta. [Dados](../artifacts/m103/characterization.json) · [Roteiro](M103_LISTENING_GUIDE.md)

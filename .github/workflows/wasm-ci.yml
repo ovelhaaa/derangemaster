@@ -45,6 +45,7 @@ jobs:
           cp build-wasm/rangemaster_dsp.wasm web/public/wasm/rangemaster_dsp.wasm
           node tools/analysis/m101_equivalence.mjs build/m101-abi-fixture
           node tools/analysis/m101_equivalence.mjs build/m101-abi-fixture build-wasm/rangemaster_dsp.js v5
+          node tools/analysis/m101_equivalence.mjs build/m101-abi-fixture build-wasm/rangemaster_dsp.js v6
           node web/scripts/stamp-wasm.mjs
           cd web && npm ci && npm run typecheck && npm run build && npm test
       - name: Browser Qualification
@@ -75,4 +76,6 @@ jobs:
             artifacts/m101/browser-*.json
             artifacts/m101/native-wasm-equivalence.json
             artifacts/m102/native-wasm-equivalence.json
+            artifacts/m103/native-wasm-equivalence.json
+            artifacts/m103/browser-*.json
           if-no-files-found: ignore

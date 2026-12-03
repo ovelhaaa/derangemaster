@@ -201,7 +201,8 @@ int trace(int argc, char** arg) {
     p.pickup = makePickup(source, volume); p.bypassOhms = character;
     p.C1 = range*1e-9;
     if (r2 > 0) p.R2 = r2;
-    const bool junctionTrace = std::string_view(arg[1]) == "junction-trace";
+    const bool storageTrace = std::string_view(arg[1]) == "storage-trace";
+    const bool junctionTrace = storageTrace || std::string_view(arg[1]) == "junction-trace";
     if (junctionTrace) {
         const auto& caps = getTransistorProfile(id).capacitances;
         const double m = argc > 17 ? std::stod(arg[17]) : 1./3;
@@ -209,6 +210,13 @@ int trace(int argc, char** arg) {
         const double fc = argc > 19 ? std::stod(arg[19]) : .5;
         p.junctions = {static_cast<JunctionModel>(std::stoi(arg[16])), JunctionAnchor::ZeroBias,
             {caps.Ceb,vj,m,fc}, {caps.Ccb,vj,m,fc}};
+    }
+    if (storageTrace)
+        p.storage = {static_cast<StorageModel>(std::stoi(arg[20])),
+            static_cast<StorageHypothesis>(std::stoi(arg[21])), std::stod(arg[22]), std::stod(arg[23])};
+    if (storageTrace && argc == 26) {
+        p.junctions.eb.zeroBiasF = std::stod(arg[24]);
+        p.junctions.cb.zeroBiasF = std::stod(arg[25]);
     }
     ThermalConfiguration config{model, temperature};
     config.coefficients.betaExponent = beta;
@@ -229,6 +237,7 @@ int trace(int argc, char** arg) {
     const auto& d = circuit.dcOperatingPoint();
     std::cout << "t,in,out,vc,vb,ve,veb,vcb,ib,ic,ie,c1,c2,c3,il,input_v,input_a,converged,iterations,vc_dc,veb_dc,vcb_dc,ib_dc,ic_dc,vbint,veint,vcint,pickup_cp,pickup_tone,pickup_cable";
     if (junctionTrace) std::cout << ",ceb,ccb,qeb,qcb,ieb,icb,ib_total,ic_total,ie_total";
+    if (storageTrace) std::cout << ",qf,qr,cross_eb_cb,cross_cb_eb,jacobian_condition";
     std::cout << '\n';
     for (int i = 0; i < static_cast<int>(std::round(fs*duration)); ++i) {
         const double t = i/fs;
@@ -257,6 +266,8 @@ int trace(int argc, char** arg) {
             for (const auto v : j.charge) std::cout << ',' << v;
             for (const auto v : j.displacementAmps) std::cout << ',' << v;
             for (const auto v : j.totalAmps) std::cout << ',' << v;
+            if (storageTrace) std::cout << ',' << j.diffusionCharge[0] << ',' << j.diffusionCharge[1]
+                << ',' << j.differential[0][1] << ',' << j.differential[1][0] << ',' << j.jacobianCondition;
         }
         std::cout << '\n';
     }
@@ -274,5 +285,6 @@ int main(int argc, char** argv) {
     else if (mode == "impulse" && argc == 7) return impulse(argv);
     else if (mode == "trace" && (argc == 16 || argc == 17)) return trace(argc, argv);
     else if (mode == "junction-trace" && argc >= 17 && argc <= 20) return trace(argc, argv);
+    else if (mode == "storage-trace" && (argc == 24 || argc == 26)) return trace(argc, argv);
     else return 1;
 }

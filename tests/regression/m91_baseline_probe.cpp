@@ -3,6 +3,7 @@
 #include <fstream>
 #include <iostream>
 #include <string_view>
+#include <cstdlib>
 using namespace rangemaster;
 int main(int argc,char** argv) {
  if(argc<2)return 1;
@@ -18,9 +19,21 @@ int main(int argc,char** argv) {
   p.circuit.transistor=static_cast<TransistorId>(transistor);
   p.circuit.pickup.enabled=passive;p.circuit.pickup.volume=.6;p.circuit.pickup.tone=.5;
   p.circuit.C1=range;p.circuit.bypassOhms=character;p.oversampling=os;
+#ifndef M91_BASELINE
+#ifndef M102_BASELINE
+  if (argc > 3) {
+   const auto& caps=getTransistorProfile(p.circuit.transistor).capacitances;
+   p.circuit.junctions={static_cast<JunctionModel>(std::atoi(argv[3])), JunctionAnchor::ZeroBias,
+                       {caps.Ceb},{caps.Ccb}};
+  }
+#endif
+#ifndef M103_BASELINE
+  if (argc > 4) p.circuit.storage.model=static_cast<StorageModel>(std::atoi(argv[4]));
+#endif
+#endif
   RangemasterEngine engine;if(!engine.prepare(fs,128,p))return 2;
 #ifndef M91_BASELINE
-  if (argc > 2) {
+  if (argc > 2 && std::string_view(argv[2]) != "nominal") {
    const std::string_view mode(argv[2]);
    if (mode == "enabled") {
     if (!engine.setResearchIntegration(1,20.833333333,1)) return 3;

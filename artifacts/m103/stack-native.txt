@@ -1,0 +1,8 @@
+src/dsp/circuit/RangemasterCircuit.cpp:26:26:static rangemaster::BjtEvaluation rangemaster::{anonymous}::JunctionCompanion::evaluate(double, double, const void*)	448	static
+src/dsp/circuit/RangemasterCircuit.cpp:277:6:void rangemaster::RangemasterCircuit::configureJunctions()	1728	static
+src/dsp/circuit/RangemasterCircuit.cpp:720:8:double rangemaster::RangemasterCircuit::processSampleImpl(double, rangemaster::NodeProbe*)	16	static
+src/dsp/components/GummelPoon.cpp:106:15:rangemaster::BjtEvaluation rangemaster::evaluateGummelPoon(double, double, const GummelPoonParams&)	304	static
+src/dsp/components/GummelPoon.cpp:110:15:rangemaster::BjtEvaluation rangemaster::evaluateGummelPoon(double, double, const GummelPoonParams&, DiffusionTimes, DiffusionCharge&)	352	static
+src/dsp/solver/NewtonSolver.cpp:140:14:rangemaster::SolverResult rangemaster::NewtonSolver::solveSinglePassBudgeted(const std::array<double, 2>&, const double (*)[2], const std::array<double, 2>&, rangemaster::BjtEvalFn, const void*, SolveBudgetState&) const	608	static
+src/dsp/solver/NewtonSolver.cpp:377:14:rangemaster::SolverResult rangemaster::NewtonSolver::solve(const std::array<double, 2>&, const double (*)[2], const std::array<double, 2>&, const std::array<double, 2>&, const std::array<double, 2>&, const std::array<double, 2>&, const std::array<double, 2>&, bool, rangemaster::BjtEvalFn, const void*, rangemaster::SolverDiagnostics*, const std::array<double, 2>*) const	1152	static
+src/dsp/circuit/RangemasterCircuit.cpp:720:8:0(double, rangemaster::NodeProbe*)	960	static

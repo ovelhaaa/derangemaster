@@ -58,10 +58,19 @@ export interface JunctionConfig {
   cb: DepletionParameters;
 }
 
+export interface StorageConfig {
+  modelVersion: 1;
+  model: 0 | 1 | 2 | 3;
+  hypothesis: 0 | 1;
+  tfSeconds: number;
+  trSeconds: number;
+}
+
 export interface DspSlotConfig {
   pickup?: PickupConfig;
   thermal?: ThermalConfig;
   junctions?: JunctionConfig;
+  storage?: StorageConfig;
   emitterCapUf?: number; // M8 physical extension; legacy import defaults to 47 uF
   bypassOhms?: number;
   emitterBypassEnabled?: boolean;
@@ -163,6 +172,7 @@ export interface WorkletTelemetry {
   dcOp: DcOperatingPoint;
   thermalState?: ThermalState;
   junctionState?: number[];
+  storageProbe?: number[];
   diag: SolverDiagnostics;
   cond: ConditioningInfo;
   scopeInput: number[];
