@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 test('Carrier Storage Lab configures the worklet and renders a WASM burst', async ({ page }) => {
   const errors: string[] = [];
@@ -18,8 +18,23 @@ test('Carrier Storage Lab configures the worklet and renders a WASM burst', asyn
   await lab.getByRole('button', { name: 'Simulate 350 mV burst' }).click();
   await expect(lab.getByRole('img', { name: 'Forward charge (pC)', exact: true })).toBeVisible();
   await expect(lab.getByText(/Both junctions were forward biased at/)).toBeVisible();
+  await page.getByRole('button', { name: 'Slot B', exact: true }).click();
+  await expect(lab.getByLabel('Storage Model')).toHaveValue('0');
+  await page.getByRole('button', { name: 'Slot A', exact: true }).click();
+  await expect(lab.getByText('Newton Jacobian condition (2-norm)')).toBeVisible({ timeout: 20000 });
+  await expect(lab.getByLabel('Storage Model')).toHaveValue('3');
+  const saved = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save JSON' }).click();
+  const preset = JSON.parse(readFileSync((await (await saved).path())!, 'utf8'));
+  expect(preset.version).toBe('M10.3');
+  expect(preset.slotA.storage).toEqual({ modelVersion: 1, model: 3, hypothesis: 1, tfSeconds: 30e-9, trSeconds: 0 });
   await lab.getByRole('button', { name: 'Restore No Diffusion' }).click();
   await expect(lab.getByLabel('Storage Model')).toHaveValue('0');
+  await page.locator('input[accept=".json,application/json"]').setInputFiles({
+    name: 'storage.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(preset)),
+  });
+  await expect(lab.getByText('Newton Jacobian condition (2-norm)')).toBeVisible({ timeout: 20000 });
+  await expect(lab.getByLabel('Storage Model')).toHaveValue('3');
   expect(errors).toEqual([]);
 });
 

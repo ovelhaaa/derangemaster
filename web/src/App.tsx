@@ -456,7 +456,7 @@ export const App: React.FC = () => {
   const handleImportJsonConfig = async (file: File) => {
     try {
       const data = JSON.parse(await file.text());
-      if (data.version && !['M7', 'M7.1', 'M8', 'M10.1', 'M10.2'].includes(data.version)) throw new Error('Unsupported configuration version');
+      if (data.version && !['M7', 'M7.1', 'M8', 'M10.1', 'M10.2', 'M10.3'].includes(data.version)) throw new Error('Unsupported configuration version');
       if (data.slotA && data.slotB) {
         const M = engineRef.current?.getOfflineWasm();
         if (!M) throw new Error('Start Audio Engine before importing configurations');

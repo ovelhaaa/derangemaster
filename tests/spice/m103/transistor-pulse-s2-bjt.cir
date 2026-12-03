@@ -1,0 +1,28 @@
+M103 isolated intrinsic PNP storage pulse
+Vemit ei 0 0
+Vrail rail 0 -5
+Rload ci rail 1k
+Vbase drive 0 PULSE(0 -.34 2u 300n 300n 5u 30u)
+Rdrive drive bi 100
+Ceb ei bi 4.0999999999999998e-10
+Ccb ci bi 1.0499999999999999e-11
+Qreference ci bi ei standard
+.model standard PNP (IS=2.2450000000000001e-06 BF=283.5 BR=24.100000000000001
++ NF=1.051945798134917 NR=1.064762382367114
++ ISE=9.4059999999999997e-08 NE=1.5261594147261965
++ ISC=3.4429999999999998e-07 NC=1.4729212956078408
++ VAF=6.8630000000000004 VAR=12.4 IKF=0.057930000000000002 IKR=1.012 TNOM=27
++ RB=0 RE=0 RC=0
++ CJE=0 CJC=0
++ VJE=.25 VJC=.25 MJE=.3333333333333333 MJC=.3333333333333333 FC=.5 XCJC=1
++ TF=0 TR=2.9999999999999999e-07 XTF=0 PTF=0)
+.options temp=27 reltol=1e-7 abstol=1e-12 vntol=2e-8 method=trap
+.control
+set wr_singlescale
+set wr_vecnames
+set numdgt=17
+tran 2n 15u 0 2n
+wrdata reference.dat v(ei,bi) v(ci,bi) v(ci) i(Vemit) i(Vrail) i(Vbase)
+quit
+.endc
+.end

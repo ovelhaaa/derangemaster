@@ -171,6 +171,65 @@ quit
     return data
 
 
+def isolated_pulse(spice, directory, g):
+    case = (1, REF_K, 0, 0, 4.7, .75, 'short-burst', 0, 3, 30e-9, 300e-9)
+    # Retain the independently expressed GP conduction equations from the
+    # existing thermal reference and replace the topology with a pulse bench.
+    gp = '\n'.join(line for line in deck(g, case, 12, False).splitlines()
+                   if line.startswith(('.param ', '.func ', 'Btransport ', 'Bemitter ', 'Bcollector ')))
+    results = []
+    push_off = 7.6e-6
+    for s in (0, 1, 2, 3):
+        tf, tr = (case[-2] if s & 1 else 0), (case[-1] if s & 2 else 0)
+        raw = {}
+        for kind, transistor in [('behavioral', gp+'\n'+charge_reference(g, tf, tr)),
+                                 ('bjt', standard_bjt(g, REF_K, tf, tr, 0))]:
+            name = f'transistor-pulse-s{s}-{kind}'
+            probes = ' v(qf) v(qr) i(Vsf) i(Vsr)' if kind == 'behavioral' else ''
+            text = f"""M103 isolated intrinsic PNP storage pulse
+Vemit ei 0 0
+Vrail rail 0 -5
+Rload ci rail 1k
+Vbase drive 0 PULSE(0 -.34 2u 300n 300n 5u 30u)
+Rdrive drive bi 100
+Ceb ei bi {g['Ceb']}
+Ccb ci bi {g['Ccb']}
+{transistor}
+.options temp=27 reltol=1e-7 abstol=1e-12 vntol=2e-8 method=trap
+.control
+set wr_singlescale
+set wr_vecnames
+set numdgt=17
+tran 2n 15u 0 2n
+wrdata reference.dat v(ei,bi) v(ci,bi) v(ci) i(Vemit) i(Vrail) i(Vbase){probes}
+quit
+.endc
+.end
+"""
+            (NETS / f'{name}.cir').write_text(text)
+            raw[kind] = run(spice, directory, text, name)
+            assert raw[kind][-1, 0] >= 15e-6 - 1e-12, (name, raw[kind][-1, 0])
+        behavioral, conventional = raw['behavioral'], raw['bjt']
+        windows = {}
+        for kind, x in raw.items():
+            off_value = x[0, 3]
+            plateau = np.interp(6.9e-6, x[:, 0], x[:, 3])
+            threshold = off_value+.1*(plateau-off_value)
+            exit_times = x[(x[:, 0] >= push_off) & (x[:, 3] <= threshold), 0]
+            windows[kind] = dict(time_to_tenth_us=float((exit_times[0]-push_off)*1e6) if len(exit_times) else None,
+                peak_terminal_kcl_a=peak(np.sum(x[:, 4:7], axis=1)),
+                peak_forward_vcb=float(np.max(x[:, 2])))
+        results.append(dict(model=s, **windows,
+            peak_collector_voltage_disagreement_v=peak(behavioral[:, 3] -
+                np.interp(behavioral[:, 0], conventional[:, 0], conventional[:, 3])),
+            peak_diffusion_pc=np.max(abs(behavioral[:, -4:-2]), axis=0).tolist()))
+        if s in (0, 3):
+            with gzip.GzipFile(OUT / f'transistor-pulse-s{s}.csv.gz', 'wb', mtime=0) as data:
+                np.savetxt(data, behavioral, delimiter=',', comments='',
+                    header='t,veb,vcb,vc,ie_supply,ic_supply,ib_supply,qf_pc,qr_pc,iqf,iqr')
+    return results
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ('ngspice', 'probe', 'lab'):
@@ -183,6 +242,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='m103-spice-') as tmp:
         directory = Path(tmp)
         report['isolated'] = isolated(spice, directory, model(probe, 1))
+        report['isolated_pulse'] = isolated_pulse(spice, directory, model(probe, 1))
         for idx, case in enumerate(CASES):
             label = f'circuit-{idx:02d}-j{case[7]}-s{case[8]}'
             g = model(probe, case[0])
