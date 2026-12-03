@@ -44,6 +44,7 @@ jobs:
           cp build-wasm/rangemaster_dsp.js web/src/wasm/rangemaster_dsp.js
           cp build-wasm/rangemaster_dsp.wasm web/public/wasm/rangemaster_dsp.wasm
           node tools/analysis/m101_equivalence.mjs build/m101-abi-fixture
+          node tools/analysis/m101_equivalence.mjs build/m101-abi-fixture build-wasm/rangemaster_dsp.js v5
           node web/scripts/stamp-wasm.mjs
           cd web && npm ci && npm run typecheck && npm run build && npm test
       - name: Browser Qualification
@@ -55,6 +56,11 @@ jobs:
           pactl load-module module-null-sink sink_name=derangemaster rate=48000
           pactl set-default-sink derangemaster
           npm run test:browser
+      - name: Upload built laboratory
+        uses: actions/upload-artifact@v4
+        with:
+          name: derangemaster-web-lab
+          path: web/dist/
       - name: Upload Browser Qualification Diagnostics
         if: always()
         uses: actions/upload-artifact@v4
@@ -68,4 +74,5 @@ jobs:
             artifacts/m91/
             artifacts/m101/browser-*.json
             artifacts/m101/native-wasm-equivalence.json
+            artifacts/m102/native-wasm-equivalence.json
           if-no-files-found: ignore

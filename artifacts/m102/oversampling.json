@@ -1,0 +1,82 @@
+[
+  {
+    "model": 0,
+    "oversampling": 1,
+    "latency_samples": 0.0,
+    "relative_residual_db": -16.030361182953413,
+    "single_tone_fold_bins_dbc": -9.8980414711976,
+    "single_tone_reference_floor_dbc": -121.28716428790305
+  },
+  {
+    "model": 0,
+    "oversampling": 2,
+    "latency_samples": 30.5,
+    "relative_residual_db": -15.519824497168912,
+    "single_tone_fold_bins_dbc": -26.46902192782808,
+    "single_tone_reference_floor_dbc": -121.28716428790305
+  },
+  {
+    "model": 0,
+    "oversampling": 4,
+    "latency_samples": 37.75,
+    "relative_residual_db": -18.299194938439744,
+    "single_tone_fold_bins_dbc": -41.366827769736226,
+    "single_tone_reference_floor_dbc": -121.28716428790305
+  },
+  {
+    "model": 0,
+    "oversampling": 8,
+    "latency_samples": 39.875,
+    "relative_residual_db": -22.834676748844714,
+    "single_tone_fold_bins_dbc": -41.21156130576871,
+    "single_tone_reference_floor_dbc": -121.28716428790305
+  },
+  {
+    "model": 0,
+    "oversampling": 16,
+    "latency_samples": 40.6875,
+    "relative_residual_db": -17.16132720059037,
+    "single_tone_fold_bins_dbc": -41.175067499261,
+    "single_tone_reference_floor_dbc": -121.28716428790305
+  },
+  {
+    "model": 3,
+    "oversampling": 1,
+    "latency_samples": 0.0,
+    "relative_residual_db": -15.767911159371069,
+    "single_tone_fold_bins_dbc": -9.732684628948444,
+    "single_tone_reference_floor_dbc": -121.31902459605584
+  },
+  {
+    "model": 3,
+    "oversampling": 2,
+    "latency_samples": 30.5,
+    "relative_residual_db": -15.512928870320986,
+    "single_tone_fold_bins_dbc": -26.554728949496265,
+    "single_tone_reference_floor_dbc": -121.31902459605584
+  },
+  {
+    "model": 3,
+    "oversampling": 4,
+    "latency_samples": 37.75,
+    "relative_residual_db": -18.18821394380558,
+    "single_tone_fold_bins_dbc": -41.22725884545715,
+    "single_tone_reference_floor_dbc": -121.31902459605584
+  },
+  {
+    "model": 3,
+    "oversampling": 8,
+    "latency_samples": 39.875,
+    "relative_residual_db": -22.698657519752764,
+    "single_tone_fold_bins_dbc": -41.11369444688728,
+    "single_tone_reference_floor_dbc": -121.31902459605584
+  },
+  {
+    "model": 3,
+    "oversampling": 16,
+    "latency_samples": 40.6875,
+    "relative_residual_db": -17.03558285563972,
+    "single_tone_fold_bins_dbc": -41.104638836025764,
+    "single_tone_reference_floor_dbc": -121.31902459605584
+  }
+]

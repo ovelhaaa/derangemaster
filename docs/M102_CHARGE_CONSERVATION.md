@@ -1,0 +1,7 @@
+# Charge conservation and history
+
+The last accepted voltage encodes the charge and avoids storing a redundant absolute charge. Previous correction current makes the companion equation valid for any of the existing θ policies. The matrix capacitor and its correction use the same θ. The circuit reconstructs physical displacement current by adding the two companion currents. DC and reset initialize from the converged junction voltages with zero conjugates.
+
+Trial evaluation and recovery are read-only. The circuit computes candidate nodes and linear histories before accepting both correction states. A failed sample holds both charge voltages and currents even if the warm-start guess is eventually reset. During resistance transfer the voltage constraints preserve junction charge and the constraint solve updates the currents while retaining the correction split. Structural edits use candidate preparation and browser replay/crossfade. Integrator switches leave physical charge untouched.
+
+The 384 kHz coupled passive fixture measured maximum discrete charge defect 1.435e-22 C across trapezoidal, θ=0.55 and localized Backward Euler, and maximum terminal KCL error 1.085e-19 A. It exercises a resistance transfer and checks invalid configuration, nonfinite input, thermal update and R2 rebias. Linear-equivalent J3 and cap-disabled J0/J3 matched bit for bit in the tested audio fixture. [Native fixture](../tests/circuit/test_m102_junctions.cpp)

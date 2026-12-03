@@ -9,6 +9,57 @@
 
 namespace rangemaster {
 
+namespace {
+
+struct JunctionCompanion {
+    const JunctionState& previous;
+    const GummelPoonParams& gp;
+    const std::array<DepletionJunction, 2>& laws;
+    const std::array<bool, 2>& replace;
+    const NodalDkMatrices& matrices;
+    double rate;
+    double historyWeight;
+
+    static BjtEvaluation evaluate(double veb, double vcb, const void* context) noexcept {
+        const auto& c = *static_cast<const JunctionCompanion*>(context);
+        auto out = evaluateGummelPoon(veb, vcb, c.gp);
+        if (!out.valid) return out;
+        const double v[]{veb, vcb};
+        for (unsigned k = 0; k < 2; ++k) {
+            if (!c.replace[k]) continue;
+            const double linear = c.matrices.cVals[c.matrices.junctionIndex[k]];
+            const double from = c.previous.voltage[k];
+            const double charge = c.laws[k].difference(from, v[k]) - linear * (v[k] - from);
+            const double current = c.rate * charge - c.historyWeight * c.previous.correctionAmps[k];
+            const double derivative = c.rate * (c.laws[k].capacitance(v[k]) - linear);
+            out.junctionCorrectionAmps[k] = current;
+            out.f[k] -= current;
+            out.df[k][k] -= derivative;
+            out.valid = out.valid && std::isfinite(current) && std::isfinite(derivative)
+                && std::isfinite(out.f[k]) && std::isfinite(out.df[k][k]);
+        }
+        return out;
+    }
+};
+
+struct JunctionReanchor {
+    BjtEvalFn fn;
+    const void* context;
+    const JunctionState& junctions;
+
+    static BjtEvaluation evaluate(double eb, double cb, const void* context) noexcept {
+        const auto& c = *static_cast<const JunctionReanchor*>(context);
+        auto out = c.fn(eb, cb, c.context);
+        // At fixed voltage the linear stamp carries the remaining conjugate
+        // current. Retain the previous split without integrating a time step.
+        out.f[0] -= c.junctions.correctionAmps[0];
+        out.f[1] -= c.junctions.correctionAmps[1];
+        return out;
+    }
+};
+
+} // namespace
+
 // Solve the capacitor-voltage constraints at the switching instant. Eliminating
 // x from vC = DC*x + EC*u + FC*f gives a two-port algebraic BJT problem.
 // No integration step, charge change, or old capacitor current is used.
@@ -16,6 +67,15 @@ bool reanchorResistance(const NodalDkMatrices& m, const CircuitParameters& param
                         const NewtonSolver& solver, BjtEvalFn fn, const void* ctx,
                         CircuitState& s) noexcept {
     constexpr auto N = CircuitState::kMaxCaps;
+    const JunctionReanchor junctionContext{fn, ctx, s.junctions};
+    if (params.junctions.model != JunctionModel::Constant) {
+        fn = &JunctionReanchor::evaluate;
+        ctx = &junctionContext;
+        for (unsigned k = 0; k < 2; ++k) {
+            if (params.junctions.replaces(k) && m.junctionIndex[k] >= 0)
+                s.vcLast[m.junctionIndex[k]] = s.junctions.voltage[k];
+        }
+    }
     double a[N][N + 3]{};
     const double u[2]{s.lastInputVolts, params.Vcc};
     for (std::size_t i = 0; i < m.numCaps; ++i) {
@@ -184,6 +244,7 @@ bool solveDcOperatingPointCandidate(const CircuitParameters& params,
         outState.vcLast = vcEq;
         outState.icLast.fill(0.0);
         outState.vnPrev = res.vn;
+        outState.junctions = {res.vn, {}};
         outState.fPrev = {res.eval.f[0], res.eval.f[1]};
         outState.lastOutputVolts = 0.0;
         outState.lastInputVolts = 0.0;
@@ -194,6 +255,37 @@ bool solveDcOperatingPointCandidate(const CircuitParameters& params,
 }
 
 } // namespace
+
+void RangemasterCircuit::configureJunctions() noexcept {
+    const auto& cfg = params_.junctions;
+    const DepletionParameters values[]{cfg.eb, cfg.cb};
+    for (unsigned k = 0; k < 2; ++k) {
+        const int index = mat_.junctionIndex[k];
+        replaceJunction_[k] = cfg.replaces(k) && index >= 0 &&
+            (values[k].grading != 0 || values[k].zeroBiasF != mat_.cVals[index]);
+        junctionLaws_[k] = DepletionJunction(values[k]);
+    }
+}
+
+JunctionProbe RangemasterCircuit::junctionProbe() const noexcept {
+    JunctionProbe out{};
+    out.theta = state_.junctions.theta;
+    out.voltage = state_.junctions.voltage;
+    const void* context = nullptr;
+    const auto fn = selectEvalFn(params_, *profile_, effectiveGpParams_, context);
+    const auto conduction = fn(out.voltage[0], out.voltage[1], context);
+    out.conductionAmps = {conduction.ib, conduction.ic, conduction.ie};
+    for (unsigned k = 0; k < 2; ++k) {
+        const int index = mat_.junctionIndex[k];
+        if (index < 0) continue;
+        out.capacitance[k] = replaceJunction_[k] ? junctionLaws_[k].capacitance(out.voltage[k]) : mat_.cVals[index];
+        out.charge[k] = replaceJunction_[k] ? junctionLaws_[k].charge(out.voltage[k]) : mat_.cVals[index] * out.voltage[k];
+        out.displacementAmps[k] = state_.icLast[index] + state_.junctions.correctionAmps[k];
+    }
+    const auto& i = out.displacementAmps;
+    out.totalAmps = {conduction.ib + i[0] + i[1], conduction.ic - i[1], conduction.ie + i[0]};
+    return out;
+}
 
 NewtonSolverConfig buildSolverConfigForCircuit(const CircuitParameters& params,
                                                const TransistorProfile& profile,
@@ -399,6 +491,7 @@ bool RangemasterCircuit::prepare(double sampleRateHz, const CircuitParameters& p
     profile_ = candProfile;
     effectiveGpParams_ = candGp;
     mat_ = candMat;
+    configureJunctions();
     if(eventLength_)++alternativeMatrixBuilds_;
     eventMat_=candEvent; eventActive_=false; eventRemaining_=0;
     state_ = candState;
@@ -463,6 +556,7 @@ bool RangemasterCircuit::updateParameters(const CircuitParameters& newParams,
         ((newParams.bypassOhms == 0.0) != (params_.bypassOhms == 0.0)) ||
         (newParams.engine != params_.engine) ||
         (newParams.transistor != params_.transistor) ||
+        (newParams.junctions != params_.junctions) ||
         (newParams.gpAblation != params_.gpAblation);
 
     const TransistorProfile* candProfile = &getTransistorProfile(newParams.transistor);
@@ -516,7 +610,8 @@ bool RangemasterCircuit::updateParameters(const CircuitParameters& newParams,
     // The published calibrated netlist fixes the emitter branch, so an
     // ignored bypass resistance edit must not reanchor its dynamic states.
     if (!resetDyn && newParams.engine != EngineType::PublishedCalibratedOC44 &&
-        (thermalTransaction || eventLength_ > 0 || newParams.bypassOhms != params_.bypassOhms || (newParams.pickup.enabled && newParams.pickup != params_.pickup)) &&
+        (thermalTransaction || replaceJunction_[0] || replaceJunction_[1] || eventLength_ > 0 ||
+         newParams.bypassOhms != params_.bypassOhms || (newParams.pickup.enabled && newParams.pickup != params_.pickup)) &&
         newParams.C1 == params_.C1 && newParams.C2 == params_.C2 && newParams.C3 == params_.C3 &&
         !reanchorResistance(candMat, newParams, candSolver, evalFn, bjtCtx, candState)) {
         return false;
@@ -531,6 +626,7 @@ bool RangemasterCircuit::updateParameters(const CircuitParameters& newParams,
     profile_ = candProfile;
     effectiveGpParams_ = candGp;
     mat_ = candMat;
+    if (structuralChanged) configureJunctions();
     if(eventLength_)++alternativeMatrixBuilds_;
     eventMat_=candEvent; eventActive_=false;
     const bool eligible = !resetDyn && newParams.engine != EngineType::PublishedCalibratedOC44 &&
@@ -576,13 +672,21 @@ double RangemasterCircuit::processSampleImpl(double vinVolts, NodeProbe* probe) 
     }
 
     const void* bjtCtx = nullptr;
-    const BjtEvalFn evalFn = selectEvalFn(params_, *profile_, effectiveGpParams_, bjtCtx);
+    BjtEvalFn evalFn = selectEvalFn(params_, *profile_, effectiveGpParams_, bjtCtx);
     const std::array<double, 2> dcGuess{state_.dcOp.veb, state_.dcOp.vcb};
+    const double theta = eventActive_ ? eventTheta_ : .5;
+    const JunctionCompanion companion{state_.junctions, effectiveGpParams_, junctionLaws_,
+                                     replaceJunction_, m, sampleRateHz_ / theta, (1 - theta) / theta};
+    const bool nonlinearJunction = replaceJunction_[0] || replaceJunction_[1];
+    if (nonlinearJunction) {
+        evalFn = &JunctionCompanion::evaluate;
+        bjtCtx = &companion;
+    }
 
     const SolverResult sol = solver_.solve(
         p, m.F_N, state_.vnPrev, dcGuess, pEqBase_,
         pPrevValid_, vnPrevValid_, hasPrevValidP_,
-        evalFn, bjtCtx, &diag_);
+        evalFn, bjtCtx, &diag_, nonlinearJunction ? &state_.junctions.correctionAmps : nullptr);
 
     if (probe) {
         probe->residual = sol.finalResidual;
@@ -684,6 +788,7 @@ double RangemasterCircuit::processSampleImpl(double vinVolts, NodeProbe* probe) 
     }
     if(eventActive_) { --eventRemaining_; ++dampingSamples_; }
     state_.vnPrev = sol.vn;
+    state_.junctions = {sol.vn, {sol.eval.junctionCorrectionAmps[0], sol.eval.junctionCorrectionAmps[1]}, theta};
     state_.fPrev = {f0, f1};
     state_.lastOutputVolts = vout;
     state_.lastInputVolts = vinVolts;

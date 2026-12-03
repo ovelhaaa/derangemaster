@@ -3,21 +3,25 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 
-test('render the M10.1B listening pack using the laboratory WASM', async ({ page }, info) => {
-  test.skip(process.env.M101_RENDER_PACK !== '1' || info.project.name !== 'chromium',
-    'Set M101_RENDER_PACK=1 to regenerate the pack in Chromium');
-  const root = path.resolve('../build/m101-listening');
+for (const milestone of ['m101', 'm102'] as const) {
+test(`render the ${milestone} listening pack using the laboratory WASM`, async ({ page }, info) => {
+  const flag = `${milestone.toUpperCase()}_RENDER_PACK`;
+  test.skip(process.env[flag] !== '1' || info.project.name !== 'chromium',
+    `Set ${flag}=1 to regenerate the pack in Chromium`);
+  const root = path.resolve(`../build/${milestone}-listening`);
   fs.mkdirSync(root, { recursive: true });
   await page.goto('/');
-  const index = await page.evaluate(async () => {
+  const index = await page.evaluate(async (milestone) => {
     // @ts-ignore Vite serves these modules from source.
     const { THERMAL_CANDIDATES } = await import('/src/state/m101Candidates.ts');
-    return THERMAL_CANDIDATES.map(({ name, config }: any) => ({ name, config }));
-  });
+    // @ts-ignore Vite serves these modules from source.
+    const { JUNCTION_CANDIDATES } = await import('/src/state/m102Candidates.ts');
+    return (milestone === 'm101' ? THERMAL_CANDIDATES : JUNCTION_CANDIDATES).map(({ name, config }: any) => ({ name, config }));
+  }, milestone);
   const entries: any[] = [];
   const settings: Record<string, any> = {};
   for (const [id, preset] of index.entries()) {
-    const rendered = await page.evaluate(async ({ id, preset, targets }) => {
+    const rendered = await page.evaluate(async ({ id, preset, targets, milestone }) => {
       // @ts-ignore
       const { generateTestBuffer } = await import('/src/audio/TestSignalGenerator.ts');
       // @ts-ignore
@@ -45,7 +49,8 @@ test('render the M10.1B listening pack using the laboratory WASM', async ({ page
       const module = await instantiateRangemasterWasm(binary);
       const result = await exportWavAndManifest(module, buffer, sampleRate, {
         mode: 'latency-compensated', target: 'A', slotConfig: preset.config,
-        inputLabel: 'M10.1B composite synthetic DI', levelMatched: false, matchGain: 1,
+        inputLabel: milestone === 'm101' ? 'M10.1B composite synthetic DI' : 'M10.2 composite synthetic DI',
+        levelMatched: false, matchGain: 1,
         includeMonitoring: false, monitorMode: 'direct', cabinetIrBuffer: null, monitorVolume: 1,
       });
       const context = new OfflineAudioContext(1, 1, sampleRate);
@@ -87,7 +92,7 @@ test('render the M10.1B listening pack using the laboratory WASM', async ({ page
       }
       return { files, timestamps, sampleRate, cabinetSha256: await digest(cabinet.getChannelData(0).slice().buffer),
         manifest: JSON.parse(result.manifestJson) };
-    }, { id, preset, targets: settings.targets ?? {} });
+    }, { id, preset, targets: settings.targets ?? {}, milestone });
 
     expect(rendered.manifest.solver_diagnostics.convergenceFailures).toBe(0);
     expect(rendered.manifest.solver_diagnostics.nonFiniteEvents).toBe(0);
@@ -114,3 +119,4 @@ test('render the M10.1B listening pack using the laboratory WASM', async ({ page
     ...settings, candidates: index, files: entries,
   }, null, 2) + '\n');
 });
+}

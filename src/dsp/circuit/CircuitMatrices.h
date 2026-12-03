@@ -17,6 +17,7 @@ struct NodalDkMatrices {
     std::size_t numCaps{3};
     bool usesInternalNodes{false};
     int pickupParasiticIndex{-1}, pickupToneIndex{-1}, pickupCableIndex{-1};
+    std::array<int, 2> junctionIndex{-1, -1};
     int inductorIndex{-1}; // final reactive slot: vcLast is current, icLast is voltage
     bool valid{false};
 

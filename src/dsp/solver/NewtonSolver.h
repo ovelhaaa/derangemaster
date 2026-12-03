@@ -105,7 +105,8 @@ public:
                        bool hasPrevAnchor,
                        BjtEvalFn evalFn,
                        const void* bjtCtx,
-                       SolverDiagnostics* diag = nullptr) const noexcept;
+                       SolverDiagnostics* diag = nullptr,
+                       const std::array<double, 2>* previousJunctionCorrection = nullptr) const noexcept;
 
     // Convenience overload (for direct tests / DC operating point solve)
     SolverResult solve(const std::array<double, 2>& p,

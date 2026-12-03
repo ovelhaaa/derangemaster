@@ -61,6 +61,7 @@ public:
     [[nodiscard]] const CircuitParameters& parameters() const noexcept { return params_; }
     [[nodiscard]] const TransistorProfile& transistorProfile() const noexcept { return *profile_; }
     [[nodiscard]] const CircuitState& state() const noexcept { return state_; }
+    [[nodiscard]] JunctionProbe junctionProbe() const noexcept;
     [[nodiscard]] const DcOperatingPoint& dcOperatingPoint() const noexcept { return state_.dcOp; }
     [[nodiscard]] const NodalDkMatrices& matrices() const noexcept { return mat_; }
     [[nodiscard]] const SolverDiagnostics& diagnostics() const noexcept { return diag_; }
@@ -89,6 +90,9 @@ private:
     std::uint64_t dampingSamples_{0}, integrationEvents_{0}, alternativeMatrixBuilds_{0};
     void changeHistory(bool event) noexcept;
     CircuitState state_{};
+    void configureJunctions() noexcept;
+    std::array<DepletionJunction, 2> junctionLaws_{DepletionJunction{}, DepletionJunction{}};
+    std::array<bool, 2> replaceJunction_{};
     NewtonSolver solver_{};
     SolverDiagnostics diag_{};
     std::array<double, 2> pEqBase_{0.0, 0.0};

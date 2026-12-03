@@ -1,0 +1,5 @@
+# Oversampling and numerical residual
+
+The benchmark drives the same 3.5 and 5.1 kHz two-tone into J0 and J3 at 48 kHz with 1×, 2×, 4×, 8× and 16×. The reference is 192 kHz with 8× internal integration (1.536 MHz), followed by separate Kaiser polyphase decimation to 48 kHz. The comparison removes the nominal oversampler delay before evaluating a windowed stationary segment.
+
+The two-tone metric is total reference difference. It includes integration error, filter-response differences and aliasing from both conduction and depletion. Fractional-delay interpolation also contributes. A second test uses a coherent 5.3 kHz tone and measures bins expected from harmonics 5–15 folded into baseband. There the J3 aggregate was approximately −9.7 dBc at 1×, −26.6 dBc at 2× and −41 dBc at 4×–16×, within 0.2 dB of J0 for every tested factor. The independently decimated reference measures about −121 dBc in those bins. This fixture characterizes foldback for one drive and circuit setting. The original halfbands, rate ceiling and default oversampling are retained. [Oversampling results](../artifacts/m102/oversampling.json)

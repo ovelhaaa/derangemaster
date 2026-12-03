@@ -1,24 +1,26 @@
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 
-const [nativePath = 'build/m101-abi-fixture.exe', wasmPath = 'build-wasm/rangemaster_dsp.js'] = process.argv.slice(2);
+const [nativePath = 'build/m101-abi-fixture.exe', wasmPath = 'build-wasm/rangemaster_dsp.js', mode] = process.argv.slice(2);
+const v5 = mode === 'v5';
 const create = (await import(pathToFileURL(resolve(wasmPath)))).default;
 const bytes = readFileSync(wasmPath.replace(/\.js$/, '.wasm'));
 const wasmInput = readFileSync('web/public/wasm/rangemaster_dsp.wasm');
 assert(bytes.equals(wasmInput), 'Must test the shipped Lab WASM');
 const M = await create({ wasmBinary: wasmInput });
 const h = M._rangemaster_create();
-const config = M._malloc(320), scratch = M._malloc(1024), input = M._malloc(1024);
+const size = v5 ? 400 : 320;
+const config = M._malloc(size), scratch = M._malloc(1024), input = M._malloc(1024);
 assert(h && config && scratch && input);
-const view = new DataView(M.HEAPU8.buffer, config, 320);
+const view = new DataView(M.HEAPU8.buffer, config, size);
 const u = (offset, value) => view.setUint32(offset, value, true);
 const f = (offset, value) => view.setFloat64(offset, value, true);
 const values = (n, ptr = scratch) => Array.from(new Float64Array(M.HEAPF64.buffer, ptr, n));
-const apply = () => M._rangemaster_apply_thermal_config(h, config);
+const apply = () => v5 ? M._rangemaster_apply_junction_config(h, config) : M._rangemaster_apply_thermal_config(h, config);
 const rows = [];
 const record = (label, list) => rows.push([label, ...list]);
 const snapshot = label => {
@@ -26,6 +28,10 @@ const snapshot = label => {
   record(label, values(14));
   assert(M._rangemaster_get_research_storage_state(h, 1, scratch, 27) > 0);
   record('state', values(27));
+  if (v5) {
+    assert.equal(M._rangemaster_get_junction_state(h, scratch, 15), 1);
+    record('junction', values(15));
+  }
 };
 const render = label => {
   M._rangemaster_process_f64(h, input, scratch, 128);
@@ -34,7 +40,15 @@ const render = label => {
 try {
   [[0, 1], [4, 104], [124, 2], [128, 3], [132, 216], [216, 4], [220, 320]]
     .forEach(([offset, value]) => u(offset, value));
-  assert.equal(M._rangemaster_get_thermal_config(h, config), 1);
+  if (v5) {
+    u(320, 5); u(324, 400);
+    assert.equal(M._rangemaster_get_junction_config(h, config), 1);
+    u(328, 3); u(332, 0);
+    [410e-12, .25, 1/3, .5, 10.5e-12, .25, 1/3, .5].forEach((x, i) => f(336+8*i, x));
+    M.HEAPF64.set([-6,0, 0,0, .11,0, .125,0, .33,0], scratch/8);
+    assert.equal(M._rangemaster_evaluate_depletion(config+336, scratch, 5), 1);
+    record('cv', values(10));
+  } else assert.equal(M._rangemaster_get_thermal_config(h, config), 1);
   u(16, 4); u(136, 1); f(176, .6); f(192, .5); f(112, 220);
   assert.equal(M._rangemaster_set_solver_profile(h, 0), 1);
   assert.equal(apply(), 1);
@@ -58,8 +72,8 @@ try {
   f(256, 35000);
   assert.notEqual(apply(), 1);
   snapshot('rollback');
-  assert.deepEqual(rows.at(-1), rows.at(-3));
-  assert.deepEqual(rows.at(-2).slice(1), rows.at(-4).slice(1));
+  const n = v5 ? 3 : 2;
+  assert.deepEqual(rows.slice(-n).map(r => r.slice(1)), rows.slice(-2*n,-n).map(r => r.slice(1)));
   render('rebiased-audio');
   f(256, root[0]); u(16, 8);
   assert.equal(apply(), 1);
@@ -74,19 +88,22 @@ try {
   [config, scratch, input].forEach(ptr => M._free(ptr));
   M._rangemaster_destroy(h);
 }
-const native = execFileSync(resolve(nativePath), { encoding: 'utf8' }).trim().split(/\r?\n/)
+const native = execFileSync(resolve(nativePath), v5 ? ['v5'] : [], { encoding: 'utf8' }).trim().split(/\r?\n/)
   .map(line => line.split(',').map((item, index) => index === 0 ? item : Number(item)));
 assert.equal(native.length, rows.length);
 let active = '';
 const differences = rows.map(([label, ...data], index) => {
   assert.equal(label, native[index][0]);
   assert.equal(data.length, native[index].length - 1);
-  if (label !== 'state') active = label;
+  if (!['state', 'junction'].includes(label)) active = label;
   let max = 0, scaled = 0;
   for (const [col, val] of data.entries()) {
     const reference = native[index][col + 1];
     assert(Number.isFinite(val) && Number.isFinite(reference));
     const diff = Math.abs(val-reference);
+    if (label === 'cv') assert(diff < 2e-23);
+    if (label === 'junction' && col >= 2 && col <= 5) assert(diff < 2e-17);
+    if (label === 'junction' && col >= 6 && col <= 13) assert(diff < 2e-9);
     max = Math.max(max, diff);
     scaled = Math.max(scaled, diff/Math.max(1, Math.abs(reference)));
   }
@@ -94,5 +111,7 @@ const differences = rows.map(([label, ...data], index) => {
   return { stage: active, kind: label, values: data.length, max_abs: max, normalized_error: scaled };
 });
 const report = { wasm_sha256: createHash('sha256').update(wasmInput).digest('hex'), differences, rollback_exact: true };
-writeFileSync('artifacts/m101/native-wasm-equivalence.json', JSON.stringify(report, null, 2)+'\n');
-console.log('M10.1B thermal ABI equivalence:', differences.length, 'snapshots and blocks');
+const directory = v5 ? 'artifacts/m102' : 'artifacts/m101';
+mkdirSync(directory, {recursive:true});
+writeFileSync(`${directory}/native-wasm-equivalence.json`, JSON.stringify(report, null, 2)+'\n');
+console.log(`ABI ${v5 ? 'v5' : 'v4'} equivalence:`, differences.length, 'snapshots and blocks');

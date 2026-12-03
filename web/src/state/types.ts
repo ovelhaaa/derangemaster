@@ -44,9 +44,24 @@ export interface ThermalState {
   rebiased: boolean;
 }
 
+export interface DepletionParameters {
+  zeroBiasF: number;
+  potentialV: number;
+  grading: number;
+  forwardCoefficient: number;
+}
+
+export interface JunctionConfig {
+  model: 0 | 1 | 2 | 3;
+  anchor: 0 | 1 | 2; // zero-bias hypothesis, nominal operating point, explicit
+  eb: DepletionParameters;
+  cb: DepletionParameters;
+}
+
 export interface DspSlotConfig {
   pickup?: PickupConfig;
   thermal?: ThermalConfig;
+  junctions?: JunctionConfig;
   emitterCapUf?: number; // M8 physical extension; legacy import defaults to 47 uF
   bypassOhms?: number;
   emitterBypassEnabled?: boolean;
@@ -147,6 +162,7 @@ export interface WorkletTelemetry {
   deadlineOverruns: number;
   dcOp: DcOperatingPoint;
   thermalState?: ThermalState;
+  junctionState?: number[];
   diag: SolverDiagnostics;
   cond: ConditioningInfo;
   scopeInput: number[];

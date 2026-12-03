@@ -1,0 +1,29 @@
+
+Note: No compatibility mode selected!
+
+
+Circuit: m102 isolated
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+a                                        -0.15
+b                                        -0.15
+qeb                                    -56.577
+deb                                    -56.577
+d                                        -0.15
+bqeb#branch                                  0
+vseb#branch                                  0
+ecopy#branch                           1.5e-13
+vstandard#branch                      -1.5e-13
+vdrive#branch                                0
+
+
+No. of Data Rows : 10008
+ngspice-47 done

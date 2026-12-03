@@ -24,7 +24,7 @@ const webHash = createHash('sha256');
 for (const file of webSources.sort()) if (fs.existsSync(path.join(webRoot,file))) webHash.update(file).update(fs.readFileSync(path.join(webRoot,file), 'utf8').replace(/\r\n/g, '\n'));
 const coreVersion = fs.readFileSync(path.join(webRoot, '..', 'CMakeLists.txt'), 'utf8').match(/project\(rangemaster_dsp VERSION ([0-9.]+)/)?.[1];
 if (!coreVersion) throw new Error('Missing CMake core version');
-const build = { core_version: coreVersion, milestone: 'M10.1B', web_source_sha256: webHash.digest('hex'), emscripten: pair.emscripten, commit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+const build = { core_version: coreVersion, milestone: 'M10.2', web_source_sha256: webHash.digest('hex'), emscripten: pair.emscripten, commit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
   dirty: !!execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { encoding: 'utf8' }).trim() ||
     !!execFileSync('git', ['ls-files', '-z', '--others', '--exclude-standard', 'src', 'scripts', 'vite.config.ts', 'package.json', 'package-lock.json'], { cwd: webRoot, encoding: 'utf8' }).split('\0').filter(p => p && !p.includes('rangemaster_dsp.js')).length,
   source_sha256: sourceHash, wasm_sha256: createHash('sha256').update(fs.readFileSync(wasmPath)).digest('hex'), abi: 1 };

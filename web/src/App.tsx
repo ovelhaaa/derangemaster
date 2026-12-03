@@ -1,4 +1,5 @@
 import { GermaniumThermalLab } from './components/GermaniumThermalLab';
+import { JunctionPhysicsLab } from './components/JunctionPhysicsLab';
 import { DynamicIntegrationLab } from './components/DynamicIntegrationLab';
 import { M81_PRESETS } from './state/m81Candidates';
 import { MonitoringAudit } from './components/MonitoringAudit';
@@ -180,6 +181,8 @@ export const App: React.FC = () => {
 
   const handleUpdateActiveConfig = (partial: Partial<DspSlotConfig>) => {
     const next = cloneConfig({ ...activeConfig, ...partial });
+    if (next.engine !== activeConfig.engine || next.transistorId !== activeConfig.transistorId)
+      next.junctions = undefined;
     if (activeSlot === 'A') setSlotA(next);
     else setSlotB(next);
     syncToWorklet(next, activeSlot, false, 1, 1);
@@ -436,7 +439,8 @@ export const App: React.FC = () => {
   };
 
   const handleExportJsonConfig = () => {
-    const payload = JSON.stringify({ version: slotA.thermal || slotB.thermal ? 'M10.1' : 'M8', physicalExtensionVersion: 2, activeSlot, slotA, slotB }, null, 2);
+    const version = slotA.junctions || slotB.junctions ? 'M10.2' : slotA.thermal || slotB.thermal ? 'M10.1' : 'M8';
+    const payload = JSON.stringify({ version, physicalExtensionVersion: 2, activeSlot, slotA, slotB }, null, 2);
     const blob = new Blob([payload], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -449,7 +453,7 @@ export const App: React.FC = () => {
   const handleImportJsonConfig = async (file: File) => {
     try {
       const data = JSON.parse(await file.text());
-      if (data.version && !['M7', 'M7.1', 'M8', 'M10.1'].includes(data.version)) throw new Error('Unsupported configuration version');
+      if (data.version && !['M7', 'M7.1', 'M8', 'M10.1', 'M10.2'].includes(data.version)) throw new Error('Unsupported configuration version');
       if (data.slotA && data.slotB) {
         const M = engineRef.current?.getOfflineWasm();
         if (!M) throw new Error('Start Audio Engine before importing configurations');
@@ -633,6 +637,14 @@ export const App: React.FC = () => {
         config={activeConfig} ready={audioReady} state={telemetry?.thermalState} dc={telemetry?.dcOp}
         pending={activeSlot !== confirmed.slot || JSON.stringify(activeConfig.thermal) !== JSON.stringify(confirmed.config.thermal)}
         onApply={handleThermalApply} />}
+      {!blindLocked && performanceMode === 'Research' && <JunctionPhysicsLab
+        key={`${activeSlot}-${activeConfig.transistorId}`} config={activeConfig}
+        module={audioReady ? engineRef.current?.getOfflineWasm() : null}
+        rate={engineRef.current?.getContext()?.sampleRate}
+        dc={telemetry?.dcOp}
+        sample={activeSlot === confirmed.slot && JSON.stringify(activeConfig.junctions) === JSON.stringify(confirmed.config.junctions)
+          ? telemetry?.junctionState : undefined}
+        onApply={junctions => handleUpdateActiveConfig({ junctions })} />}
       {!blindLocked && performanceMode === 'Research' && <DynamicIntegrationLab telemetry={telemetry} onApply={(us,theta,slew,hz)=>engineRef.current?.setResearchIntegration(us,theta,slew,hz)} />}
       {!blindLocked && performanceMode === 'Research' && <section className="panel" aria-label="Research and Scientific Diagnostics">
         <div className="section-header" style={{ marginBottom: researchOpen ? '12px' : 0 }}>

@@ -74,6 +74,23 @@ int32_t rangemaster_find_thermal_r2(const RangemasterHandle*, const RangemasterT
 // reference R2, effective R2, target Vc, residual Vc, biasMode.
 int32_t rangemaster_get_thermal_state(const RangemasterHandle*, double* out, uint32_t count);
 
+// Full extension v5, size 400. Stored Cj0 is authoritative for every anchor.
+typedef struct RangemasterDepletionParametersC {
+    double zeroBiasF, potentialV, grading, forwardCoefficient;
+} RangemasterDepletionParametersC;
+typedef struct RangemasterJunctionConfigC {
+    RangemasterThermalConfigC thermal;
+    uint32_t extensionVersion, structSize, model, anchor;
+    RangemasterDepletionParametersC eb, cb;
+} RangemasterJunctionConfigC;
+int32_t rangemaster_apply_junction_config(RangemasterHandle*, const RangemasterJunctionConfigC*);
+int32_t rangemaster_get_junction_config(const RangemasterHandle*, RangemasterJunctionConfigC*);
+// Instantaneous last-accepted internal sample: V, F, C and A (each EB/CB),
+// conduction and total current (each B/C/E), then theta. 15 doubles.
+int32_t rangemaster_get_junction_state(const RangemasterHandle*, double* out, uint32_t count);
+// In-place pairs: read voltage from each first element, then write charge and C.
+int32_t rangemaster_evaluate_depletion(const RangemasterDepletionParametersC*, double* pairs, uint32_t count);
+
 // Research API v1, independent of preset/config ABI versions 1/2/3.
 int32_t rangemaster_set_research_integration(RangemasterHandle*, uint32_t version, double microseconds, double theta);
 double rangemaster_get_research_damping_samples(const RangemasterHandle*);

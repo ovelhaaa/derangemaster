@@ -249,6 +249,7 @@ struct MnaSetup {
     std::size_t numCaps{3};
     int pickupHot{-1}, inductorRow{-1};
     int pickupParasiticIndex{-1}, pickupToneIndex{-1}, pickupCableIndex{-1};
+    std::array<int, 2> junctionIndex{-1, -1};
     double inductorH{0}, windingOhms{0};
     int nb{2};
     int ne{3};
@@ -394,9 +395,11 @@ MnaSetup buildMnaSetup(const CircuitParameters& params, const TransistorProfile&
 
     if (useJunctionCaps) {
         if (profile.capacitances.hasCeb && profile.capacitances.Ceb > 0.0) {
+            setup.junctionIndex[0] = static_cast<int>(capIdx);
             setup.caps[capIdx++] = {setup.ne, setup.nb, profile.capacitances.Ceb};
         }
         if (profile.capacitances.hasCcb && profile.capacitances.Ccb > 0.0) {
+            setup.junctionIndex[1] = static_cast<int>(capIdx);
             setup.caps[capIdx++] = {setup.nc, setup.nb, profile.capacitances.Ccb};
         }
     }
@@ -503,6 +506,7 @@ static NodalDkMatrices buildMatricesImpl(const CircuitParameters& params,
     }
 
     mat.numCaps = setup.numCaps;
+    mat.junctionIndex = setup.junctionIndex;
     mat.pickupParasiticIndex=setup.pickupParasiticIndex;mat.pickupToneIndex=setup.pickupToneIndex;mat.pickupCableIndex=setup.pickupCableIndex;
     mat.usesInternalNodes = (setup.nb == 8);
     if (setup.inductorRow>=0) mat.inductorIndex=static_cast<int>(setup.numCaps-1);

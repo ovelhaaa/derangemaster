@@ -25,11 +25,21 @@ int main(int argc,char** argv) {
    if (mode == "enabled") {
     if (!engine.setResearchIntegration(1,20.833333333,1)) return 3;
    } else {
-    if (mode != "T1" && mode != "T2" && mode != "T3") return 5;
+    if (mode != "T1" && mode != "T2" && mode != "T3" &&
+        mode != "T2-warm" && mode != "T3-cold" && mode != "T2-rebias") return 5;
     ThermalConfiguration thermal{};
     thermal.model = static_cast<ThermalModel>(mode[1] - '0');
     thermal.temperatureK = getTransistorProfile(p.circuit.transistor).referenceTempK;
-    if (!engine.setThermalConfiguration(thermal)) return 6;
+    if (mode == "T2-warm" || mode == "T2-rebias") thermal.temperatureK = 313.15;
+    if (mode == "T3-cold") thermal.temperatureK = 283.15;
+    if (mode == "T2-rebias") {
+     if (transistor != 1) continue;
+     const double target = engine.circuit().dcOperatingPoint().vc;
+     const auto root = engine.circuit().findThermalR2(thermal, target, 1000, 1e7);
+     if (root.status != RebiasStatus::Success) return 7;
+     p.circuit.R2 = root.effectiveR2;
+     if (!engine.setParameters(p, thermal, &target)) return 8;
+    } else if (!engine.setThermalConfiguration(thermal)) return 6;
    }
   }
 #endif

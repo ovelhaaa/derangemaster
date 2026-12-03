@@ -1,0 +1,33 @@
+{
+  "baseline": "58af9b616880a9b185e61f89285bd80ff1cb21fb",
+  "rows": [
+    {
+      "case": "nominal",
+      "configurations": 768,
+      "samples": 393216,
+      "sha256": "87e1316c410e59a7f2b06526490aede9b177769ee45074a6467369422e7d4211",
+      "bit_identical": true
+    },
+    {
+      "case": "warm",
+      "configurations": 768,
+      "samples": 393216,
+      "sha256": "6401f2ea033aa4b8902b8ac06dcec6896e5840948ff2c5a3fda2f9d9b58adc22",
+      "bit_identical": true
+    },
+    {
+      "case": "cold",
+      "configurations": 768,
+      "samples": 393216,
+      "sha256": "f2b556bec47aeefc61f82315a9b7cf7411ef607beb68479ce764ad51b66630fc",
+      "bit_identical": true
+    },
+    {
+      "case": "rebiased",
+      "configurations": 96,
+      "samples": 49152,
+      "sha256": "09177b71a97e3bb8259598dcf798c0a13cea59dac880e9b67d5654ee48c0cd0e",
+      "bit_identical": true
+    }
+  ]
+}
