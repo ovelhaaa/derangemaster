@@ -3,7 +3,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 
-for (const milestone of ['m101', 'm102', 'm103'] as const) {
+for (const milestone of ['m101', 'm102', 'm103', 'm105'] as const) {
 test(`render the ${milestone} listening pack using the laboratory WASM`, async ({ page }, info) => {
   const flag = `${milestone.toUpperCase()}_RENDER_PACK`;
   test.skip(process.env[flag] !== '1' || info.project.name !== 'chromium',
@@ -18,13 +18,17 @@ test(`render the ${milestone} listening pack using the laboratory WASM`, async (
     const { JUNCTION_CANDIDATES } = await import('/src/state/m102Candidates.ts');
     // @ts-ignore
     const { STORAGE_CANDIDATES } = await import('/src/state/m103Candidates.ts');
-    return { m101: THERMAL_CANDIDATES, m102: JUNCTION_CANDIDATES, m103: STORAGE_CANDIDATES }[milestone]
+    // @ts-ignore
+    const { M105_PACK_CANDIDATES } = await import('/src/state/m105Candidates.ts');
+    return { m105: M105_PACK_CANDIDATES, m101: THERMAL_CANDIDATES, m102: JUNCTION_CANDIDATES, m103: STORAGE_CANDIDATES }[milestone]
       .map(({ name, config }: any) => ({ name, config }));
   }, milestone);
   const entries: any[] = [];
   const settings: Record<string, any> = {};
   for (const [id, preset] of index.entries()) {
-    const rendered = await page.evaluate(async ({ id, preset, targets, milestone }) => {
+    const group = milestone === 'm105' ? preset.config.pickup?.enabled ? 'passive-excitation' : 'legacy-di' : 'default';
+    settings.targets ??= {};
+    const rendered = await page.evaluate(async ({ id, preset, targets, milestone, group }) => {
       // @ts-ignore
       const { generateTestBuffer } = await import('/src/audio/TestSignalGenerator.ts');
       // @ts-ignore
@@ -52,7 +56,7 @@ test(`render the ${milestone} listening pack using the laboratory WASM`, async (
       const module = await instantiateRangemasterWasm(binary);
       const result = await exportWavAndManifest(module, buffer, sampleRate, {
         mode: 'latency-compensated', target: 'A', slotConfig: preset.config,
-        inputLabel: { m101: 'M10.1B', m102: 'M10.2', m103: 'M10.3' }[milestone] + ' composite synthetic DI',
+        inputLabel: { m101: 'M10.1B', m102: 'M10.2', m103: 'M10.3', m105: 'M10.5' }[milestone] + (group === 'passive-excitation' ? ' synthetic pickup excitation' : ' composite synthetic DI'),
         levelMatched: false, matchGain: 1,
         includeMonitoring: false, monitorMode: 'direct', cabinetIrBuffer: null, monitorVolume: 1,
       });
@@ -65,7 +69,7 @@ test(`render the ${milestone} listening pack using the laboratory WASM`, async (
         .map(v => v.toString(16).padStart(2, '0')).join('');
       const wav = (source: Float32Array, gain: number) => {
         // M10.3 uses 24-bit PCM so small S0/S3 differences survive quantization.
-        const stride = milestone === 'm103' ? 3 : 2;
+        const stride = milestone === 'm103' || milestone === 'm105' ? 3 : 2;
         const data = new Uint8Array(44 + stride*source.length);
         const v = new DataView(data.buffer);
         const tag = (offset: number, text: string) => data.set(new TextEncoder().encode(text), offset);
@@ -98,13 +102,14 @@ test(`render the ${milestone} listening pack using the laboratory WASM`, async (
         files.push({ file: `${tag}-${name}-rms.wav`, ...wav(source, gain), monitoring: name, level: 'rms' });
       }
       return { files, timestamps, sampleRate, cabinetSha256: await digest(cabinet.getChannelData(0).slice().buffer),
+        rawCircuitSha256: milestone === 'm105' ? await digest(circuit.slice().buffer) : undefined,
         manifest: JSON.parse(result.manifestJson) };
-    }, { id, preset, targets: settings.targets ?? {}, milestone });
+    }, { id, preset, targets: settings.targets[group] ?? {}, milestone, group });
 
     expect(rendered.manifest.solver_diagnostics.convergenceFailures).toBe(0);
     expect(rendered.manifest.solver_diagnostics.nonFiniteEvents).toBe(0);
-    if (id === 0) {
-      settings.targets = Object.fromEntries(rendered.files.filter(e => e.level === 'raw' && e.monitoring !== 'none')
+    if (!settings.targets[group]) {
+      settings.targets[group] = Object.fromEntries(rendered.files.filter(e => e.level === 'raw' && e.monitoring !== 'none')
         .map(e => [e.monitoring, e.rms]));
       settings.cabinet_sha256_float32 = rendered.cabinetSha256;
       settings.sample_rate_hz = rendered.sampleRate;
@@ -114,16 +119,23 @@ test(`render the ${milestone} listening pack using the laboratory WASM`, async (
       const bytes = Buffer.from(data, 'base64');
       fs.writeFileSync(path.join(root, file.file), bytes);
       entries.push({ ...file, sha256: createHash('sha256').update(bytes).digest('hex'),
-        candidate: file.monitoring === 'none' ? null : id + 1 });
+        ...(milestone === 'm105' ? { excitation: group } : {}), candidate: file.monitoring === 'none' ? null : id + 1 });
     }
     preset.dsp = rendered.manifest;
+    if (milestone === 'm105') preset.raw_circuit_sha256_float32 = rendered.rawCircuitSha256;
+  }
+  if (milestone === 'm105') {
+    const matched = index.filter((entry: any) => entry.name.startsWith('Extended ·'));
+    expect(matched).toHaveLength(2);
+    expect(matched[0].raw_circuit_sha256_float32).toBe(matched[1].raw_circuit_sha256_float32);
   }
   fs.writeFileSync(path.join(root, 'manifest.json'), JSON.stringify({
     source: 'DERangeMaster deterministic synthetic DI',
     common_output_scalar: .25, monitor_volume: 1, cabinet: 'DERangeMaster Balanced minimum-phase, unity gain, no convolver normalization',
     spectrum_path: 'production oversampling and decimation, latency-aligned export',
     level_policy: 'One post-monitor RMS scalar per file to match the OC44 Reference in the same monitor mode.',
-    ...settings, candidates: index, files: entries,
+    ...settings, targets: milestone === 'm105' ? settings.targets : settings.targets.default,
+    candidates: index, files: entries,
   }, null, 2) + '\n');
 });
 }

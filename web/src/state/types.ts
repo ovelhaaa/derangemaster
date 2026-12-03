@@ -69,6 +69,7 @@ export interface StorageConfig {
 }
 
 export interface DspSlotConfig {
+  optimizationPolicy?: 'reference' | 'exact';
   customTransistor?: CustomTransistorProfile;
   pickup?: PickupConfig;
   thermal?: ThermalConfig;
@@ -140,7 +141,24 @@ export interface ConditioningInfo {
   resDc: number;
 }
 
+export type PerformancePhase = 'active' | 'prepare' | 'replay' | 'secondInstance' | 'crossfadeMix' | 'confirm' | 'telemetry';
+export type PerformancePhases = Record<PerformancePhase, { count: number; totalUs: number; maxUs: number }>;
+
 export interface WorkletTelemetry {
+  performancePhases?: PerformancePhases;
+  callbackCount?: number;
+  wholeRunMeanUs?: number;
+  wholeRunMaxUs?: number;
+  wholeRunP50Us?: number;
+  wholeRunP95Us?: number;
+  wholeRunP99Us?: number;
+  wholeRunP999Us?: number;
+  processP95Us?: number;
+  processP99Us?: number;
+  coalescedRequests?: number;
+  structuralTransitions?: number;
+  parametricApplications?: number;
+  wasmMemoryBytes?: number;
   researchPolicy?: {microseconds:number;theta:number;slew:boolean;hz:number};
   dampingSamples?: number;
   integrationEvents?: number;
@@ -153,6 +171,7 @@ export interface WorkletTelemetry {
   sourceProbe?: number[]; // actual last internal sample: terminal V, input A, inductor A
   capCount?: number;
   transitionState?: string;
+  transitionPolicy?: 'fixed' | 'budgeted';
   internalLatencySamples?: number;
   clock?: string;
   observedClockStepUs?: number | null;

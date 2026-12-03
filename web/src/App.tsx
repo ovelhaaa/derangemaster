@@ -1,3 +1,4 @@
+import { DspPerformanceMonitor } from './components/DspPerformanceMonitor';
 import { GermaniumThermalLab } from './components/GermaniumThermalLab';
 import { JunctionPhysicsLab } from './components/JunctionPhysicsLab';
 import { CarrierStorageLab } from './components/CarrierStorageLab';
@@ -444,7 +445,7 @@ export const App: React.FC = () => {
   };
 
   const handleExportJsonConfig = () => {
-    const version = slotA.customTransistor || slotB.customTransistor ? 'M10.4' : slotA.storage || slotB.storage ? 'M10.3' :
+    const version = slotA.optimizationPolicy || slotB.optimizationPolicy ? 'M10.5' : slotA.customTransistor || slotB.customTransistor ? 'M10.4' : slotA.storage || slotB.storage ? 'M10.3' :
       slotA.junctions || slotB.junctions ? 'M10.2' : slotA.thermal || slotB.thermal ? 'M10.1' : 'M8';
     const payload = JSON.stringify({ version, physicalExtensionVersion: 2, activeSlot, slotA, slotB }, null, 2);
     const blob = new Blob([payload], { type: 'application/json' });
@@ -459,7 +460,7 @@ export const App: React.FC = () => {
   const handleImportJsonConfig = async (file: File) => {
     try {
       const data = JSON.parse(await file.text());
-      if (data.version && !['M7', 'M7.1', 'M8', 'M10.1', 'M10.2', 'M10.3', 'M10.4'].includes(data.version)) throw new Error('Unsupported configuration version');
+      if (data.version && !['M7', 'M7.1', 'M8', 'M10.1', 'M10.2', 'M10.3', 'M10.4', 'M10.5'].includes(data.version)) throw new Error('Unsupported configuration version');
       if (data.slotA && data.slotB) {
         const M = engineRef.current?.getOfflineWasm();
         if (!M) throw new Error('Start Audio Engine before importing configurations');
@@ -638,6 +639,8 @@ export const App: React.FC = () => {
       />
 
       {/* RESEARCH & DIAGNOSTICS DRAWER */}
+      {!blindLocked && performanceMode === 'Research' && <DspPerformanceMonitor requested={activeConfig}
+        applied={audioReady ? confirmed.config : activeConfig} telemetry={telemetry} onChange={handleUpdateActiveConfig} />}
       {!blindLocked && performanceMode === 'Research' && <TransistorBench
         config={activeConfig} slot={activeSlot} sampleRate={engineRef.current?.getContext()?.sampleRate ?? 48000}
         confirmed={audioReady ? confirmed : undefined}

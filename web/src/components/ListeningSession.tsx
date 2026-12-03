@@ -1,3 +1,4 @@
+import { M105_LISTENING_SESSIONS } from '../state/m105Candidates';
 import { THERMAL_EXPERIMENTS } from '../state/m101Candidates';
 import { JUNCTION_EXPERIMENTS } from '../state/m102Candidates';
 import { STORAGE_EXPERIMENTS } from '../state/m103Candidates';
@@ -11,12 +12,12 @@ import { TRANSISTOR_CATALOG } from '../state/transistors';
 import { DEFAULT_THERMAL } from '../state/thermal';
 
 const base = (): DspSlotConfig => structuredClone({ ...NOMINAL_DEFAULT_CONFIG, engine: 'gp-ac', transistorId: 'oc44-02', oversampling: 8, rangeNf: 4.7, boost: 1 });
-const CHARACTER_RATINGS = ['Clicks','Zipper noise','Smoothness','Responsiveness','Transient preservation','Unwanted timbre change','Harshness', 'Metallic character', 'Natural saturation', 'Body', 'Clarity', 'Articulation', 'Compression', 'Pick response', 'Chords', 'Listening fatigue', 'Volume cleanup', 'Sustain', 'Pickup sensitivity', 'Musical usefulness'];
+const CHARACTER_RATINGS = ['Clicks','Zipper noise','Smoothness','Responsiveness','Transient preservation','Unwanted timbre change','Harshness', 'Metallic character', 'Brightness', 'Dynamics', 'Natural saturation', 'Body', 'Clarity', 'Articulation', 'Compression', 'Pick response', 'Chords', 'Listening fatigue', 'Volume cleanup', 'Sustain', 'Pickup sensitivity', 'Musical usefulness'];
 export const LISTENING_SESSIONS: Array<{ title: string; note: string; candidates: Array<{ name: string; config: DspSlotConfig }> }> = [
   { title: 'Distortion Character', note: 'Physical hypotheses A-E; no approved winner. Compare Direct, Cabinet and explicit Aux Amp + Cabinet using the same DI or live input, physical input voltage and RMS match. Use Blind Test for concealed identities.', candidates: M8_CANDIDATES },
   { title: '01 · Engine Selection', note: 'EM/GP nominal comparison. Engine E is an independent experimental comparison.',
     candidates: (['em-dc', 'em-ac', 'gp-dc', 'gp-ac', 'calibrated-oc44'] as EngineKey[]).map(engine => ({ name: ENGINE_META[engine].label, config: { ...base(), engine } })) },
-  { title: '02 · Germanium Variation', note: 'GP-AC baseline. AC128 Ceb is absent from the cited datasheet and represented as zero; Ccb is the cited common 100 pF, not an individual extraction.',
+  { title: '02 · Germanium Variation', note: 'GP-AC baseline. AC128 Ceb is absent from the cited datasheet and the nominal linear EB branch is omitted; Ccb is the cited common 100 pF, not an individual extraction.',
     candidates: TRANSISTOR_CATALOG.map(t => ({ name: t.label, config: { ...base(), transistorId: t.id } })) },
   { title: '03 · Range', note: 'Compare both Raw Level and calibrated RMS Match.',
     candidates: [2.2, 4.7, 10, 22, 47].map(rangeNf => ({ name: `${rangeNf} nF`, config: { ...base(), rangeNf } })) },
@@ -32,6 +33,7 @@ export const LISTENING_SESSIONS: Array<{ title: string; note: string; candidates
   ...THERMAL_EXPERIMENTS,
   ...JUNCTION_EXPERIMENTS,
   ...STORAGE_EXPERIMENTS,
+  ...M105_LISTENING_SESSIONS,
   { title: 'Germanium Specimen & Parameter Exploration',
     note: 'Keep the source, input level and monitoring fixed. Compare raw level, RMS match and blind trials. Ties and no perceptible difference are valid observations.',
     candidates: [
@@ -57,7 +59,7 @@ export const ListeningSession: React.FC<{ context: Record<string, unknown>; onCo
   const [storageError, setStorageError] = useState('');
   const [log, setLog] = useState<unknown[]>(() => { try { return JSON.parse(localStorage.getItem('derangemaster-listening-v1') || '[]'); } catch { return []; } });
   const current = LISTENING_SESSIONS[session];
-  const showRatings = ['Distortion Character','Pickup Loading & Guitar Cleanup','Dynamic Controls & Transition Quality'].includes(current.title) ||
+  const showRatings = current.title.startsWith('M10.5') || ['Distortion Character','Pickup Loading & Guitar Cleanup','Dynamic Controls & Transition Quality'].includes(current.title) ||
     current.title.startsWith('Germanium Junction Dynamics') || current.title.startsWith('Germanium Carrier Storage & Recovery');
   const save = () => {
     const next = [...log, { session: current.title, candidates: [current.candidates[0], current.candidates[candidate]], preference, ...(showRatings ? { ratings } : {}), notes, timestamp: new Date().toISOString(), context: structuredClone(context) }];

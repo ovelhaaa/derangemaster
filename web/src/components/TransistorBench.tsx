@@ -396,7 +396,7 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
           try {
             if (file.size > 128_000) throw new Error('Profile exceeds 128 KB');
             const p: unknown = JSON.parse(await file.text()); validateCustomProfile(p);
-            const imported = library.some(x => x.profileId === p.profileId) ? { ...p, profileId: 'custom-' + crypto.randomUUID() } : p;
+            const imported = [...library, ...trash].some(x => x.profileId === p.profileId) ? { ...p, profileId: 'custom-' + crypto.randomUUID() } : p;
             setDraft(imported); setSelected(imported.profileId); setThermal(imported.hypotheses?.thermal ?? { ...DEFAULT_THERMAL, temperatureK: imported.parameters[0]! });
             setJunctions(imported.hypotheses?.junctions); setStorage(imported.hypotheses?.storage); setFailure('');
           } catch (error) { setFailure(String(error)); }
@@ -407,9 +407,11 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
         })}>Save profile</button>
         <button className="btn" disabled={!active} onClick={() => act(() => {
           if (!active) return;
+          const saved = library.find(p => p.profileId === active.profileId);
           persist(library.filter(p => p.profileId !== active.profileId));
           setSpectators(spectators.filter(id => id !== active.profileId));
-          setTrash([...trash, snapshot()!]); select(parent.id);
+          if (saved) setTrash([...trash, saved]);
+          select(parent.id);
           setStatus('Removed from library. Presets and audio slots keep their embedded snapshot.');
         })}>Delete profile</button>
         <button className="btn" disabled={!trash.length} onClick={() => act(() => {
@@ -610,7 +612,7 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
           <button className="btn btn-sm" disabled={!result?.request} onClick={() => {
             if (!result?.request) return;
             const { wasmUrl: _wasmUrl, ...configuration } = result.request;
-            download('transistor-sweep.json', JSON.stringify({ version: 1, configuration, series: result.series }, null, 2), 'application/json');
+            download('transistor-sweep.json', JSON.stringify({ version: 2, configuration, series: result.series }, null, 2), 'application/json');
           }}>Export sweep JSON</button>
           {result && !result.error && <small>{result.elapsedMs.toFixed(1)} ms · {result.heapBytes / 1048576} MiB WASM heap</small>}
         </div>

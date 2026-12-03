@@ -30,6 +30,14 @@ export const BlindComparisonPanel: React.FC<BlindComparisonPanelProps> = ({
   const [revealed, setRevealed] = useState(false);
   const [notes, setNotes] = useState('');
   const [log, setLog] = useState<BlindSessionEntry[]>([]);
+  const [mode, setMode] = useState<'blind' | 'abx'>('blind');
+  const [abxOrder, setAbxOrder] = useState<Array<SlotId | 'X'>>(['X']);
+  const [abxLog, setAbxLog] = useState<Array<{
+    trial: number; answer: SlotId; correctSlot: SlotId; correct: boolean;
+    slotAConfig: DspSlotConfig; slotBConfig: DspSlotConfig; order: Array<SlotId | 'X'>;
+    levelMethod: string; notes: string; timestampIso: string;
+  }>>([]);
+  const lastAbx = abxLog.at(-1);
 
   useEffect(() => { if (open) { onSelectActualSlot(xIsA ? 'A' : 'B'); setOrder(['X']); } }, [open]);
   useEffect(() => { onLockChange(open && !revealed); }, [open, revealed, onLockChange]);
@@ -62,19 +70,39 @@ export const BlindComparisonPanel: React.FC<BlindComparisonPanelProps> = ({
     onLockChange(false);
   };
 
+  const listenAbx = (label: SlotId | 'X') => {
+    setAbxOrder(previous => [...previous, label]);
+    onSelectActualSlot(label === 'X' ? (xIsA ? 'A' : 'B') : label);
+    onLockChange(true);
+  };
+
+  const answerAbx = (answer: SlotId) => {
+    const correctSlot = xIsA ? 'A' : 'B';
+    setAbxLog(previous => [...previous, {
+      trial, answer, correctSlot, correct: answer === correctSlot, order: abxOrder,
+      slotAConfig: structuredClone(slotA), slotBConfig: structuredClone(slotB),
+      levelMethod, notes, timestampIso: new Date().toISOString(),
+    }]);
+    setRevealed(true);
+    onLockChange(false);
+  };
+
   const nextTrial = () => {
     const nextXIsA = Math.random() >= 0.5;
     setXIsA(nextXIsA);
     setTrial((t) => t + 1);
     setRevealed(false);
-    setNotes(''); setOrder(['X']);
+    setNotes(''); setOrder(['X']); setAbxOrder(['X']);
     setActiveBlind('X');
     onSelectActualSlot(nextXIsA ? 'A' : 'B');
     onLockChange(true);
   };
 
   const exportResults = () => {
-    const blob = new Blob([JSON.stringify({ session: 'DERangeMaster Blind A/B', trials: log }, null, 2)], {
+    const result = mode === 'abx' ? {
+      session: 'DERangeMaster ABX', attempts: abxLog.length, correct: abxLog.filter(entry => entry.correct).length, trials: abxLog,
+    } : { session: 'DERangeMaster Blind A/B', trials: log };
+    const blob = new Blob([JSON.stringify(result, null, 2)], {
       type: 'application/json',
     });
     const url = URL.createObjectURL(blob);
@@ -89,11 +117,18 @@ export const BlindComparisonPanel: React.FC<BlindComparisonPanelProps> = ({
     <div className="panel-dark" style={{ border: '1px solid #E88132', marginTop: '10px' }}>
       <div className="section-header">
         <span className="section-title" style={{ color: '#E88132' }}>
-          Blind A/B Listening Trial #{trial}
+          {mode === 'abx' ? 'ABX' : 'Blind A/B'} Listening Trial #{trial}
         </span>
         <div style={{ display: 'flex', gap: '6px' }}>
-          <button className="btn btn-sm" onClick={exportResults} disabled={log.length === 0 || !revealed}>
-            Export Session ({log.length})
+          <select aria-label="Blind comparison format" value={mode} onChange={e => {
+            setMode(e.target.value === 'abx' ? 'abx' : 'blind');
+            nextTrial();
+          }}>
+            <option value="blind">Blind A/B</option>
+            <option value="abx">ABX</option>
+          </select>
+          <button className="btn btn-sm" onClick={exportResults} disabled={(mode === 'abx' ? abxLog.length : log.length) === 0 || !revealed}>
+            Export Session ({mode === 'abx' ? abxLog.length : log.length})
           </button>
           <button className="btn btn-sm" onClick={nextTrial}>
             New Randomized Trial
@@ -102,6 +137,9 @@ export const BlindComparisonPanel: React.FC<BlindComparisonPanelProps> = ({
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
+        {mode === 'abx' ? (['A', 'B', 'X'] as const).map(label =>
+          <button key={label} className={`btn ${!dryActive && abxOrder.at(-1) === label ? 'btn-active' : ''}`}
+            onClick={() => listenAbx(label)}>Listen {label}</button>) : <>
         <button
           className={`btn ${!dryActive && activeBlind === 'X' ? 'btn-active' : ''}`}
           onClick={() => chooseBlind('X')}
@@ -113,7 +151,7 @@ export const BlindComparisonPanel: React.FC<BlindComparisonPanelProps> = ({
           onClick={() => chooseBlind('Y')}
         >
           Listen Candidate Y
-        </button>
+        </button></>}
         <button className={`btn ${dryActive ? 'btn-active' : ''}`} onClick={onToggleDry}>
           Dry Reference
         </button>
@@ -129,11 +167,19 @@ export const BlindComparisonPanel: React.FC<BlindComparisonPanelProps> = ({
       {!revealed ? (
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
           {busy && <span role="status">Preparing candidateâ€¦</span>}
-          <span style={{ color: '#92948E', fontSize: '12px' }}>Lock decision &amp; reveal:</span>
+          {mode === 'abx' ? <>
+            <button className="btn btn-sm" disabled={busy || dryActive} onClick={() => answerAbx('A')}>X is A</button>
+            <button className="btn btn-sm" disabled={busy || dryActive} onClick={() => answerAbx('B')}>X is B</button>
+          </> : <>
+          <span style={{ color: '#92948E', fontSize: '12px' }}>Lock decision &amp; reveal</span>
           <button className="btn btn-accent btn-sm" disabled={busy || dryActive} onClick={() => recordDecision('X')}>Prefer X</button>
           <button className="btn btn-accent btn-sm" disabled={busy || dryActive} onClick={() => recordDecision('Y')}>Prefer Y</button>
           <button className="btn btn-sm" disabled={busy || dryActive} onClick={() => recordDecision('tie')}>No Preference / Tie</button>
+          </>}
         </div>
+      ) : mode === 'abx' && lastAbx ? (
+        <p>Trial result · X was {lastAbx.correctSlot} · {lastAbx.correct ? 'Correct' : 'Incorrect'}
+          {' · '}{abxLog.filter(entry => entry.correct).length} correct in {abxLog.length} attempts</p>
       ) : (
         <div className="notice-bar mono" style={{ color: '#E9E7DF' }}>
           Revealed: <strong>X = Slot {xIsA ? 'A' : 'B'}</strong> ({(xIsA ? slotA : slotB).engine} / {(xIsA ? slotA : slotB).transistorId}) &nbsp;|&nbsp;{' '}
