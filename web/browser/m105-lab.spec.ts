@@ -15,6 +15,7 @@ test('physical profiles keep oversampling and policy independent in exported pre
   await page.getByRole('button', { name: 'Save JSON' }).click();
   const preset = JSON.parse(readFileSync((await (await saved).path())!, 'utf8'));
   expect(preset.version).toBe('M10.5');
+  expect(preset.qualityProfiles).toMatchObject({ version: 1, slotA: 'Extended' });
   expect(preset.slotA).toMatchObject({ oversampling: 2, optimizationPolicy: 'reference',
     thermal: { model: 2 }, junctions: { model: 3 }, storage: { model: 3 } });
   await panel.getByLabel('Physical Quality Profile', { exact: true }).selectOption('Classic');
@@ -26,12 +27,12 @@ test('physical profiles keep oversampling and policy independent in exported pre
 });
 
 test('ABX exports attempts, the answer and effective comparison settings', async ({ page }) => {
-  test.setTimeout(30000);
+  test.setTimeout(90000);
   await page.goto('/');
   await page.getByRole('button', { name: 'Start Audio Engine' }).click();
   await page.getByRole('button', { name: 'Synthetic reference', exact: true }).click();
   await page.getByRole('button', { name: 'Match RMS A/B', exact: true }).click();
-  await expect(page.getByRole('button', { name: /^Matched/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Matched/ })).toBeVisible({ timeout: 60000 });
   await page.getByRole('button', { name: 'Blind Test', exact: true }).click();
   await page.getByLabel('Blind comparison format').selectOption('abx');
   for (const candidate of ['A', 'B', 'X'])

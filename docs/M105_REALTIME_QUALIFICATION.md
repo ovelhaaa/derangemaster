@@ -21,6 +21,24 @@ Os primeiros ensaios de leitura do Firefox reaproveitaram um servidor Playwright
 
 O fator de avanço do relógio ficou perto de 1 nessas rodadas. Nenhuma reportou falhas numéricas. O Worker desacompanhado de mudanças estruturais ficou dentro dos critérios, inclusive com a resposta do pedal. O uso combinado ainda tem uma limitação de agendamento mesmo quando o relógio do AudioContext acompanha a parede. [Medições completas](../artifacts/m105/)
 
-### Configurações selecionadas
+### Matriz estacionária de 60 s
 
-Classic 8× passou nos ensaios estacionários de 60 segundos em Chromium, com P99 de 2 ms e nove overruns em aproximadamente 22.600 quanta, e Firefox, com P99 de 2 ms e vinte overruns em aproximadamente 22.500 quanta.
+| Perfil | OS | Chromium P99 / overruns | Firefox P99 / overruns | Critérios |
+|---|---:|---:|---:|---|
+| Classic | 4× | 1 ms / 0 | 1 ms / 0 | Ambos passaram |
+| Classic | 8× | 2 ms / 9 | 2 ms / 20 | Ambos passaram |
+| Physical | 4× | 1 ms / 0 | 2 ms / 2 | Ambos passaram |
+| Physical | 8× | 2 ms / 14 | 2 ms / 179 | Chromium passou |
+| Extended | 4× | 2 ms / 2 | 2 ms / 1 | Ambos passaram |
+| Extended | 8× | 2 ms / 35 | 3 ms / 321 | Ambos perderam critérios |
+
+Extended 8× fica como opção de pesquisa e renderização offline neste ambiente. Extended 16× foi exercitado no DSP nativo e no teste espectral. Seu desempenho sustentado no Worklet permanece aberto. Physical 8× exige verificar navegador e margem disponível.
+
+### Classic 8× · 600 s
+
+| Navegador | Parede / relógio de áudio | P99 | Overruns | Resultado |
+|---|---:|---:|---:|---|
+| Chromium | 604,232 / 604,203 s | 2 ms | 75 / 226.557 · 0,033% | Passou |
+| Firefox | 600,352 / 600,352 s | 2 ms | 256 / 225.119 · 0,114% | Excedeu o limite de 0,1% |
+
+Ambos mantiveram o relógio de áudio e zero falhas numéricas. As rodadas longas compartilharam a máquina em parte da medição. Classic 8× no Firefox passou na rodada de 60 s e perdeu o critério de overruns na rodada de 600 s. A qualificação prolongada no ambiente medido vale para o Chromium. [Chromium 600 s](../artifacts/m105/browser-chromium-stationary-Classic-8x-exact-full-plain-600s.json) · [Firefox 600 s](../artifacts/m105/browser-firefox-stationary-Classic-8x-exact-full-plain-600s.json)

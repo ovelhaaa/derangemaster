@@ -1,3 +1,4 @@
+import { QUALITY_PROFILE_VERSION, selectedQualityProfile } from './state/m105Candidates';
 import { DspPerformanceMonitor } from './components/DspPerformanceMonitor';
 import { GermaniumThermalLab } from './components/GermaniumThermalLab';
 import { JunctionPhysicsLab } from './components/JunctionPhysicsLab';
@@ -447,7 +448,10 @@ export const App: React.FC = () => {
   const handleExportJsonConfig = () => {
     const version = slotA.optimizationPolicy || slotB.optimizationPolicy ? 'M10.5' : slotA.customTransistor || slotB.customTransistor ? 'M10.4' : slotA.storage || slotB.storage ? 'M10.3' :
       slotA.junctions || slotB.junctions ? 'M10.2' : slotA.thermal || slotB.thermal ? 'M10.1' : 'M8';
-    const payload = JSON.stringify({ version, physicalExtensionVersion: 2, activeSlot, slotA, slotB }, null, 2);
+    const qualityProfiles = version === 'M10.5' ? {
+      version: QUALITY_PROFILE_VERSION, slotA: selectedQualityProfile(slotA), slotB: selectedQualityProfile(slotB),
+    } : undefined;
+    const payload = JSON.stringify({ version, physicalExtensionVersion: 2, qualityProfiles, activeSlot, slotA, slotB }, null, 2);
     const blob = new Blob([payload], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

@@ -1,7 +1,7 @@
 import { PICKUP_PROFILES } from './pickups';
 import { NOMINAL_DEFAULT_CONFIG } from './presets';
 import { DEFAULT_THERMAL } from './thermal';
-import { getTransistorMeta } from './transistors';
+import { nominalCapacitances } from './transistors';
 import type { DspSlotConfig, JunctionConfig, StorageConfig } from './types';
 
 export const QUALITY_PROFILE_VERSION = 1;
@@ -12,10 +12,7 @@ export const QUALITY_PROFILES = {
 } as const;
 
 function mechanisms(config: DspSlotConfig, thermal: 0 | 2, junction: JunctionConfig['model'], storage: StorageConfig['model']): DspSlotConfig {
-  const tx = getTransistorMeta(config.transistorId);
-  const custom = config.customTransistor;
-  const ceb = custom ? custom.parameters[24] : tx.hasCeb ? tx.cebPf * 1e-12 : null;
-  const ccb = custom ? custom.parameters[25] : tx.hasCcb ? tx.ccbPf * 1e-12 : null;
+  const [ceb, ccb] = nominalCapacitances(config);
   const depletion = (zeroBiasF: number | null) => ({ zeroBiasF: zeroBiasF ?? 0, potentialV: .25, grading: 1 / 3, forwardCoefficient: .5 });
   return {
     ...config,
@@ -28,7 +25,7 @@ function mechanisms(config: DspSlotConfig, thermal: 0 | 2, junction: JunctionCon
 
 export function applyQualityProfile(config: DspSlotConfig, name: keyof typeof QUALITY_PROFILES): DspSlotConfig {
   const { thermal, junction, storage } = QUALITY_PROFILES[name];
-  return mechanisms(config, thermal, junction, storage);
+  return mechanisms({ ...config, optimizationPolicy: config.optimizationPolicy ?? 'exact' }, thermal, junction, storage);
 }
 
 export function selectedQualityProfile(config: DspSlotConfig): keyof typeof QUALITY_PROFILES | 'Custom' {

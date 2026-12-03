@@ -1,3 +1,5 @@
+import type { DspSlotConfig } from './types';
+
 export interface TransistorMetadata {
   index: number;
   id: string;
@@ -139,4 +141,12 @@ export const TRANSISTOR_CATALOG: TransistorMetadata[] = [
 
 export function getTransistorMeta(id: string): TransistorMetadata {
   return TRANSISTOR_CATALOG.find((t) => t.id === id) ?? TRANSISTOR_CATALOG[1];
+}
+
+
+export function nominalCapacitances(config: DspSlotConfig): [number | null, number | null] {
+  const custom = config.customTransistor;
+  if (custom) return [custom.parameters[24], custom.parameters[25]];
+  const tx = getTransistorMeta(config.transistorId);
+  return [tx.hasCeb ? tx.cebPf * 1e-12 : null, tx.hasCcb ? tx.ccbPf * 1e-12 : null];
 }

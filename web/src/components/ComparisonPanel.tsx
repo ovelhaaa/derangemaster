@@ -8,7 +8,7 @@ import {
   SlotId,
 } from '../state/types';
 import { PRESET_LIST } from '../state/presets';
-import { getTransistorMeta, TRANSISTOR_CATALOG } from '../state/transistors';
+import { getTransistorMeta, nominalCapacitances, TRANSISTOR_CATALOG } from '../state/transistors';
 
 interface ComparisonPanelProps {
   activeSlot: SlotId;
@@ -49,6 +49,8 @@ export const ComparisonPanel: React.FC<ComparisonPanelProps> = (props) => {
   const current = activeSlot === 'A' ? slotA : slotB;
   const engMeta = ENGINE_META[current.engine];
   const txMeta = getTransistorMeta(current.transistorId);
+  const [ceb, ccb] = nominalCapacitances(current);
+  const capacitanceText = (value: number | null) => value === null ? 'Unknown' : `${Number((value * 1e12).toPrecision(6))} pF`;
   const activeGainDb = 20 * Math.log10(activeSlot === 'A' ? matchGainA : matchGainB);
 
   return (
@@ -143,7 +145,7 @@ export const ComparisonPanel: React.FC<ComparisonPanelProps> = (props) => {
         <div className="field-group">
           <span className="field-label">
             <span>Transistor Profile</span>
-            {!txMeta.hasCeb && <span className="badge-warn">Ceb Absent</span>}
+            {ceb === null && <span className="badge-warn">Ceb Unknown</span>}
           </span>
           <div style={{ display: 'flex', gap: '4px' }}>
             <select
@@ -154,7 +156,7 @@ export const ComparisonPanel: React.FC<ComparisonPanelProps> = (props) => {
             >
               {TRANSISTOR_CATALOG.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.partNumber} {!t.hasCeb ? '(no Ceb)' : ''}
+                  {t.partNumber} {!t.hasCeb ? '(Ceb unknown)' : ''}
                 </option>
               ))}
             </select>
@@ -199,7 +201,7 @@ export const ComparisonPanel: React.FC<ComparisonPanelProps> = (props) => {
             <strong>Extraction &amp; Capacitances</strong>
             <div style={{ color: '#92948E' }}>{txMeta.extractionMethod}</div>
             <div className="mono">
-              Ceb = {txMeta.hasCeb ? `${txMeta.cebPf} pF` : 'Absent in datasheet (0 pF)'} · Ccb = {txMeta.ccbPf} pF
+              Ceb = {capacitanceText(ceb)} · Ccb = {capacitanceText(ccb)}
             </div>
           </div>
           <div>

@@ -200,6 +200,9 @@ test('AC128 capacitance absence, known zero and a positive custom value survive 
   await expect(bench.getByRole('button', { name: 'Load selected in A' })).toBeEnabled({ timeout: 10000 });
   await bench.getByRole('button', { name: 'Load selected in A' }).click();
   await expect(bench.getByText('DSP confirmed · slot A')).toBeVisible({ timeout: 15000 });
+  const comparison = page.getByRole('region', { name: 'A/B Comparison Controls' });
+  await comparison.getByRole('button', { name: 'Info', exact: true }).click();
+  await expect(comparison.getByText(/Ceb = 95 pF/)).toBeVisible();
   const saved = await exportProfile();
   expect(saved.parameters[24]).toBeCloseTo(95e-12, 20);
   expect(saved.hypotheses.junctions.model).toBe(3);

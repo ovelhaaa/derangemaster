@@ -13,3 +13,9 @@ A branch `codex/m105-dsp-optimization` está empilhada sobre as correções publ
 | Integração futura | [Embedded e VST3](M105_EMBEDDED_FEASIBILITY.md) |
 
 O DSP usa GP-AC/T0/J0/S0 como configuração física inicial. O perfil Physical T0/J2/S1 é uma hipótese de avaliação. O pacote usa o WASM do laboratório e inclui o caminho Reference e o caminho Exact para o mesmo Extended. M11 permanece aguardando avaliação musical.
+
+## Estado da entrega
+
+A regressão preservou 3.588.096 amostras e os pares da matriz mantiveram hashes e diagnósticos. O replay domina o trabalho adicional das transições estruturais. A política com orçamento diminui a latência mediana de confirmação e ainda apresenta overruns que impedem sua promoção. O Pages continua servindo o conteúdo publicado por `master` enquanto os PRs empilhados aguardam aprovação.
+
+O pacote contém 32 renders e o estímulo sintético comum. Extended Reference e Exact produzem a mesma sequência Float32 antes dos monitores. O julgamento musical depende de audição. A qualificação do AudioWorklet mede latência e orçamento estimado sem loopback do dispositivo.
