@@ -35,7 +35,7 @@ function nowMicros(): number {
   return Date.now() * 1000.0;
 }
 
-const phaseNames: PerformancePhase[] = ['active', 'prepare', 'replay', 'secondInstance', 'crossfadeMix', 'confirm', 'telemetry'];
+const phaseNames: PerformancePhase[] = ['active', 'prepare', 'replay', 'catchUp', 'secondInstance', 'crossfadeMix', 'confirm', 'telemetry'];
 function emptyPhases(): PerformancePhases {
   return Object.fromEntries(phaseNames.map(name => [name, { count: 0, totalUs: 0, maxUs: 0 }])) as PerformancePhases;
 }
@@ -114,6 +114,7 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
   private candidateRequestId = 0;
   private historyTotal = 0;
   private warmupCursor = 0;
+  private warmupEnd = 0;
   private warmupDeadline = 0;
   private budgetedReplay = false;
   private replayRestarted = false;
@@ -451,7 +452,8 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
       this.candLevelMatchGain = p.gain;
       this.currentCandLevelMatchGain = p.gain;
       this.candLatency = this.M._rangemaster_get_latency_samples(this.hCand);
-      this.warmupCursor = Math.max(0, this.historyTotal - WARMUP_SAMPLES);
+      this.warmupEnd = this.historyTotal;
+      this.warmupCursor = Math.max(0, this.warmupEnd - WARMUP_SAMPLES);
       this.warmupDeadline = this.historyTotal + Math.round(sampleRate * 2);
       this.replayUs = this.replaySamples = 0;
       this.candDelayRing.fill(0); // inactive candidate only; fully populated before fade
@@ -469,6 +471,7 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
     const start = this.phaseTiming || this.budgetedReplay ? nowMicros() : 0;
     const count = Math.min(limit, end - this.warmupCursor);
     if (count > 0) {
+      const phase = this.warmupCursor < this.warmupEnd ? 'replay' : 'catchUp';
       for (let i = 0; i < count; ++i) this.warmView[i] = this.warmupInputRing[(this.warmupCursor + i) & RING_MASK];
       for (let off = 0; off < count; off += MAX_QUANTUM) {
         this.M._rangemaster_process_f64(this.hCand, this.warmPtr + off * 8, this.warmOutPtr + off * 8, Math.min(MAX_QUANTUM, count - off));
@@ -482,7 +485,7 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
         this.replayUs += Math.max(0, nowMicros() - start);
         this.replaySamples += count;
       }
-      this.phaseEnd('replay', start);
+      this.phaseEnd(phase, start);
     }
     if (this.warmupCursor !== end) return;
     if (this.candConfig.customTransistor) {

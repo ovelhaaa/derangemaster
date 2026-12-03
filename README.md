@@ -87,6 +87,10 @@ Em **Research → Carrier Storage Lab**, o GP-AC oferece carga direta, reversa o
 
 Em **Research → Virtual Germanium Transistor Bench**, trace curvas DC, fuga, deriva térmica, carga e pequeno sinal com as mesmas equações do DSP. Clone um espécime, edite os parâmetros físicos e use o perfil no Rangemaster pelos slots A/B. As varreduras usam WASM num Worker. Os presets M10.4 incluem os perfis completos. [Guia](docs/M104_USER_GUIDE.md) · [Arquitetura](docs/M104_TRANSISTOR_BENCH_ARCHITECTURE.md) · [Validação](docs/M104_IMPLEMENTATION_REPORT.md)
 
+### M10.5 · DSP, desempenho e audição
+
+Em **Research → DSP Performance Monitor**, os atalhos físicos, oversampling e política de execução são independentes. Em **Listening Session**, use Physical Extensions, Optimization Transparency ou Musical Profiles com A/B, RMS Match e ABX em Blind Test. Os ensaios e o pacote WASM têm reprodução documentada. [Relatório M10.5](docs/M105_IMPLEMENTATION_REPORT.md) · [Roteiro de audição](docs/M105_LISTENING_GUIDE.md) · [Evidências](artifacts/m105/)
+
 ### M10.2 — Junction Physics Lab
 
 Em **Research → Junction Physics Lab**, o GP-AC oferece J0–J3, configuração de depleção por junção, ancoragem nominal, curvas C–V/Q–V e telemetria da última amostra interna. Aplique explicitamente para preparar a nova configuração. O J0 permanece como referência padrão. Em **Listening Session → Germanium Junction Dynamics** estão as comparações A/B, com teste cego e opção de registrar ausência de diferença perceptível. [Relatório e resultados](docs/M102_IMPLEMENTATION_REPORT.md) · [Guia de audição](docs/M102_LISTENING_GUIDE.md) · [Pacote WAV](artifacts/m102/listening-pack.zip)

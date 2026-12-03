@@ -78,9 +78,11 @@ def pack_metrics(root):
     )):
         a, b = verified[reference, monitor], verified[candidate, monitor]
         error = b - a
+        identical = not np.any(error)
         measurements.append(dict(monitor=monitor, reference=reference, candidate=candidate,
-                                 raw_peak_delta_fs=float(np.max(abs(error))), signal_residue_db=-db(rms(error)/rms(a)),
-                                 pcm_identical=not np.any(error)))
+                                 raw_peak_delta_fs=float(np.max(abs(error))),
+                                 signal_residue_db=None if identical else -db(rms(error)/rms(a)),
+                                 pcm_identical=identical))
     return dict(candidates=[x['name'] for x in manifest['candidates']], measurements=measurements)
 
 

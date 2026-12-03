@@ -178,8 +178,8 @@ export const BlindComparisonPanel: React.FC<BlindComparisonPanelProps> = ({
           </>}
         </div>
       ) : mode === 'abx' && lastAbx ? (
-        <p>Trial result · X was {lastAbx.correctSlot} · {lastAbx.correct ? 'Correct' : 'Incorrect'}
-          {' · '}{abxLog.filter(entry => entry.correct).length} correct in {abxLog.length} attempts</p>
+        <p>Trial result Â· X was {lastAbx.correctSlot} Â· {lastAbx.correct ? 'Correct' : 'Incorrect'}
+          {' Â· '}{abxLog.filter(entry => entry.correct).length} correct in {abxLog.length} attempts</p>
       ) : (
         <div className="notice-bar mono" style={{ color: '#E9E7DF' }}>
           Revealed: <strong>X = Slot {xIsA ? 'A' : 'B'}</strong> ({(xIsA ? slotA : slotB).engine} / {(xIsA ? slotA : slotB).transistorId}) &nbsp;|&nbsp;{' '}

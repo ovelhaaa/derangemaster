@@ -31,6 +31,17 @@ export function applyQualityProfile(config: DspSlotConfig, name: keyof typeof QU
   return mechanisms(config, thermal, junction, storage);
 }
 
+export function selectedQualityProfile(config: DspSlotConfig): keyof typeof QUALITY_PROFILES | 'Custom' {
+  if (config.engine !== 'gp-ac') return 'Custom';
+  for (const name of Object.keys(QUALITY_PROFILES) as Array<keyof typeof QUALITY_PROFILES>) {
+    const expected = applyQualityProfile(config, name);
+    if (JSON.stringify(config.thermal?.model ? config.thermal : undefined) === JSON.stringify(expected.thermal) &&
+        JSON.stringify(config.junctions?.model ? config.junctions : undefined) === JSON.stringify(expected.junctions) &&
+        JSON.stringify(config.storage?.model ? config.storage : undefined) === JSON.stringify(expected.storage)) return name;
+  }
+  return 'Custom';
+}
+
 const base: DspSlotConfig = { ...NOMINAL_DEFAULT_CONFIG, engine: 'gp-ac', oversampling: 4, optimizationPolicy: 'exact' };
 const passive: DspSlotConfig = { ...base, pickup: PICKUP_PROFILES[0].config, rangeNf: 22, bypassOhms: 220 };
 const candidate = (name: string, config: DspSlotConfig) => ({ name, config });

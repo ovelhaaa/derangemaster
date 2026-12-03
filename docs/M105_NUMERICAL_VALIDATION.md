@@ -1,0 +1,5 @@
+# M10.5 · Qualificação numérica
+
+`m103_regression.py` repetiu as regressões de referência com 1.228.800 amostras J0/S0 e 2.359.296 amostras J1–J3/S0. A comparação histórica e S3 com tempos explicitamente nulos preservaram todos os hashes SHA-256. A matriz M10.5 também verificou saídas F64 e contadores de S1–S3, T2, alterações e fontes passivas. Os traces de SPICE compararam bytes de saída, estados e sondas entre referência e exato. [Regressão](../artifacts/m105/reference-regression.json) · [Pares](../artifacts/m105/native-paired.json)
+
+Os 18 testes nativos passaram, incluindo ABI, reancoragem, integração localizada, carga, perfis customizados e robustez. Os testes Native/WASM v4–v7 passaram 14, 20, 29 e 34 blocos ou snapshots respectivamente, além das regressões anteriores de ABI v1–v3. A comparação de quatro engines a 8× ficou abaixo de \(2,975	imes 10^{-8}\) FS no export PCM, e os estados integrados Native/WASM ficaram na ordem de \(10^{-14}\). As duas medidas usam tolerâncias numéricas por plataforma e representação.

@@ -78,7 +78,7 @@ const PLOTS: Record<BenchExperiment, { name: string; x: string; metrics: Metric[
 const EXPERIMENTS: Partial<Record<Tab, BenchExperiment[]>> = {
   'Curve Tracer': ['output', 'transfer', 'input', 'early'],
   'Leakage & Thermal': ['icbo', 'iceo', 'icbo-temperature', 'iceo-temperature', 'bias'],
-  'Junctions & Charge': ['eb', 'cb', 'surface'], 'AC Analysis': ['ac'], Compare: ['output', 'transfer', 'eb', 'ac', 'bias', 'pedal', 'pulse'],
+  'Junctions & Charge': ['eb', 'cb', 'surface'], 'AC Analysis': ['ac'], Compare: ['output', 'transfer', 'early', 'eb', 'ac', 'icbo-temperature', 'iceo-temperature', 'bias', 'pedal', 'pulse'],
   'Pulse & Recovery': ['pulse'],
 };
 const SCENARIOS = ['thermal-other', 'thermal-reference', 'early-off'];
@@ -149,6 +149,8 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
   const active = draft?.profileId === selected ? draft : library.find(p => p.profileId === selected);
   const parent = TRANSISTOR_CATALOG.find(t => t.id === (active?.parentProfileId ?? selected)) ?? TRANSISTOR_CATALOG[1];
   const gp = engine.startsWith('gp');
+  const temperatureSweep = experiment.endsWith('temperature') || experiment === 'bias';
+  const deltaMode = tab === 'Compare' ? delta : 'none';
   const params = active?.parameters ?? catalog?.[parent.index];
   const selectedLabel = active?.name ?? parent.label;
   const baseConfig = useMemo<DspSlotConfig>(() => ({
@@ -159,7 +161,7 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
   }), [config, engine, parent.id, active, thermal, gp, junctions, storage]);
   const specs = useMemo<BenchRequest['configs']>(() => [
     { label: selectedLabel, config: baseConfig },
-    ...spectators.filter(id => id !== selected && (SCENARIOS.includes(id) ? gp :
+    ...spectators.filter(id => id !== selected && (SCENARIOS.includes(id) ? gp && (id !== 'thermal-other' || !temperatureSweep) :
       TRANSISTOR_CATALOG.some(t => t.id === id) || library.some(p => p.profileId === id))).map(id => {
       if (id === 'thermal-reference') return { scenarioId: id, label: selectedLabel + ' · T0', config: { ...baseConfig, thermal: undefined } };
       if (id === 'thermal-other' && baseConfig.thermal) return { scenarioId: id, label: selectedLabel + ` · ${comparisonK} K`, config: {
@@ -172,7 +174,7 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
       const tx = TRANSISTOR_CATALOG.find(t => t.id === transistorId);
       return { label: customTransistor?.name ?? tx?.label ?? id, config: { ...baseConfig, transistorId, customTransistor } };
     }),
-  ], [baseConfig, comparisonK, gp, library, selected, selectedLabel, spectators]);
+  ], [baseConfig, comparisonK, gp, library, selected, selectedLabel, spectators, temperatureSweep]);
 
   const revision = useMemo(() => ({
     configs: specs, experiment, terminal, fixedVoltage: fixed, reverseVoltage: reverse,
@@ -275,11 +277,10 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
       if (candidate.customTransistor) validateCustomProfile(candidate.customTransistor);
       onApply(candidate, to);
       setResolution({ slot: to, config: candidate });
-      setStatus(`Requested slot ${to}`);
+      setStatus('');
     });
   }
   const plot = PLOTS[experiment], metric = plot.metrics[metricIndex] ?? plot.metrics[0];
-  const temperatureSweep = experiment.endsWith('temperature') || experiment === 'bias';
   const xKey = metric.x ? 'Ic (µA)' : plot.x;
   const xUnit = xKey.match(/\(([^)]+)\)/)?.[1] ?? '1';
   const originals = (result?.series ?? []).map(s => ({
@@ -300,7 +301,7 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
     return { id: trace.seriesId, name: trace.label, unity: crossing(1), cutoff: crossing(gain(trace.points[0].row) / Math.SQRT2) };
   }) : [];
   const visible = originals.filter(t => !hidden.includes(t.seriesId));
-  let traces: PlotTrace[] = delta === 'none' ? visible : visible.filter(t => t.specimen > 0).map(t => {
+  let traces: PlotTrace[] = deltaMode === 'none' ? visible : visible.filter(t => t.specimen > 0).map(t => {
     const reference = originals.find(o => o.specimen === 0 && o.experimentId === t.experimentId &&
       o.conditionId === t.conditionId);
     return { ...t, points: t.points.map((p, i) => {
@@ -308,24 +309,24 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
       const q = ref && ref.x === p.x ? ref.y :
         interpolateMeasurement(p.x, reference?.points ?? []);
       const difference = p.y - q;
-      return { ...p, y: delta === 'relative' ? Math.abs(q) > 1e-9 ? 100 * difference / Math.abs(q) : NaN :
-        delta === 'absolute' ? Math.abs(difference) : difference };
+      return { ...p, y: deltaMode === 'relative' ? Number.isFinite(q) && q !== 0 ? 100 * difference / Math.abs(q) : NaN :
+        deltaMode === 'absolute' ? Math.abs(difference) : difference };
     }) };
   });
   const overlayAllowed = measurement?.experiment === experiment && measurement.metric === metric.key &&
     measurement.xUnit === xUnit && measurement.yUnit === metric.unit;
-  if (measurement && matched && overlayAllowed && delta === 'none') {
+  if (measurement && matched && overlayAllowed && deltaMode === 'none') {
     const model = originals[measurementTrace]?.points ?? [];
     const measured = measurement.points.map(p => {
       const ref = interpolateMeasurement(p.x, model);
       const error = p.y - ref;
       const y = measurementMode === 'overlay' ? p.y : measurementMode === 'relative' ?
-        Math.abs(ref) > 1e-9 ? 100 * error / Math.abs(ref) : NaN : measurementMode === 'absolute' ? Math.abs(error) : error;
+        Number.isFinite(ref) && ref !== 0 ? 100 * error / Math.abs(ref) : NaN : measurementMode === 'absolute' ? Math.abs(error) : error;
       return { x: p.x, y, row: [] };
     });
     traces = [...(measurementMode === 'overlay' ? traces : []), { label: 'Measured data', specimen: 4, points: measured }];
   }
-  const unit = delta === 'relative' || (matched && overlayAllowed && measurementMode === 'relative') ? '%' : metric.unit;
+  const unit = deltaMode === 'relative' || (deltaMode === 'none' && matched && overlayAllowed && measurementMode === 'relative') ? '%' : metric.unit;
 
   function switchTab(next: Tab) {
     setTab(next);
@@ -364,7 +365,8 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
         {[0, 1, 2, 3].map(n => <option key={n} value={n}>T{n}</option>)}
       </select></label>
       <span className="bench-state">{active ? 'Experimental profile' : 'Published catalog'}</span>
-      <span role="status">{applied ? `DSP confirmed · slot ${resolution.slot}` : status}</span>
+      {resolution && <span role="status">{applied ? `DSP confirmed · slot ${resolution.slot}` : `Requested slot ${resolution.slot}`}</span>}
+      {status && <span role="status">{status}</span>}
     </div>
     <nav className="bench-tabs" aria-label="Transistor Bench sections">
       {TABS.map(t => <button key={t} className={`btn btn-sm ${tab === t ? 'btn-active' : ''}`} aria-pressed={tab === t}
@@ -565,13 +567,14 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
             {[...TRANSISTOR_CATALOG.map(t => [t.id, t.label]), ...library.map(p => [p.profileId, p.name]),
               ['thermal-reference', 'Same specimen · T0'], ['thermal-other', 'Same specimen · second temperature'],
               ['early-off', 'Same specimen · Early off']]
-              .filter(([id]) => id !== selected && (gp || !SCENARIOS.includes(id)))
+              .filter(([id]) => id !== selected && (gp || !SCENARIOS.includes(id)) &&
+                (id !== 'thermal-other' || !temperatureSweep))
               .map(([id, name]) => <label key={id}>
               <input type="checkbox" checked={spectators.includes(id)} disabled={spectators.length >= 3 && !spectators.includes(id)}
                 onChange={e => setSpectators(e.target.checked ? [...spectators, id] : spectators.filter(x => x !== id))} /> {name}
             </label>)}
           </fieldset>
-          {gp && spectators.includes('thermal-other') && <label>Comparison temperature (K)
+          {gp && !temperatureSweep && spectators.includes('thermal-other') && <label>Comparison temperature (K)
             <input type="number" min="273.15" max="333.15" step=".01" value={comparisonK}
               onChange={e => setComparisonK(+e.target.value)} /></label>}
           <label>Delta<select value={delta} onChange={e => setDelta(e.target.value)}>

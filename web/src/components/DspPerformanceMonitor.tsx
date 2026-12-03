@@ -1,4 +1,4 @@
-import { applyQualityProfile, QUALITY_PROFILES, QUALITY_PROFILE_VERSION } from '../state/m105Candidates';
+import { applyQualityProfile, QUALITY_PROFILES, QUALITY_PROFILE_VERSION, selectedQualityProfile } from '../state/m105Candidates';
 import type { DspSlotConfig, OversamplingFactor, WorkletTelemetry } from '../state/types';
 
 export function DspPerformanceMonitor({ requested, applied, telemetry, onChange }: {
@@ -16,11 +16,11 @@ export function DspPerformanceMonitor({ requested, applied, telemetry, onChange 
     <h2 className="section-title">DSP Performance Monitor</h2>
     <div className="listening-controls">
       <label>Physical Quality Profile · v{QUALITY_PROFILE_VERSION}
-        <select aria-label="Physical Quality Profile" value="Custom" onChange={e => {
+        <select aria-label="Physical Quality Profile" value={selectedQualityProfile(requested)} onChange={e => {
           const key = e.target.value as keyof typeof QUALITY_PROFILES;
           if (key in QUALITY_PROFILES) onChange(applyQualityProfile(requested, key));
         }}>
-          <option value="Custom">Custom</option>
+          <option value="Custom" disabled>Custom</option>
           {Object.entries(QUALITY_PROFILES).map(([name, m]) =>
             <option key={name} value={name}>{name} · T{m.thermal}/J{m.junction}/S{m.storage}</option>)}
         </select>

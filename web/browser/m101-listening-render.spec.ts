@@ -125,7 +125,7 @@ test(`render the ${milestone} listening pack using the laboratory WASM`, async (
     if (milestone === 'm105') preset.raw_circuit_sha256_float32 = rendered.rawCircuitSha256;
   }
   if (milestone === 'm105') {
-    const matched = index.filter((entry: any) => entry.name.startsWith('Extended ·'));
+    const matched = index.filter((entry: any) => entry.config.thermal?.model === 2 && entry.config.junctions?.model === 3);
     expect(matched).toHaveLength(2);
     expect(matched[0].raw_circuit_sha256_float32).toBe(matched[1].raw_circuit_sha256_float32);
   }

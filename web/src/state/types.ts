@@ -141,7 +141,7 @@ export interface ConditioningInfo {
   resDc: number;
 }
 
-export type PerformancePhase = 'active' | 'prepare' | 'replay' | 'secondInstance' | 'crossfadeMix' | 'confirm' | 'telemetry';
+export type PerformancePhase = 'active' | 'prepare' | 'replay' | 'catchUp' | 'secondInstance' | 'crossfadeMix' | 'confirm' | 'telemetry';
 export type PerformancePhases = Record<PerformancePhase, { count: number; totalUs: number; maxUs: number }>;
 
 export interface WorkletTelemetry {

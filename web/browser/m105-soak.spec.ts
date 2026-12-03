@@ -29,6 +29,8 @@ for (const mode of modes) test(`M105 ${mode} AudioWorklet soak`, async ({ page }
     // @ts-ignore
     const { applyQualityProfile } = await import('/src/state/m105Candidates.ts');
     // @ts-ignore
+    const { BUILD_INFO } = await import('/src/wasm/build-info.ts');
+    // @ts-ignore
     const { profileFromCatalog } = await import('/src/state/customTransistor.ts');
 
     const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
@@ -56,6 +58,9 @@ for (const mode of modes) test(`M105 ${mode} AudioWorklet soak`, async ({ page }
         exhausted = Math.max(exhausted, t.diag.budgetExhaustionEvents);
       },
     });
+    const worklet = await (await fetch('/worklet/rangemaster-processor.js')).arrayBuffer();
+    const workletSha256 = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', worklet)),
+      byte => byte.toString(16).padStart(2, '0')).join('');
     const previous: DspSlotConfig = applyQualityProfile({
       ...NOMINAL_DEFAULT_CONFIG, optimizationPolicy: policy, oversampling: os, rangeNf: 22,
       bypassOhms: 220, pickup: { ...PICKUP_PROFILES[0].config, volume: .6, tone: .6 },
@@ -124,6 +129,7 @@ for (const mode of modes) test(`M105 ${mode} AudioWorklet soak`, async ({ page }
         await wait(250);
       }
       return { mode, profile, detail, os, policy, transitionPolicy, phases, rate, elapsed, audio, actualFactor: audio / elapsed,
+        browser: navigator.userAgent, wasmBuild: BUILD_INFO, workletSha256,
         applyMs, applied, requested, failures, nonfinite, exhausted, sweeps, errors, latest,
         scope: 'Muted output on a headless AudioContext. Deadline overruns estimate callback budget misses.' };
     } finally {

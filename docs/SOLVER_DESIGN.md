@@ -72,3 +72,7 @@ Tracked per sample without dynamic memory allocation:
 - `maxFinalResidual`, `lastResidual`
 - `recoveryEvents`, `convergenceFailures`, `nonFiniteEvents`
 - Helper averages (`meanIterations()`, `meanSubIterations()`).
+
+## M10.5 · Caminhos de avaliação GP
+
+A configuração confirmada armazena os recíprocos da avaliação GP. O solver de referência e o caminho exato compartilham a formulação, o Jacobiano e a política de recuperação. O companion reutiliza a capacitância em passos descendentes de depleção. [Otimização DSP](M105_DSP_OPTIMIZATION.md) · [Regressão](M105_NUMERICAL_VALIDATION.md)
