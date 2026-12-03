@@ -107,3 +107,24 @@ test('WASM clone preserves render exactly and rejects invalid profile atomically
   });
   expect(result).toEqual({ applied: true, identical: true, rejected: true, rollback: true, oversampling: true });
 });
+
+test('pulse and circuit comparison return valid WASM data', async ({ page }) => {
+  test.setTimeout(90000);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Research', exact: true }).click();
+  const bench = page.getByRole('region', { name: 'Virtual Germanium Transistor Bench' });
+  async function exportRows() {
+    await expect(bench.getByRole('button', { name: 'Export curve CSV' })).toBeEnabled({ timeout: 30000 });
+    const exported = page.waitForEvent('download');
+    await bench.getByRole('button', { name: 'Export curve CSV' }).click();
+    return readFileSync((await (await exported).path())!, 'utf8').split('\n');
+  }
+  await bench.getByRole('button', { name: 'Pulse & Recovery', exact: true }).click();
+  const pulse = await exportRows();
+  expect(pulse.filter(line => line.endsWith(',1')).length).toBe(4 * 4096);
+  expect(pulse.some(line => line.includes('S3 · recovery') && !line.includes('unresolved'))).toBe(true);
+  await bench.getByRole('button', { name: 'Compare', exact: true }).click();
+  await bench.getByRole('combobox', { name: 'Experiment', exact: true }).selectOption('pedal');
+  const response = await exportRows();
+  expect(response.filter(line => line.endsWith(',1')).length).toBeGreaterThan(16);
+});

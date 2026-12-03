@@ -17,7 +17,7 @@ export function parseBenchMeasurement(text: string, csv: boolean): BenchMeasurem
   const short = (x: unknown): x is string => typeof x === 'string' && x.trim().length > 0 && x.length <= 2000;
   if (value?.schemaVersion !== 1 ||
       !['output', 'transfer', 'input', 'early', 'icbo', 'iceo', 'icbo-temperature', 'iceo-temperature',
-        'bias', 'eb', 'cb', 'surface', 'ac', 'pulse'].includes(value.experiment) ||
+        'bias', 'eb', 'cb', 'surface', 'ac', 'pulse', 'pedal'].includes(value.experiment) ||
       ![value.metric, value.xUnit, value.yUnit, value.conditions].every(short) ||
       !Array.isArray(value.points) || !value.points.length || value.points.length > 4096 ||
       !value.points.every((p: { x?: unknown; y?: unknown } | null) => p && Number.isFinite(p.x) && Number.isFinite(p.y))) {

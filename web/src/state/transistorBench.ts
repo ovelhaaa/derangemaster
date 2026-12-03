@@ -1,11 +1,12 @@
 import type { DspSlotConfig } from './types';
 
 export type BenchExperiment = 'output' | 'transfer' | 'input' | 'early' | 'icbo' | 'iceo' |
-  'icbo-temperature' | 'iceo-temperature' | 'bias' | 'eb' | 'cb' | 'surface' | 'ac' | 'pulse';
+  'icbo-temperature' | 'iceo-temperature' | 'bias' | 'eb' | 'cb' | 'surface' | 'ac' | 'pulse' | 'pedal';
 
 export interface BenchRequest {
   version: 1;
   id: number;
+  wasmUrl: string;
   configs: { label: string; config: DspSlotConfig }[];
   experiment: BenchExperiment;
   terminal: boolean;
@@ -15,6 +16,7 @@ export interface BenchRequest {
   sampleRate: number;
   rebias: boolean;
   pulse: number[];
+  pedalAmplitude?: number;
 }
 
 export interface BenchSeries {
@@ -27,6 +29,7 @@ export interface BenchSeries {
 export interface BenchResult {
   version: 1;
   id: number;
+  request?: BenchRequest;
   catalog: (number | null)[][];
   series: BenchSeries[];
   elapsedMs: number;

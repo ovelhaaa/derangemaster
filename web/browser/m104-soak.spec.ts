@@ -71,7 +71,8 @@ test('M104 passive J3/S3 playback with parallel bench and custom profile changes
         pendingAt = performance.now();
         requested++;
         e.setConfig(config, 'A');
-        worker?.postMessage({ version: 1, id: ++id, configs: [{ label: p.name, config }], experiment: 'surface',
+        worker?.postMessage({ version: 1, id: ++id, wasmUrl: new URL('/wasm/rangemaster_dsp.wasm', location.href).href,
+          configs: [{ label: p.name, config }], experiment: 'surface',
           terminal: true, fixedVoltage: -4, reverseVoltage: 5, loadOhms: 10000, sampleRate: rate, rebias: false, pulse: [] });
         await wait(1000);
       }

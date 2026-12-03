@@ -9,7 +9,7 @@ import tempfile
 
 import numpy as np
 
-from m103_spice import charge_reference, deck, model, run
+from m103_spice import deck, model, run
 
 ROOT = Path(__file__).resolve().parents[2]
 

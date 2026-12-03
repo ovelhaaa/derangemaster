@@ -11,9 +11,10 @@ A bancada compartilha as leis físicas do DSP, inclui curvatura DC, fuga, temper
 - 29 blocos ou snapshots de equivalência Native/WASM da extensão v6 e 34 da extensão v7, incluindo perfil editado, reprepare, rollback e importação legada.
 - 24 fixtures AC e 1.704 pontos comparados ao ngspice comportamental.
 - Chromium e Firefox usam Worker WASM, cancelam varreduras, editam e persistem perfil, confirmam aplicação DSP, exportam preset e importam medições. O teste WASM compara o render do clone ao catálogo e confirma rollback e oversampling.
+- Exemplo no WASM em GP-AC/T0/J0/S0 a 48 kHz. OC44 #2 passa de Vc = −6,61072 V e Ic = 238,93 µA para −6,66581 V e 233,42 µA quando BetaF passa de 283,5 para 150, com a configuração nominal fixa.
 
 ## Limitações
 
 A meta de tempo real a 48 kHz com captador passivo e J3/S3 em 4×/8× não passou no host local, com ou sem varreduras. Os resultados indicam sobrecarga do callback, sem medição de dropout físico. Consulte o [benchmark](M104_PERFORMANCE_BENCHMARK.md).
 
-A análise de pulsos tem passo fixo e a resolução temporal depende do intervalo. As comparações elétricas e a sessão auditiva compartilham snapshots A/B. A bancada ainda não consolida curvas de distorção e resposta completa do pedal na tabela de comparação. A matriz AC foi comparada ao modelo comportamental equivalente. O modelo BJT convencional tem somente a comparação M10.3 anterior para os pulsos. O ajuste automático de parâmetros permanece opcional. A bancada caracteriza o modelo quase-estático e os coeficientes dinâmicos e térmicos continuam hipóteses experimentais.
+A análise de pulsos tem passo fixo e a resolução temporal depende do intervalo. A comparação de resposta do pedal usa tom senoidal e uma janela coerente. A recuperação exibida pertence à fixture de transistor isolado. A matriz AC foi comparada ao modelo comportamental equivalente. O modelo BJT convencional tem somente a comparação M10.3 anterior para os pulsos. O ajuste automático de parâmetros permanece opcional. A bancada caracteriza o modelo quase-estático e os coeficientes dinâmicos e térmicos continuam hipóteses experimentais.

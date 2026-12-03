@@ -71,11 +71,14 @@ const PLOTS: Record<BenchExperiment, { name: string; x: string; metrics: Metric[
   ac: { name: 'Common-emitter AC', x: 'Frequency (Hz)', metrics: acMetrics },
   pulse: { name: 'Saturation step · S0–S3', x: 'Time (µs)', metrics: [col('Vc', 'V', 6), col('Veb', 'V', 4),
     col('Vcb', 'V', 5), ib, ic, col('Qeb', 'pC', 11, 1e12), col('Qcb', 'pC', 12, 1e12), col('Base drive', 'V', 7)] },
+  pedal: { name: 'Rangemaster sine response', x: 'Frequency (Hz)', metrics: [
+    col('Fundamental gain', 'dB', 4), col('Input impedance magnitude', 'Ω', 5), col('THD through H5', '%', 6),
+  ] },
 };
 const EXPERIMENTS: Partial<Record<Tab, BenchExperiment[]>> = {
   'Curve Tracer': ['output', 'transfer', 'input', 'early'],
   'Leakage & Thermal': ['icbo', 'iceo', 'icbo-temperature', 'iceo-temperature', 'bias'],
-  'Junctions & Charge': ['eb', 'cb', 'surface'], 'AC Analysis': ['ac'], Compare: ['output', 'transfer', 'eb', 'ac', 'bias'],
+  'Junctions & Charge': ['eb', 'cb', 'surface'], 'AC Analysis': ['ac'], Compare: ['output', 'transfer', 'eb', 'ac', 'bias', 'pedal', 'pulse'],
   'Pulse & Recovery': ['pulse'],
 };
 const format = (x: number | null | undefined) => x != null && Number.isFinite(x) ? x.toPrecision(5) : '—';
@@ -123,6 +126,8 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
   const [load, setLoad] = useState(10_000);
   const [rebias, setRebias] = useState(false);
   const [pulse, setPulse] = useState([.34, 100, 1000, 5, 5e-6, 300e-9, 300e-9]);
+  const [pedalAmplitude, setPedalAmplitude] = useState(.05);
+  const [comparisonK, setComparisonK] = useState(313.15);
   const [logY, setLogY] = useState(false);
   const [delta, setDelta] = useState('none');
   const [hidden, setHidden] = useState<string[]>([]);
@@ -154,6 +159,9 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
     { label: selectedLabel, config: baseConfig },
     ...spectators.filter(x => x !== selected).map(id => {
       if (id === 'thermal-reference') return { label: selectedLabel + ' · T0', config: { ...baseConfig, thermal: undefined } };
+      if (id === 'thermal-other' && baseConfig.thermal) return { label: selectedLabel + ` · ${comparisonK} K`, config: {
+        ...baseConfig, thermal: { ...baseConfig.thermal, temperatureK: comparisonK },
+      } };
       if (id === 'early-off') return { label: selectedLabel + ' · Early off',
         config: { ...baseConfig, gpAblation: { ...baseConfig.gpAblation, enableEarlyEffect: false } } };
       const customTransistor = library.find(p => p.profileId === id);
@@ -161,7 +169,7 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
       const tx = TRANSISTOR_CATALOG.find(t => t.id === transistorId);
       return { label: customTransistor?.name ?? tx?.label ?? id, config: { ...baseConfig, transistorId, customTransistor } };
     }),
-  ], [baseConfig, library, selected, selectedLabel, spectators]);
+  ], [baseConfig, comparisonK, library, selected, selectedLabel, spectators]);
 
   useEffect(() => {
     setResult(undefined);
@@ -170,8 +178,9 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
     const id = ++nextId.current;
     const worker = new Worker(new URL('../wasm/transistor-bench-worker.ts', import.meta.url), { type: 'module' });
     const timer = window.setTimeout(() => {
-      const request: BenchRequest = { version: 1, id, configs: specs, experiment, terminal, fixedVoltage: fixed,
-        reverseVoltage: reverse, loadOhms: load, sampleRate, rebias, pulse };
+      const wasmUrl = new URL(import.meta.env.BASE_URL + 'wasm/rangemaster_dsp.wasm', document.baseURI).href;
+      const request: BenchRequest = { version: 1, id, wasmUrl, configs: specs, experiment, terminal, fixedVoltage: fixed,
+        reverseVoltage: reverse, loadOhms: load, sampleRate, rebias, pulse, pedalAmplitude };
       worker.postMessage(request);
     }, 120);
     worker.onmessage = ({ data }: MessageEvent<BenchResult>) => {
@@ -186,7 +195,7 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
       worker.terminate();
     };
     return () => { clearTimeout(timer); worker.terminate(); };
-  }, [specs, experiment, terminal, fixed, reverse, load, sampleRate, rebias, pulse, requestId, paused]);
+  }, [specs, experiment, terminal, fixed, reverse, load, sampleRate, rebias, pulse, pedalAmplitude, requestId, paused]);
 
   useEffect(() => { setMatched(false); }, [specs, experiment, terminal, fixed, reverse, load, metricIndex, measurementTrace]);
 
@@ -250,13 +259,16 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
     points: s.rows.map(row => ({ x: metric.x ? metric.x(row) : experiment === 'cb' ? row[1] : row[0],
       y: row[3] ? metric.value(row) : NaN, row })),
   }));
-  const unity = experiment === 'ac' ? originals.map(trace => {
-    const index = trace.points.findIndex((p, i, a) => i > 0 && Math.hypot(p.row[30], p.row[31]) <= 1 &&
-      Math.hypot(a[i - 1].row[30], a[i - 1].row[31]) > 1);
-    if (index < 1) return undefined;
-    const a = trace.points[index - 1], b = trace.points[index];
-    const ga = Math.log(Math.hypot(a.row[30], a.row[31])), gb = Math.log(Math.hypot(b.row[30], b.row[31]));
-    return { name: trace.label, hz: Math.exp(Math.log(a.x) + (Math.log(b.x) - Math.log(a.x)) * ga / (ga - gb)) };
+  const acCrossings = experiment === 'ac' ? originals.map(trace => {
+    const gain = (row: number[]) => Math.hypot(row[30], row[31]);
+    const crossing = (level: number) => {
+      const index = trace.points.findIndex((p, i, a) => i > 0 && gain(p.row) <= level && gain(a[i - 1].row) > level);
+      if (index < 1) return undefined;
+      const a = trace.points[index - 1], b = trace.points[index];
+      const ga = Math.log(gain(a.row) / level), gb = Math.log(gain(b.row) / level);
+      return Math.exp(Math.log(a.x) + (Math.log(b.x) - Math.log(a.x)) * ga / (ga - gb));
+    };
+    return { name: trace.label, unity: crossing(1), cutoff: crossing(gain(trace.points[0].row) / Math.SQRT2) };
   }) : [];
   const visible = originals.filter(t => !hidden.includes(t.label));
   let traces = delta === 'none' ? visible : visible.filter(t => t.specimen > 0).map(t => {
@@ -390,7 +402,7 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
           const provenance = active?.parameterProvenance[i];
           return <div key={name}>
             <label>{name} ({unit})<input type="number" step="any" disabled={!active} placeholder="Unknown"
-              value={value == null ? '' : value * scale} onChange={e => {
+              value={value == null || !Number.isFinite(value) ? '' : value * scale} onChange={e => {
                 if (!active) return;
                 const values = [...active.parameters], info = [...active.parameterProvenance];
                 values[i] = e.target.value === '' && i >= 24 ? null : e.target.valueAsNumber / scale;
@@ -477,9 +489,9 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
         <label>Quantity<select value={metricIndex} onChange={e => setMetric(+e.target.value)}>
           {plot.metrics.map((m, i) => <option key={m.key} value={i}>{m.key}</option>)}
         </select></label>
-        <label>Fixture<select value={terminal ? 'terminal' : 'intrinsic'} onChange={e => setTerminal(e.target.value === 'terminal')}>
+        {experiment !== 'bias' && experiment !== 'pedal' && <label>Fixture<select value={terminal ? 'terminal' : 'intrinsic'} onChange={e => setTerminal(e.target.value === 'terminal')}>
           <option value="intrinsic">Intrinsic junctions</option><option value="terminal">External terminals</option>
-        </select></label>
+        </select></label>}
         {['transfer', 'input', 'eb', 'cb'].includes(experiment) && <label>Fixed {experiment === 'cb' ? 'Veb' : 'Vcb'} (V)
           <input type="number" step=".01" value={fixed} onChange={e => setFixed(+e.target.value)} /></label>}
         {experiment.endsWith('temperature') && <label>Reverse bias (V)<input type="number" step=".1" value={reverse}
@@ -489,6 +501,8 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
         </select></label>}
         {experiment === 'ac' && <label>Collector AC load (Ω)<input type="number" min="1" value={load}
           onChange={e => setLoad(+e.target.value)} /></label>}
+        {experiment === 'pedal' && <label>Sine amplitude (FS)<input type="number" min=".001" max="1" step=".01"
+          value={pedalAmplitude} onChange={e => setPedalAmplitude(+e.target.value)} /></label>}
         {experiment === 'pulse' && ([
           ['Base pulse amplitude (V)', 1], ['Base drive resistor (Ω)', 1], ['Collector resistor (Ω)', 1],
           ['Supply (V)', 1], ['Hold (µs)', 1e6], ['Rise (ns)', 1e9], ['Fall (ns)', 1e9],
@@ -510,12 +524,17 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
         {tab === 'Compare' && <>
           <fieldset><legend>Compare up to 3 more</legend>
             {[...TRANSISTOR_CATALOG.map(t => [t.id, t.label]), ...library.map(p => [p.profileId, p.name]),
-              ['thermal-reference', 'Same specimen · T0'], ['early-off', 'Same specimen · Early off']]
-              .filter(([id]) => id !== selected).map(([id, name]) => <label key={id}>
+              ['thermal-reference', 'Same specimen · T0'], ['thermal-other', 'Same specimen · second temperature'],
+              ['early-off', 'Same specimen · Early off']]
+              .filter(([id]) => id !== selected && (gp || !['thermal-other', 'thermal-reference', 'early-off'].includes(id)))
+              .map(([id, name]) => <label key={id}>
               <input type="checkbox" checked={spectators.includes(id)} disabled={spectators.length >= 3 && !spectators.includes(id)}
                 onChange={e => setSpectators(e.target.checked ? [...spectators, id] : spectators.filter(x => x !== id))} /> {name}
             </label>)}
           </fieldset>
+          {gp && spectators.includes('thermal-other') && <label>Comparison temperature (K)
+            <input type="number" min="273.15" max="333.15" step=".01" value={comparisonK}
+              onChange={e => setComparisonK(+e.target.value)} /></label>}
           <label>Delta<select value={delta} onChange={e => setDelta(e.target.value)}>
             <option value="none">Off</option><option value="signed">Signed difference</option>
             <option value="absolute">Absolute difference</option><option value="relative">Relative difference</option>
@@ -528,16 +547,18 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
       </aside>
       <div className="bench-instrument">
         <div className="bench-actions">
-          {terminal ? 'External terminal fixture' : 'Intrinsic junction fixture'}
+          {experiment === 'bias' || experiment === 'pedal' ? 'Rangemaster circuit' :
+            terminal ? 'External terminal fixture' : 'Intrinsic junction fixture'}
           {temperatureSweep && <span>T{thermal.model} · hypothetical thermal coefficients</span>}
           {experiment === 'ac' && <span>Quasi-static linearization at the slot DC point</span>}
           {experiment === 'pulse' && <span>Recovery runs from the end of the falling edge to the first Vc sample at or below off + 10% of the plateau excursion.</span>}
+          {experiment === 'pedal' && <span>Direct DSP render · fundamental voltage/current at the input coupling capacitor · harmonics limited by Nyquist</span>}
           {['eb', 'cb', 'surface'].includes(experiment) && <span>J{junctions?.model ?? 0} · S{storage?.model ?? 0} · {['zero bias', 'nominal bias', 'explicit Cj0'][junctions?.anchor ?? 2]}</span>}
         </div>
         {result?.error ? <p role="alert">{result.error}</p> : result ?
           experiment === 'surface' && traces[0] ? <BenchHeatmap trace={traces[0]} unit={unit} onInspect={setInspect} /> :
             <BenchPlot traces={traces} xLabel={xKey} yLabel={`${metric.key} (${unit})`}
-              logX={experiment === 'ac'} logY={logY} onInspect={setInspect} /> :
+              logX={experiment === 'ac' || experiment === 'pedal'} logY={logY} onInspect={setInspect} /> :
           <p role="status">{paused ? 'Sweep cancelled' : 'Calculating with WASM…'}</p>}
         <div className="bench-actions">
           <button className="btn btn-sm" onClick={() => { if (!result && !paused) setPaused(true); else { setPaused(false); bumpRequest(requestId + 1); } }}>
@@ -549,19 +570,28 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
                 Number.isFinite(p.y) ? p.y : '', Number(Number.isFinite(p.y))].join(',')))].join('\n'), 'text/csv')}>
             Export curve CSV
           </button>
+          <button className="btn btn-sm" disabled={!result?.request} onClick={() => {
+            if (!result?.request) return;
+            const { wasmUrl: _wasmUrl, ...configuration } = result.request;
+            download('transistor-sweep.json', JSON.stringify({ version: 1, configuration, series: result.series }, null, 2), 'application/json');
+          }}>Export sweep JSON</button>
           {result && !result.error && <small>{result.elapsedMs.toFixed(1)} ms · {result.heapBytes / 1048576} MiB WASM heap</small>}
         </div>
         <div className="bench-legend">{originals.map(t => <label key={t.label}
           style={{ color: SPECIMEN_COLORS[t.specimen] }}><input type="checkbox" checked={!hidden.includes(t.label)}
             onChange={e => setHidden(e.target.checked ? hidden.filter(x => x !== t.label) : [...hidden, t.label])} />{t.label}</label>)}</div>
-        {experiment === 'ac' && <p>{unity.some(Boolean) ? unity.filter(Boolean).map(x =>
-          `${x!.name}: |β| = 1 near ${format(x!.hz)} Hz`).join(' · ') : 'No downward unity-current-gain crossing in the sweep.'}</p>}
+        {experiment === 'ac' && acCrossings.map(x => <p key={x.name}>
+          {x.name} · |β| = 1 {x.unity ? `near ${format(x.unity)} Hz` : 'outside plotted crossings'}
+          {' · '}−3 dB relative to 10 Hz {x.cutoff ? `near ${format(x.cutoff)} Hz` : 'outside plotted crossings'}
+        </p>)}
         {inspect && <div className="bench-readout" aria-label="Cursor inspection">
           <span>{xKey} {format(inspect.x)}</span><span>{metric.key} {format(inspect.y)} {unit}</span>
           {inspect.row.length >= 28 && experiment !== 'bias' && <>
             <span>Veb,int {format(inspect.row[4])} V · Vcb,int {format(inspect.row[5])} V</span>
             <span>Veb,ext {format(inspect.row[6])} V · Vcb,ext {format(inspect.row[7])} V</span>
             <span>Ib / Ic / Ie {[8, 9, 10].map(i => format(inspect.row[i] * 1e6)).join(' / ')} µA</span>
+            <span>Transport / nonideal EB / nonideal CB {[11, 12, 13].map(i => format(inspect.row[i] * 1e6)).join(' / ')} µA</span>
+            <span>Normalized base charge {format(inspect.row[14])}</span>
             <span>Region {['cutoff', 'forward active', 'reverse active', 'saturation'][inspect.row[15]]}</span>
             <span>∂Q/∂V [{[24, 25, 26, 27].map(i => format(inspect.row[i] * 1e12)).join(', ')}] pF</span>
           </>}
@@ -574,8 +604,12 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
         const p = s.config.customTransistor;
         const t = TRANSISTOR_CATALOG.find(x => x.id === s.config.transistorId);
         const v = p ? p.parameters[i] : t && catalog[t.index]?.[i];
+        const effectiveColumn = ({ 7: 41, 8: 44, 9: 45, 12: 40, 17: 42, 18: 43 } as Record<number, number>)[i];
+        const effective = result?.series.find(series => series.specimen === index)?.rows
+          .find(row => row[3] && Number.isFinite(row[effectiveColumn]))?.[effectiveColumn];
         return <td key={s.label} data-different={index > 0 && v !== params?.[i]}>
           {format(v == null ? v : v * scale)} <small>{p?.parameterProvenance[i].classification ?? (v == null ? 'Unknown' : i >= 24 ? 'Published' : 'Fitted')}</small>
+          {effective !== undefined && gp && <small> · effective {format(effective * scale)}</small>}
         </td>;
       })}</tr>)}</tbody>
     </table></div>}

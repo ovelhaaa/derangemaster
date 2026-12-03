@@ -1,14 +1,14 @@
 import { BENCH_ROW_WIDTH, BenchRequest, BenchResult, BenchSeries } from '../state/transistorBench';
 import { DEFAULT_THERMAL } from '../state/thermal';
 import { applyFullConfigToHandle, instantiateRangemasterWasm, prepareThermalRebias,
-  RangemasterWasmModule, readDcOpFromPtr, verifyWasmBytes } from './rangemasterWasm';
+  RangemasterWasmModule, readDcOpFromPtr, readDiagnosticsFromPtr, verifyWasmBytes } from './rangemasterWasm';
 import type { DspSlotConfig, ThermalConfig } from '../state/types';
 
 const linear = (lo: number, hi: number, n: number) =>
   Array.from({ length: n }, (_, i) => lo + (hi - lo) * i / (n - 1));
 
-async function load() {
-  const response = await fetch(import.meta.env.BASE_URL + 'wasm/rangemaster_dsp.wasm');
+async function load(wasmUrl: string) {
+  const response = await fetch(wasmUrl);
   if (!response.ok) throw new Error('WASM fetch failed');
   const bytes = await response.arrayBuffer();
   await verifyWasmBytes(bytes);
@@ -17,9 +17,57 @@ async function load() {
 
 let modulePromise: Promise<RangemasterWasmModule> | undefined;
 
+function pedalResponse(M: RangemasterWasmModule, h: number, ptr: number, rate: number, stimulus: number) {
+  if (!(stimulus > 0 && stimulus <= 1)) throw new Error('Drive amplitude must be in (0, 1] FS');
+  const input = new Float64Array(M.HEAPF64.buffer, ptr, 128);
+  const output = ptr + 1024;
+  const aux = new Float64Array(M.HEAPF64.buffer, ptr + 2048, 3);
+  const size = 4096;
+  const maximumHz = Math.min(12000, .24 * rate);
+  const bins = [...new Set(linear(Math.log10(25), Math.log10(maximumHz), 22)
+    .map(f => Math.max(1, Math.round(10 ** f * size / rate))))];
+  return bins.map(bin => {
+    const radians = 2 * Math.PI * bin / size;
+    const hz = bin * rate / size;
+    const row = [hz, 0, hz, 0, NaN, NaN, NaN, NaN];
+    if (M._rangemaster_reset(h) !== 1) return row;
+    M._rangemaster_reset_diagnostics(h);
+    for (let offset = 0; offset < 2 * size; offset += 128) {
+      for (let i = 0; i < 128; ++i) input[i] = stimulus * Math.sin((offset + i) * radians);
+      M._rangemaster_process_f64(h, ptr, output, 128);
+    }
+    let reV = 0, imV = 0, reI = 0, imI = 0;
+    const harmonics = Math.min(5, Math.floor((size / 2 - 1) / bin));
+    const re = new Float64Array(harmonics), im = new Float64Array(harmonics);
+    for (let i = 0; i < size; ++i) {
+      const phase = i * radians;
+      input[0] = stimulus * Math.sin(phase);
+      M._rangemaster_process_f64(h, ptr, output, 1);
+      M._rangemaster_get_source_probe(h, ptr + 2048, 3);
+      const c = Math.cos(phase), s = Math.sin(phase);
+      reV += aux[0] * c; imV += aux[0] * s;
+      reI += aux[1] * c; imI += aux[1] * s;
+      const y = M.HEAPF64[output / 8];
+      for (let k = 0; k < harmonics; ++k) {
+        re[k] += y * Math.cos((k + 1) * phase);
+        im[k] += y * Math.sin((k + 1) * phase);
+      }
+    }
+    M._rangemaster_get_diagnostics(h, ptr + 2048);
+    const diagnostics = readDiagnosticsFromPtr(M, ptr + 2048);
+    const fundamental = Math.hypot(re[0], im[0]);
+    const current = Math.hypot(reI, imI);
+    if (diagnostics.convergenceFailures || diagnostics.nonFiniteEvents || !(fundamental > 1e-12)) return row;
+    const harmonicRms = Math.hypot(...Array.from(re.slice(1), (x, k) => Math.hypot(x, im[k + 1])));
+    return [hz, 0, hz, 1, 20 * Math.log10(2 * fundamental / (size * stimulus)),
+      current > 1e-12 ? Math.hypot(reV, imV) / current : NaN,
+      harmonics > 1 ? 100 * harmonicRms / fundamental : NaN, harmonics];
+  });
+}
+
 async function evaluate(r: BenchRequest): Promise<BenchResult> {
   const start = performance.now();
-  const M = await (modulePromise ??= load());
+  const M = await (modulePromise ??= load(r.wasmUrl));
   const series: BenchSeries[] = [];
   const h = M._rangemaster_create();
   const ptr = M._malloc(4096 * BENCH_ROW_WIDTH * 8);
@@ -157,9 +205,13 @@ async function evaluate(r: BenchRequest): Promise<BenchResult> {
           }
           break;
         }
+        case 'pedal':
+          emit(pedalResponse(M, h, ptr, r.sampleRate, r.pedalAmplitude ?? .05),
+            `${r.pedalAmplitude ?? .05} FS · ${config.oversampling}×`);
+          break;
       }
     });
-    return { version: 1, id: r.id, catalog, series, elapsedMs: performance.now() - start, heapBytes: M.HEAPU8.byteLength };
+    return { version: 1, id: r.id, request: r, catalog, series, elapsedMs: performance.now() - start, heapBytes: M.HEAPU8.byteLength };
   } finally {
     if (ptr) M._free(ptr);
     if (h) M._rangemaster_destroy(h);
