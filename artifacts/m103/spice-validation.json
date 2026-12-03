@@ -1002,5 +1002,79 @@
       "low_frequency_current_gain": 14.477322453758527,
       "unity_crossing_hz": null
     }
+  ],
+  "isolated_pulse": [
+    {
+      "model": 0,
+      "behavioral": {
+        "time_to_tenth_us": 9.46952126104915e-05,
+        "peak_terminal_kcl_a": 9.696777969500937e-14,
+        "peak_forward_vcb": 0.24061888828393574
+      },
+      "bjt": {
+        "time_to_tenth_us": 9.439492657865894e-05,
+        "peak_terminal_kcl_a": 2.5000791367690844e-13,
+        "peak_forward_vcb": 0.24061882996742384
+      },
+      "peak_collector_voltage_disagreement_v": 8.239425477007956e-06,
+      "peak_diffusion_pc": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "model": 1,
+      "behavioral": {
+        "time_to_tenth_us": 0.11794492493333722,
+        "peak_terminal_kcl_a": 1.2183053768423106e-13,
+        "peak_forward_vcb": 0.24061888693312833
+      },
+      "bjt": {
+        "time_to_tenth_us": 0.11633878830416333,
+        "peak_terminal_kcl_a": 2.512525777709218e-13,
+        "peak_forward_vcb": 0.24061882863372436
+      },
+      "peak_collector_voltage_disagreement_v": 0.00016325709079989537,
+      "peak_diffusion_pc": [
+        477.3842702301595,
+        0.0
+      ]
+    },
+    {
+      "model": 2,
+      "behavioral": {
+        "time_to_tenth_us": 1.1110895123968658,
+        "peak_terminal_kcl_a": 1.269175737258307e-13,
+        "peak_forward_vcb": 0.23134965302238186
+      },
+      "bjt": {
+        "time_to_tenth_us": 1.1107189774444712,
+        "peak_terminal_kcl_a": 2.699906270775543e-13,
+        "peak_forward_vcb": 0.23135454323487586
+      },
+      "peak_collector_voltage_disagreement_v": 0.02896525775339226,
+      "peak_diffusion_pc": [
+        0.0,
+        2995.911150572895
+      ]
+    },
+    {
+      "model": 3,
+      "behavioral": {
+        "time_to_tenth_us": 1.221935639995352,
+        "peak_terminal_kcl_a": 1.1600870341962451e-13,
+        "peak_forward_vcb": 0.23017808268984333
+      },
+      "bjt": {
+        "time_to_tenth_us": 1.2235232913134693,
+        "peak_terminal_kcl_a": 2.5644590617712737e-13,
+        "peak_forward_vcb": 0.2301832832452402
+      },
+      "peak_collector_voltage_disagreement_v": 0.028771664712585132,
+      "peak_diffusion_pc": [
+        392.2977699971016,
+        2871.107831237984
+      ]
+    }
   ]
 }
