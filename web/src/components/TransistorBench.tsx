@@ -300,7 +300,7 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
     return { id: trace.seriesId, name: trace.label, unity: crossing(1), cutoff: crossing(gain(trace.points[0].row) / Math.SQRT2) };
   }) : [];
   const visible = originals.filter(t => !hidden.includes(t.seriesId));
-  let traces = delta === 'none' ? visible : visible.filter(t => t.specimen > 0).map(t => {
+  let traces: PlotTrace[] = delta === 'none' ? visible : visible.filter(t => t.specimen > 0).map(t => {
     const reference = originals.find(o => o.specimen === 0 && o.experimentId === t.experimentId &&
       o.conditionId === t.conditionId);
     return { ...t, points: t.points.map((p, i) => {

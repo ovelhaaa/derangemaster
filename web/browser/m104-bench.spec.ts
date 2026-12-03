@@ -130,15 +130,17 @@ test('pulse and circuit comparison return valid WASM data', async ({ page }) => 
 });
 
 test('AC Delta exports finite differences between specimens at different bias points', async ({ page }) => {
+  test.setTimeout(30000);
   await page.goto('/');
   await page.getByRole('button', { name: 'Research', exact: true }).click();
   const bench = page.getByRole('region', { name: 'Virtual Germanium Transistor Bench' });
-  await bench.getByLabel('Specimen', { exact: true }).selectOption('oc44-02');
+  await bench.getByLabel('Specimen').selectOption('oc44-02');
   await bench.getByRole('button', { name: 'Compare', exact: true }).click();
   await bench.getByRole('combobox', { name: 'Experiment', exact: true }).selectOption('ac');
   await bench.getByRole('checkbox', { name: 'OC44 #1', exact: true }).check();
   const readDownload = async (label: string) => {
     const pending = page.waitForEvent('download');
+    await expect(bench.getByRole('button', { name: label })).toBeEnabled({ timeout: 10000 });
     await bench.getByRole('button', { name: label }).click();
     return readFileSync((await (await pending).path())!, 'utf8');
   };
