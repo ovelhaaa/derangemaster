@@ -81,6 +81,7 @@ const EXPERIMENTS: Partial<Record<Tab, BenchExperiment[]>> = {
   'Junctions & Charge': ['eb', 'cb', 'surface'], 'AC Analysis': ['ac'], Compare: ['output', 'transfer', 'eb', 'ac', 'bias', 'pedal', 'pulse'],
   'Pulse & Recovery': ['pulse'],
 };
+const SCENARIOS = ['thermal-other', 'thermal-reference', 'early-off'];
 const format = (x: number | null | undefined) => x != null && Number.isFinite(x) ? x.toPrecision(5) : '—';
 function download(name: string, content: string, mime: string) {
   const url = URL.createObjectURL(new Blob([content], { type: mime }));
@@ -157,7 +158,8 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
   }), [config, engine, parent.id, active, thermal, gp, junctions, storage]);
   const specs = useMemo<BenchRequest['configs']>(() => [
     { label: selectedLabel, config: baseConfig },
-    ...spectators.filter(x => x !== selected).map(id => {
+    ...spectators.filter(id => id !== selected && (SCENARIOS.includes(id) ? gp :
+      TRANSISTOR_CATALOG.some(t => t.id === id) || library.some(p => p.profileId === id))).map(id => {
       if (id === 'thermal-reference') return { label: selectedLabel + ' · T0', config: { ...baseConfig, thermal: undefined } };
       if (id === 'thermal-other' && baseConfig.thermal) return { label: selectedLabel + ` · ${comparisonK} K`, config: {
         ...baseConfig, thermal: { ...baseConfig.thermal, temperatureK: comparisonK },
@@ -169,7 +171,7 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
       const tx = TRANSISTOR_CATALOG.find(t => t.id === transistorId);
       return { label: customTransistor?.name ?? tx?.label ?? id, config: { ...baseConfig, transistorId, customTransistor } };
     }),
-  ], [baseConfig, comparisonK, library, selected, selectedLabel, spectators]);
+  ], [baseConfig, comparisonK, gp, library, selected, selectedLabel, spectators]);
 
   useEffect(() => {
     setResult(undefined);
@@ -377,6 +379,7 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
         <button className="btn" disabled={!active} onClick={() => act(() => {
           if (!active) return;
           persist(library.filter(p => p.profileId !== active.profileId));
+          setSpectators(spectators.filter(id => id !== active.profileId));
           setTrash([...trash, active]); select(parent.id);
           setStatus('Removed from library. Presets and audio slots keep their embedded snapshot.');
         })}>Delete profile</button>
@@ -526,7 +529,7 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
             {[...TRANSISTOR_CATALOG.map(t => [t.id, t.label]), ...library.map(p => [p.profileId, p.name]),
               ['thermal-reference', 'Same specimen · T0'], ['thermal-other', 'Same specimen · second temperature'],
               ['early-off', 'Same specimen · Early off']]
-              .filter(([id]) => id !== selected && (gp || !['thermal-other', 'thermal-reference', 'early-off'].includes(id)))
+              .filter(([id]) => id !== selected && (gp || !SCENARIOS.includes(id)))
               .map(([id, name]) => <label key={id}>
               <input type="checkbox" checked={spectators.includes(id)} disabled={spectators.length >= 3 && !spectators.includes(id)}
                 onChange={e => setSpectators(e.target.checked ? [...spectators, id] : spectators.filter(x => x !== id))} /> {name}
