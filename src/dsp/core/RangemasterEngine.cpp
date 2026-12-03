@@ -52,6 +52,7 @@ bool RangemasterEngine::prepare(double sampleRateHz, std::size_t maxBlockSize,
 
     RangemasterCircuit candCircuit{};
     candCircuit.setSolverProfile(circuit_.solverProfile());
+    candCircuit.setExactOptimization(circuit_.exactOptimization());
     if (!candCircuit.prepare(internalFs, params.circuit, thermal, targetVc)) {
         return false;
     }
@@ -129,6 +130,7 @@ bool RangemasterEngine::setParameters(const ParameterState& params, const Therma
 
         RangemasterCircuit candCircuit{};
         candCircuit.setSolverProfile(circuit_.solverProfile());
+        candCircuit.setExactOptimization(circuit_.exactOptimization());
         if (!candCircuit.prepare(internalFs, params.circuit, thermal, targetVc)) {
             return false;
         }

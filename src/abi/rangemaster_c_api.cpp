@@ -788,6 +788,12 @@ int32_t rangemaster_set_bias_trim(RangemasterHandle* handle, double r2Multiplier
     return applyCandidateUpdate(handle, cand);
 }
 
+int32_t rangemaster_set_optimization_policy(RangemasterHandle* handle, uint32_t policy) {
+    if (!handle || policy > 1) return 0;
+    handle->engine.setExactOptimization(policy == 1);
+    return 1;
+}
+
 int32_t rangemaster_set_solver_profile(RangemasterHandle* handle, int32_t profileId) {
     if (!handle || (profileId != 0 && profileId != 1)) {
         return 0;

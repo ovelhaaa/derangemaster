@@ -12,6 +12,18 @@ BjtEvaluation evaluateGummelPoon(double veb, double vcb, const GummelPoonParams&
 BjtEvaluation evaluateGummelPoon(double veb, double vcb, const GummelPoonParams& p,
                                 DiffusionTimes times, DiffusionCharge& diffusion) noexcept;
 
+// Reciprocals depend only on the committed effective parameters.
+struct GummelPoonCoefficients {
+    explicit GummelPoonCoefficients(const GummelPoonParams&) noexcept;
+    double invVar, invVaf, invVf, invVr, invVe, invVc, invBf, invBr, invIkf, invIkr;
+};
+
+[[nodiscard]] BjtEvaluation evaluateGummelPoonPrepared(double veb, double vcb, const GummelPoonParams&,
+                                                      const GummelPoonCoefficients&) noexcept;
+[[nodiscard]] BjtEvaluation evaluateGummelPoonPrepared(double veb, double vcb, const GummelPoonParams&,
+                                                      const GummelPoonCoefficients&, DiffusionTimes,
+                                                      DiffusionCharge&) noexcept;
+
 struct GummelPoonBranches {
     double transport{}, emitterNonideal{}, collectorNonideal{}, normalizedBaseCharge{};
 };

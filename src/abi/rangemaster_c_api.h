@@ -214,6 +214,8 @@ int32_t rangemaster_set_source_ohms(RangemasterHandle* handle, double rinOhms);
 int32_t rangemaster_set_load_ohms(RangemasterHandle* handle, double r4Ohms);
 int32_t rangemaster_set_supply_volts(RangemasterHandle* handle, double vccVolts);
 int32_t rangemaster_set_bias_trim(RangemasterHandle* handle, double r2Multiplier);
+// Caller serializes policy changes with processing. 0 = reference, 1 = exact.
+int32_t rangemaster_set_optimization_policy(RangemasterHandle*, uint32_t policy);
 int32_t rangemaster_set_solver_profile(RangemasterHandle* handle, int32_t profileId);
 int32_t rangemaster_set_gp_ablation(RangemasterHandle* handle, uint32_t mask);
 
