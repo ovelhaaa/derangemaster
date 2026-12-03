@@ -294,11 +294,11 @@ void RangemasterCircuit::configureJunctions() noexcept {
     nominal.engine = EngineType::GummelPoonAC;
     nominal.transistor = params_.transistor;
     nominal.gpAblation = params_.gpAblation;
-    const auto gp = applyGpAblation(profile_->gummelPoon, params_.gpAblation);
-    const auto dc = buildDcBiasMatrices(nominal, *profile_);
+    const auto gp = applyGpAblation(profile_.gummelPoon, params_.gpAblation);
+    const auto dc = buildDcBiasMatrices(nominal, profile_);
     const std::array<double, 2> guess{.12, -5.0};
     if (!dc.valid) return;
-    auto nominalProfile = *profile_;
+    auto nominalProfile = profile_;
     nominalProfile.gummelPoon = gp;
     const NewtonSolver solver(buildSolverConfigForCircuit(nominal, nominalProfile));
     const auto point = solver.solve(dc.p, dc.f, guess, guess, dc.p, &evalGpThunk, &gp, nullptr);
@@ -319,7 +319,7 @@ JunctionProbe RangemasterCircuit::junctionProbe() const noexcept {
     out.theta = state_.junctions.theta;
     out.voltage = state_.junctions.voltage;
     const void* context = nullptr;
-    const auto fn = selectEvalFn(params_, *profile_, effectiveGpParams_, context);
+    const auto fn = selectEvalFn(params_, profile_, effectiveGpParams_, context);
     DiffusionCharge diffusion;
     const auto conduction = diffusionTimes_.active()
         ? evaluateGummelPoon(out.voltage[0], out.voltage[1], effectiveGpParams_, diffusionTimes_, diffusion)
@@ -398,7 +398,7 @@ BjtEvalFn RangemasterCircuit::selectEvalFn(const CircuitParameters& params,
 }
 
 void RangemasterCircuit::setSolverProfile(SolverProfile profile) noexcept {
-    auto effectiveProfile = *profile_;
+    auto effectiveProfile = profile_;
     effectiveProfile.gummelPoon = effectiveGpParams_;
     const NewtonSolverConfig scfg = buildSolverConfigForCircuit(params_, effectiveProfile, profile);
     solver_.setConfig(scfg);
@@ -409,7 +409,7 @@ bool RangemasterCircuit::setThermalConfiguration(const ThermalConfiguration& con
     const bool gp = params_.engine == EngineType::GummelPoonDC || params_.engine == EngineType::GummelPoonAC;
     if (!gp && config.model != ThermalModel::Reference) return false;
     GummelPoonParams transformed{};
-    if (!thermalGummelPoon(*profile_, config.model, config.temperatureK, config.coefficients, transformed)) return false;
+    if (!thermalGummelPoon(profile_, config.model, config.temperatureK, config.coefficients, transformed)) return false;
     const auto effective = applyGpAblation(transformed, params_.gpAblation);
     if (config == thermal_) return true;
     if (effective == effectiveGpParams_) {
@@ -419,15 +419,15 @@ bool RangemasterCircuit::setThermalConfiguration(const ThermalConfiguration& con
     // The stored charge function changes with the transformed GP parameters.
     // Start a new equilibrium; the laboratory crossfades the prepared engine.
     if (diffusionTimes_.active()) return prepare(sampleRateHz_, params_, config);
-    auto profile = *profile_;
+    auto profile = profile_;
     profile.gummelPoon = effective;
     const auto cfg = buildSolverConfigForCircuit(params_, profile, solver_.config().profile);
     const NewtonSolver candidateSolver(cfg);
     CircuitState next = state_;
     std::array<double, 2> equilibrium{};
     const void* ctx = nullptr;
-    const auto fn = selectEvalFn(params_, *profile_, effective, ctx);
-    if (!solveDcOperatingPointCandidate(params_, *profile_, effective, mat_, candidateSolver,
+    const auto fn = selectEvalFn(params_, profile_, effective, ctx);
+    if (!solveDcOperatingPointCandidate(params_, profile_, effective, mat_, candidateSolver,
                                         fn, ctx, false, next, next, equilibrium) ||
         !reanchorResistance(mat_, params_, candidateSolver, fn, ctx, next)) return false;
     thermal_ = config;
@@ -447,8 +447,8 @@ RebiasResult RangemasterCircuit::findThermalR2(const ThermalConfiguration& confi
     if (!prepared_ || !std::isfinite(targetVc) || !std::isfinite(minR2) || !std::isfinite(maxR2) ||
         minR2 < 1000.0 || maxR2 > 1e7 || minR2 >= maxR2 ||
         (params_.engine != EngineType::GummelPoonDC && params_.engine != EngineType::GummelPoonAC)) return result;
-    auto profile = *profile_;
-    if (!thermalGummelPoon(*profile_, config.model, config.temperatureK, config.coefficients, profile.gummelPoon))
+    auto profile = profile_;
+    if (!thermalGummelPoon(profile_, config.model, config.temperatureK, config.coefficients, profile.gummelPoon))
         return result;
     profile.gummelPoon = applyGpAblation(profile.gummelPoon, params_.gpAblation);
     const NewtonSolver solver(buildSolverConfigForCircuit(params_, profile, solver_.config().profile));
@@ -485,7 +485,7 @@ bool RangemasterCircuit::setEventIntegration(unsigned samples, double theta) noe
     if (samples > 4096 || !std::isfinite(theta) || theta < .5 || theta > 1) return false;
     NodalDkMatrices candidate{};
     if (prepared_ && samples) {
-        candidate=buildNodalDkMatrices(params_, *profile_, sampleRateHz_, theta);
+        candidate=buildNodalDkMatrices(params_, profile_, sampleRateHz_, theta);
         if (!candidate.valid) return false;
     }
     if (eventActive_) changeHistory(false);
@@ -505,7 +505,7 @@ void RangemasterCircuit::changeHistory(bool event) noexcept {
         pEqBase_[j]=m.E_N[j][1]*params_.Vcc;
     }
     const void* ctx=nullptr;
-    auto fn=selectEvalFn(params_,*profile_,effectiveGpParams_,ctx);
+    auto fn=selectEvalFn(params_,profile_,effectiveGpParams_,ctx);
     const auto f=fn(state_.dcOp.veb,state_.dcOp.vcb,ctx);
     for(std::size_t j=0;j<2;++j)for(std::size_t k=0;k<m.numCaps;++k) {
         const double v=m.E_C_dc[k][1]*params_.Vcc+m.F_C_dc[k][0]*f.f[0]+m.F_C_dc[k][1]*f.f[1];
@@ -525,35 +525,35 @@ bool RangemasterCircuit::prepare(double sampleRateHz, const CircuitParameters& p
         return false;
     }
 
-    const TransistorProfile* candProfile = &getTransistorProfile(params.transistor);
+    const auto candProfile = params.nominalTransistor();
     GummelPoonParams transformed{};
     if (thermal.model != ThermalModel::Reference && params.engine != EngineType::GummelPoonDC && params.engine != EngineType::GummelPoonAC) return false;
-    if (!thermalGummelPoon(*candProfile, thermal.model, thermal.temperatureK, thermal.coefficients, transformed)) return false;
+    if (!thermalGummelPoon(candProfile, thermal.model, thermal.temperatureK, thermal.coefficients, transformed)) return false;
     const GummelPoonParams candGp = applyGpAblation(transformed, params.gpAblation);
-    const NodalDkMatrices candMat = buildNodalDkMatrices(params, *candProfile, sampleRateHz);
+    const NodalDkMatrices candMat = buildNodalDkMatrices(params, candProfile, sampleRateHz);
     if (!candMat.valid) {
         return false;
     }
 
-    auto solverProfile = *candProfile;
+    auto solverProfile = candProfile;
     solverProfile.gummelPoon = candGp;
     const NewtonSolverConfig candSolverCfg =
         buildSolverConfigForCircuit(params, solverProfile, solver_.config().profile);
     const NewtonSolver candSolver(candSolverCfg);
 
     const void* bjtCtx = nullptr;
-    const BjtEvalFn evalFn = selectEvalFn(params, *candProfile, candGp, bjtCtx);
+    const BjtEvalFn evalFn = selectEvalFn(params, candProfile, candGp, bjtCtx);
 
     CircuitState candState{};
     std::array<double, 2> candPEqBase{0.0, 0.0};
-    if (!solveDcOperatingPointCandidate(params, *candProfile, candGp, candMat, candSolver,
+    if (!solveDcOperatingPointCandidate(params, candProfile, candGp, candMat, candSolver,
                                         evalFn, bjtCtx, true, state_, candState, candPEqBase)) {
         return false;
     }
 
     NodalDkMatrices candEvent{};
     if(eventLength_) {
-        candEvent=buildNodalDkMatrices(params,*candProfile,sampleRateHz,eventTheta_);
+        candEvent=buildNodalDkMatrices(params,candProfile,sampleRateHz,eventTheta_);
         if(!candEvent.valid)return false;
     }
     if (targetVc && !(std::abs(candState.dcOp.vc - *targetVc) <= 1e-6)) return false;
@@ -583,10 +583,10 @@ bool RangemasterCircuit::resetToDcOperatingPoint() noexcept {
         return false;
     }
     const void* bjtCtx = nullptr;
-    const BjtEvalFn evalFn = selectEvalFn(params_, *profile_, effectiveGpParams_, bjtCtx);
+    const BjtEvalFn evalFn = selectEvalFn(params_, profile_, effectiveGpParams_, bjtCtx);
     CircuitState candState{};
     std::array<double, 2> candPEqBase{0.0, 0.0};
-    if (!solveDcOperatingPointCandidate(params_, *profile_, effectiveGpParams_, mat_, solver_,
+    if (!solveDcOperatingPointCandidate(params_, profile_, effectiveGpParams_, mat_, solver_,
                                         evalFn, bjtCtx, true, state_, candState, candPEqBase)) {
         return false;
     }
@@ -630,35 +630,36 @@ bool RangemasterCircuit::updateParameters(const CircuitParameters& newParams,
         ((newParams.bypassOhms == 0.0) != (params_.bypassOhms == 0.0)) ||
         (newParams.engine != params_.engine) ||
         (newParams.transistor != params_.transistor) ||
+        (newParams.customTransistor != params_.customTransistor) ||
         (newParams.junctions != params_.junctions) ||
         (newParams.diffusionTimes().active() != diffusionTimes_.active()) ||
         ((newParams.diffusionTimes().active() || diffusionTimes_.active()) && newParams.storage != params_.storage) ||
         (diffusionTimes_.active() && thermal != thermal_) ||
         (newParams.gpAblation != params_.gpAblation);
 
-    const TransistorProfile* candProfile = &getTransistorProfile(newParams.transistor);
+    const auto candProfile = newParams.nominalTransistor();
     GummelPoonParams transformed{};
     if (thermal.model != ThermalModel::Reference && newParams.engine != EngineType::GummelPoonDC && newParams.engine != EngineType::GummelPoonAC) return false;
-    if (!thermalGummelPoon(*candProfile, thermal.model, thermal.temperatureK, thermal.coefficients, transformed)) return false;
+    if (!thermalGummelPoon(candProfile, thermal.model, thermal.temperatureK, thermal.coefficients, transformed)) return false;
     const GummelPoonParams candGp = applyGpAblation(transformed, newParams.gpAblation);
-    const NodalDkMatrices candMat = buildNodalDkMatrices(newParams, *candProfile, sampleRateHz_);
+    const NodalDkMatrices candMat = buildNodalDkMatrices(newParams, candProfile, sampleRateHz_);
     if (!candMat.valid) {
         return false;
     }
 
-    auto solverProfile = *candProfile;
+    auto solverProfile = candProfile;
     solverProfile.gummelPoon = candGp;
     const NewtonSolverConfig candSolverCfg =
         buildSolverConfigForCircuit(newParams, solverProfile, solver_.config().profile);
     const NewtonSolver candSolver(candSolverCfg);
 
     const void* bjtCtx = nullptr;
-    const BjtEvalFn evalFn = selectEvalFn(newParams, *candProfile, candGp, bjtCtx);
+    const BjtEvalFn evalFn = selectEvalFn(newParams, candProfile, candGp, bjtCtx);
 
     const bool resetDyn = structuralChanged || (candMat.numCaps != mat_.numCaps);
     NodalDkMatrices candEvent{};
     if(eventLength_) {
-        candEvent=buildNodalDkMatrices(newParams,*candProfile,sampleRateHz_,eventTheta_);
+        candEvent=buildNodalDkMatrices(newParams,candProfile,sampleRateHz_,eventTheta_);
         if(!candEvent.valid)return false;
     }
     CircuitState candState = state_;
@@ -677,7 +678,7 @@ bool RangemasterCircuit::updateParameters(const CircuitParameters& newParams,
     }
 
     std::array<double, 2> candPEqBase{0.0, 0.0};
-    if (!solveDcOperatingPointCandidate(newParams, *candProfile, candGp, candMat, candSolver,
+    if (!solveDcOperatingPointCandidate(newParams, candProfile, candGp, candMat, candSolver,
                                         evalFn, bjtCtx, resetDyn, candState, candState, candPEqBase)) {
         return false;
     }
@@ -765,7 +766,7 @@ double RangemasterCircuit::processSampleImpl(double vinVolts, NodeProbe* probe) 
     }
 
     const void* bjtCtx = nullptr;
-    BjtEvalFn evalFn = selectEvalFn(params_, *profile_, effectiveGpParams_, bjtCtx);
+    BjtEvalFn evalFn = selectEvalFn(params_, profile_, effectiveGpParams_, bjtCtx);
     const std::array<double, 2> dcGuess{state_.dcOp.veb, state_.dcOp.vcb};
     const double theta = eventActive_ ? eventTheta_ : .5;
     const JunctionCompanion companion{state_.junctions, effectiveGpParams_, junctionLaws_,

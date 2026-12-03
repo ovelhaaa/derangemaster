@@ -1,0 +1,164 @@
+{
+  "rate": 48000,
+  "elapsedMs": 30040,
+  "audioSeconds": 17.853333333333335,
+  "requested": 30,
+  "applied": 18,
+  "applicationLatencies": [
+    880,
+    775,
+    760,
+    682,
+    100,
+    998,
+    977,
+    711,
+    439,
+    943,
+    244
+  ],
+  "sweeps": [
+    {
+      "ms": 48,
+      "heap": 16777216
+    },
+    {
+      "ms": 17,
+      "heap": 16777216
+    },
+    {
+      "ms": 18,
+      "heap": 16777216
+    },
+    {
+      "ms": 15,
+      "heap": 16777216
+    },
+    {
+      "ms": 10,
+      "heap": 16777216
+    },
+    {
+      "ms": 19,
+      "heap": 16777216
+    },
+    {
+      "ms": 14,
+      "heap": 16777216
+    },
+    {
+      "ms": 17,
+      "heap": 16777216
+    },
+    {
+      "ms": 13,
+      "heap": 16777216
+    },
+    {
+      "ms": 14,
+      "heap": 16777216
+    },
+    {
+      "ms": 15,
+      "heap": 16777216
+    },
+    {
+      "ms": 20,
+      "heap": 16777216
+    },
+    {
+      "ms": 13,
+      "heap": 16777216
+    },
+    {
+      "ms": 18,
+      "heap": 16777216
+    },
+    {
+      "ms": 8,
+      "heap": 16777216
+    },
+    {
+      "ms": 14,
+      "heap": 16777216
+    },
+    {
+      "ms": 33,
+      "heap": 16777216
+    },
+    {
+      "ms": 21,
+      "heap": 16777216
+    },
+    {
+      "ms": 17,
+      "heap": 16777216
+    },
+    {
+      "ms": 28,
+      "heap": 16777216
+    },
+    {
+      "ms": 18,
+      "heap": 16777216
+    },
+    {
+      "ms": 13,
+      "heap": 16777216
+    },
+    {
+      "ms": 20,
+      "heap": 16777216
+    },
+    {
+      "ms": 19,
+      "heap": 16777216
+    },
+    {
+      "ms": 17,
+      "heap": 16777216
+    },
+    {
+      "ms": 14,
+      "heap": 16777216
+    },
+    {
+      "ms": 14,
+      "heap": 16777216
+    },
+    {
+      "ms": 13,
+      "heap": 16777216
+    },
+    {
+      "ms": 23,
+      "heap": 16777216
+    },
+    {
+      "ms": 16,
+      "heap": 16777216
+    }
+  ],
+  "byOs": [
+    {
+      "os": 4,
+      "telemetryFrames": 159,
+      "maxCumulativeMeanUs": 5933.333333333333,
+      "maxCallbackUs": 11000,
+      "maxReportedOverruns": 3852,
+      "maxFailures": 0,
+      "maxNonfinite": 0
+    },
+    {
+      "os": 8,
+      "telemetryFrames": 68,
+      "maxCumulativeMeanUs": 8233.333333333334,
+      "maxCallbackUs": 14000,
+      "maxReportedOverruns": 5769,
+      "maxFailures": 0,
+      "maxNonfinite": 0
+    }
+  ],
+  "errors": [],
+  "scope": "AudioWorklet telemetry with muted monitoring; no physical dropout measurement."
+}

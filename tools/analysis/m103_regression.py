@@ -11,6 +11,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--baseline', type=Path, required=True)
     parser.add_argument('--current', type=Path, required=True)
+    parser.add_argument('--out', type=Path, default=Path(__file__).resolve().parents[2] / 'artifacts/m103/reference-regression.json')
     args = parser.parse_args()
     cases = [('nominal', 768), ('T2-warm', 768), ('T3-cold', 768), ('T2-rebias', 96)]
     results = []
@@ -29,7 +30,7 @@ def main():
                 assert hashes[0] == hashes[1] == hashes[2], (model, mode, hashes)
                 results.append(dict(junction=model, mode=mode, configurations=count, samples=count*512,
                                     sha256=hashes[0], bit_identical=True, explicit_zero_times=True))
-    out = Path(__file__).resolve().parents[2] / 'artifacts/m103/reference-regression.json'
+    out = args.out
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(dict(baseline='c9f2a50b33f2b7fd4aa88e56dfa46016bac0087f', rows=results), indent=2)+'\n')
 

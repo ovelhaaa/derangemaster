@@ -1,3 +1,5 @@
+import type { CustomTransistorProfile } from './customTransistor';
+
 export type EngineId = 0 | 1 | 2 | 3 | 4;
 export type EngineKey = 'em-dc' | 'em-ac' | 'gp-dc' | 'gp-ac' | 'calibrated-oc44';
 export type OversamplingFactor = 1 | 2 | 4 | 8 | 16;
@@ -67,6 +69,7 @@ export interface StorageConfig {
 }
 
 export interface DspSlotConfig {
+  customTransistor?: CustomTransistorProfile;
   pickup?: PickupConfig;
   thermal?: ThermalConfig;
   junctions?: JunctionConfig;

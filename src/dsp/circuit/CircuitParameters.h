@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <optional>
 
 namespace rangemaster {
 
@@ -132,6 +133,12 @@ struct CircuitParameters {
     GummelPoonAblationFlags gpAblation{};
     JunctionConfiguration junctions{};
     StorageConfiguration storage{};
+    std::optional<CustomTransistorParameters> customTransistor{};
+
+    [[nodiscard]] TransistorProfile nominalTransistor() const noexcept {
+        const auto& parent = getTransistorProfile(transistor);
+        return customTransistor ? customTransistor->resolve(parent) : parent;
+    }
 
     [[nodiscard]] DiffusionTimes diffusionTimes() const noexcept {
         return gpAblation.enableJunctionCaps ? storage.times() : DiffusionTimes{};

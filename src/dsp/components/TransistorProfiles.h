@@ -12,6 +12,7 @@ struct EbersMollParams {
     double Nf{1.0};
     double Nr{1.0};
     double Vt{0.0255};
+    bool operator==(const EbersMollParams&) const noexcept = default;
 };
 
 struct GummelPoonParams {
@@ -48,6 +49,7 @@ struct JunctionCapacitances {
     double Ccb{0.0};
     bool hasCeb{false};
     bool hasCcb{false};
+    bool operator==(const JunctionCapacitances&) const noexcept = default;
 };
 
 struct TransistorProfile {
@@ -64,6 +66,19 @@ struct TransistorProfile {
     EbersMollParams ebersMoll{};
     GummelPoonParams gummelPoon{};
     JunctionCapacitances capacitances{};
+};
+
+// Nominal SI values owned by the circuit configuration. Catalog text has
+// static lifetime; user identity and provenance are carried by the caller.
+struct CustomTransistorParameters {
+    double referenceTempK{296.45};
+    EbersMollParams em{};
+    GummelPoonParams gp{};
+    JunctionCapacitances capacitances{};
+
+    bool operator==(const CustomTransistorParameters&) const noexcept = default;
+    [[nodiscard]] bool valid() const noexcept;
+    [[nodiscard]] TransistorProfile resolve(TransistorProfile parent) const noexcept;
 };
 
 enum class TransistorId : int {

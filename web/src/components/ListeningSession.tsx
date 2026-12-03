@@ -8,6 +8,7 @@ import React, { useState } from 'react';
 import { DspSlotConfig, ENGINE_META, EngineKey, OversamplingFactor } from '../state/types';
 import { NOMINAL_DEFAULT_CONFIG } from '../state/presets';
 import { TRANSISTOR_CATALOG } from '../state/transistors';
+import { DEFAULT_THERMAL } from '../state/thermal';
 
 const base = (): DspSlotConfig => structuredClone({ ...NOMINAL_DEFAULT_CONFIG, engine: 'gp-ac', transistorId: 'oc44-02', oversampling: 8, rangeNf: 4.7, boost: 1 });
 const CHARACTER_RATINGS = ['Clicks','Zipper noise','Smoothness','Responsiveness','Transient preservation','Unwanted timbre change','Harshness', 'Metallic character', 'Natural saturation', 'Body', 'Clarity', 'Articulation', 'Compression', 'Pick response', 'Chords', 'Listening fatigue', 'Volume cleanup', 'Sustain', 'Pickup sensitivity', 'Musical usefulness'];
@@ -31,6 +32,22 @@ export const LISTENING_SESSIONS: Array<{ title: string; note: string; candidates
   ...THERMAL_EXPERIMENTS,
   ...JUNCTION_EXPERIMENTS,
   ...STORAGE_EXPERIMENTS,
+  { title: 'Germanium Specimen & Parameter Exploration',
+    note: 'Keep the source, input level and monitoring fixed. Compare raw level, RMS match and blind trials. Ties and no perceptible difference are valid observations.',
+    candidates: [
+      { name: 'OC44 #2 reference', config: base() },
+      { name: 'OC44 #1', config: { ...base(), transistorId: 'oc44-01' } },
+      { name: 'AC128 #1', config: { ...base(), transistorId: 'ac128-01' } },
+      ...(['enableEarlyEffect', 'enableLeakageCurrents', 'enableHighCurrentRolloff', 'enableTerminalResistances'] as const)
+        .map((key, i) => ({ name: ['Early disabled', 'Nonideal leakage disabled', 'Rolloff disabled', 'Ideal terminals'][i],
+          config: { ...base(), gpAblation: { ...base().gpAblation, [key]: false } } })),
+      { name: 'J3 explicit depletion hypothesis', config: { ...base(), junctions: { model: 3, anchor: 2,
+        eb: { zeroBiasF: 410e-12, potentialV: .25, grading: 1/3, forwardCoefficient: .5 },
+        cb: { zeroBiasF: 10.5e-12, potentialV: .25, grading: 1/3, forwardCoefficient: .5 } } } },
+      { name: 'S3 additive storage hypothesis', config: { ...base(), storage: { modelVersion: 1,
+        model: 3, hypothesis: 0, tfSeconds: 30e-9, trSeconds: 300e-9 } } },
+      { name: 'T2 at 313.15 K', config: { ...base(), thermal: { ...DEFAULT_THERMAL, model: 2, temperatureK: 313.15 } } },
+    ] },
 ];
 
 export const ListeningSession: React.FC<{ context: Record<string, unknown>; onCompare: (a: DspSlotConfig, b: DspSlotConfig) => void }> = ({ onCompare, context }) => {

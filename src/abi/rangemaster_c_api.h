@@ -101,6 +101,33 @@ typedef struct RangemasterStorageConfigC {
 } RangemasterStorageConfigC;
 int32_t rangemaster_apply_storage_config(RangemasterHandle*, const RangemasterStorageConfigC*);
 int32_t rangemaster_get_storage_config(const RangemasterHandle*, RangemasterStorageConfigC*);
+
+typedef struct RangemasterTransistorParametersC {
+    uint32_t modelVersion; /* 1 */
+    uint32_t capacitanceMask; /* bit 0 EB present, bit 1 CB present */
+    /* Tref; EM (Is, betaF, betaR, Nf, Nr, Vt); GP (same six followed by
+       Vaf, Var, Ikf, Ikr, Ise, Isc, Ne, Nc, Rb, Re, Rc); Ceb, Ccb. SI units. */
+    double values[26];
+} RangemasterTransistorParametersC;
+
+typedef struct RangemasterCustomConfigC {
+    RangemasterStorageConfigC storage;
+    uint32_t extensionVersion; /* 7 */
+    uint32_t structSize;
+    RangemasterTransistorParametersC profile;
+} RangemasterCustomConfigC;
+
+int32_t rangemaster_apply_custom_config(RangemasterHandle*, const RangemasterCustomConfigC*);
+int32_t rangemaster_get_custom_config(const RangemasterHandle*, RangemasterCustomConfigC*);
+int32_t rangemaster_get_catalog_parameters(int32_t transistor, RangemasterTransistorParametersC*);
+/* In-place rows of 46 doubles. Inputs x, y and frequency occupy columns 0–2.
+   The remaining columns are defined in docs/M104_WASM_INTEGRATION.md. */
+int32_t rangemaster_transistor_bench(const RangemasterHandle*, uint32_t version, uint32_t fixture,
+                                    uint32_t terminal, double loadOhms, double* rows, uint32_t count);
+/* Settings: amplitude (V), drive/load resistance (ohms), supply (V), pulse
+   hold/rise/fall (s). Rows: t, valid, Veb, Vcb, Vc, Ib, Ic, Qeb, Qcb, drive. */
+int32_t rangemaster_transistor_pulse(const RangemasterHandle*, uint32_t version, uint32_t terminal,
+                                    const double* settings, double* rows, uint32_t count);
 // 19 doubles: V(EB,BC), diffusion Q(EB,BC), total junction Q(EB,BC),
 // displacement I(EB,BC), conduction I(B,C,E), differential C (row-major),
 // retained depletion scales (EB,BC), theta, Jacobian condition number.

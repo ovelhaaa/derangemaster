@@ -98,6 +98,8 @@ struct ParameterLimits {
         !isValidPotTaper(p.potTaper)) {
         return false;
     }
+    if (p.customTransistor && (p.engine == EngineType::PublishedCalibratedOC44 ||
+                               !p.customTransistor->valid())) return false;
     const auto& g = p.pickup;
     const auto& j = p.junctions;
     if (!p.storage.valid() ||

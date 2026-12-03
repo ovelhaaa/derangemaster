@@ -53,6 +53,7 @@ function isStructuralChange(a: DspSlotConfig, b: DspSlotConfig): boolean {
     (a.emitterBypassEnabled ?? true) !== (b.emitterBypassEnabled ?? true) ||
     a.engine !== b.engine ||
     a.transistorId !== b.transistorId ||
+    JSON.stringify(a.customTransistor?.parameters) !== JSON.stringify(b.customTransistor?.parameters) ||
     a.oversampling !== b.oversampling ||
     a.rangeNf !== b.rangeNf ||
     JSON.stringify(a.junctions) !== JSON.stringify(b.junctions) ||
@@ -401,6 +402,7 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
       if (!result.ok || this.M._rangemaster_reset(this.hCand) !== 1) {
         this.rejectUpdate(result.error || 'Candidate reset failed', p.id); return;
       }
+      if (p.config.customTransistor) this.M._rangemaster_reset_diagnostics(this.hCand);
       this.candConfig = cloneConfig(p.config);
       this.candSlot = p.slot;
       this.candidateRequestId = p.id;
@@ -427,6 +429,18 @@ class RangemasterWorkletProcessor extends AudioWorkletProcessor {
       }
       this.warmupCursor += count;
       if (this.warmupCursor === this.historyTotal) {
+        if (this.candConfig.customTransistor) {
+          this.M._rangemaster_get_diagnostics(this.hCand, this.diagPtr);
+          const offset = this.diagPtr >>> 2;
+          const d = this.M.HEAPU32;
+          // u64 convergenceFailures and nonFiniteEvents in the diagnostics ABI.
+          if (d[offset + 18] || d[offset + 19] || d[offset + 20] || d[offset + 21]) {
+            this.state = this.pendingConfig ? 'REQUEST_PENDING' : 'IDLE';
+            this.rejectUpdate('Custom transistor rejected during candidate replay', this.candidateRequestId);
+            if (this.pendingConfig) this.state = 'REQUEST_PENDING';
+            return;
+          }
+        }
         this.state = 'CROSSFADE'; this.xfadeActive = true; this.xfadePos = 0;
       }
     }

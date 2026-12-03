@@ -211,6 +211,7 @@ export async function exportWavAndManifest(
     thermal_extension_version: opts.slotConfig.thermal ? 4 : undefined,
     junction_extension_version: opts.slotConfig.junctions ? 5 : undefined,
     storage_extension_version: opts.slotConfig.storage ? 6 : undefined,
+    custom_transistor_extension_version: opts.slotConfig.customTransistor ? 7 : undefined,
     thermal_effective: thermalState,
     solver_diagnostics: diag,
     peak_float32: maxAbs,

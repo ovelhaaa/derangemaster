@@ -1,11 +1,13 @@
 #include "abi/rangemaster_c_api.h"
 #include "dsp/core/ParameterValidation.h"
+#include "dsp/components/TransistorBench.h"
 #include "dsp/core/RangemasterEngine.h"
 
 #include <array>
 #include <algorithm>
 #include <cmath>
 #include <new>
+#include <limits>
 
 static_assert(sizeof(RangemasterConfigC) == 104);
 static_assert(alignof(RangemasterConfigC) == 8);
@@ -133,7 +135,8 @@ static int32_t applyFull(RangemasterHandle* h, const RangemasterConfigC* c,
                          double capUf, double bypassOhms, uint32_t enabled, const rangemaster::PassivePickup* pickup=nullptr,
                          const RangemasterThermalConfigC* thermal=nullptr,
                          const rangemaster::JunctionConfiguration& junctions={},
-                         const rangemaster::StorageConfiguration& storage={}) {
+                         const rangemaster::StorageConfiguration& storage={},
+                         const std::optional<rangemaster::CustomTransistorParameters>& custom={}) {
     if (!h || !c) return -1;
     if (c->abiVersion != 1 || c->structSize != sizeof(*c)) return -2;
     using namespace rangemaster;
@@ -159,6 +162,7 @@ static int32_t applyFull(RangemasterHandle* h, const RangemasterConfigC* c,
     auto p = h->params;
     p.circuit.junctions = junctions;
     p.circuit.storage = storage;
+    p.circuit.customTransistor = custom;
     p.circuit.pickup=pickup ? *pickup : PassivePickup{};
     const double capF = capUf * 1e-6;
     if (std::abs(capF - p.circuit.C2) > 1e-15 * p.circuit.C2) p.circuit.C2 = capF;
@@ -216,7 +220,8 @@ static_assert(offsetof(RangemasterSourceConfigC,toneF)==200);
 static int32_t applySource(RangemasterHandle* h, const RangemasterSourceConfigC* c,
                            const RangemasterThermalConfigC* thermal,
                            const rangemaster::JunctionConfiguration& junctions={},
-                           const rangemaster::StorageConfiguration& storage={}) {
+                           const rangemaster::StorageConfiguration& storage={},
+                         const std::optional<rangemaster::CustomTransistorParameters>& custom={}) {
     if (!h || !c) return -1;
     if (c->extensionVersion!=3 || c->structSize!=sizeof(*c) || c->physical.extensionVersion!=2) return -2;
     if (c->passiveEnabled>1 || c->volumeTaper>2) return -120;
@@ -225,7 +230,7 @@ static int32_t applySource(RangemasterHandle* h, const RangemasterSourceConfigC*
     g.windingOhms=c->windingOhms; g.inductanceH=c->inductanceH; g.parasiticF=c->parasiticF;
     g.volumeOhms=c->volumeOhms; g.volume=c->volume; g.toneOhms=c->toneOhms;
     g.tone=c->tone; g.toneF=c->toneF; g.cableF=c->cableF;
-    return applyFull(h,&c->physical.base,c->physical.emitterCapUf,c->physical.bypassOhms,c->physical.emitterBypassEnabled,&g,thermal,junctions,storage);
+    return applyFull(h,&c->physical.base,c->physical.emitterCapUf,c->physical.bypassOhms,c->physical.emitterBypassEnabled,&g,thermal,junctions,storage,custom);
 }
 
 int32_t rangemaster_apply_source_config(RangemasterHandle* h, const RangemasterSourceConfigC* c) {
@@ -244,7 +249,8 @@ static_assert(offsetof(RangemasterJunctionConfigC, eb) == 336);
 static_assert(offsetof(RangemasterJunctionConfigC, cb) == 368);
 
 static int32_t applyJunction(RangemasterHandle* h, const RangemasterJunctionConfigC* c,
-                             const rangemaster::StorageConfiguration& storage={}) {
+                             const rangemaster::StorageConfiguration& storage={},
+                         const std::optional<rangemaster::CustomTransistorParameters>& custom={}) {
     using namespace rangemaster;
     if (!h || !c) return -1;
     if (c->extensionVersion != 5 || c->structSize != sizeof(*c)) return -2;
@@ -254,7 +260,7 @@ static int32_t applyJunction(RangemasterHandle* h, const RangemasterJunctionConf
     const JunctionConfiguration junctions{static_cast<JunctionModel>(c->model),
         static_cast<JunctionAnchor>(c->anchor), decode(c->eb), decode(c->cb)};
     if (c->model > 3 || c->anchor > 2 || !junctions.eb.valid() || !junctions.cb.valid()) return -123;
-    return applySource(h, &c->thermal.source, &c->thermal, junctions, storage);
+    return applySource(h, &c->thermal.source, &c->thermal, junctions, storage, custom);
 }
 
 int32_t rangemaster_apply_junction_config(RangemasterHandle* h, const RangemasterJunctionConfigC* c) {
@@ -293,14 +299,19 @@ int32_t rangemaster_get_junction_state(const RangemasterHandle* h, double* out, 
 static_assert(sizeof(RangemasterStorageConfigC) == 440);
 static_assert(offsetof(RangemasterStorageConfigC, tf) == 424);
 
-int32_t rangemaster_apply_storage_config(RangemasterHandle* h, const RangemasterStorageConfigC* c) {
+static int32_t applyStorage(RangemasterHandle* h, const RangemasterStorageConfigC* c,
+                            const std::optional<rangemaster::CustomTransistorParameters>& custom={}) {
     using namespace rangemaster;
     if (!h || !c) return -1;
     if (c->extensionVersion != 6 || c->structSize != sizeof(*c)) return -2;
     const StorageConfiguration storage{static_cast<StorageModel>(c->model),
         static_cast<StorageHypothesis>(c->hypothesis), c->tf, c->tr};
     if (c->modelVersion != 1 || c->reserved != 0 || !storage.valid()) return -124;
-    return applyJunction(h, &c->junction, storage);
+    return applyJunction(h, &c->junction, storage, custom);
+}
+
+int32_t rangemaster_apply_storage_config(RangemasterHandle* h, const RangemasterStorageConfigC* c) {
+    return applyStorage(h, c);
 }
 
 int32_t rangemaster_get_storage_config(const RangemasterHandle* h, RangemasterStorageConfigC* c) {
@@ -315,6 +326,129 @@ int32_t rangemaster_get_storage_config(const RangemasterHandle* h, RangemasterSt
     c->reserved = 0;
     c->tf = storage.tf;
     c->tr = storage.tr;
+    return 1;
+}
+
+static_assert(sizeof(RangemasterTransistorParametersC) == 216);
+static_assert(sizeof(RangemasterCustomConfigC) == 664);
+
+static RangemasterTransistorParametersC encodeProfile(const rangemaster::TransistorProfile& p) {
+    const auto& e = p.ebersMoll;
+    const auto& g = p.gummelPoon;
+    const auto& c = p.capacitances;
+    return {1, (c.hasCeb ? 1u : 0u) | (c.hasCcb ? 2u : 0u),
+            {p.referenceTempK, e.Is, e.betaF, e.betaR, e.Nf, e.Nr, e.Vt,
+             g.Is, g.betaF, g.betaR, g.Nf, g.Nr, g.Vt, g.Vaf, g.Var,
+             g.Ikf, g.Ikr, g.Ise, g.Isc, g.Ne, g.Nc, g.Rb, g.Re, g.Rc, c.Ceb, c.Ccb}};
+}
+
+int32_t rangemaster_get_catalog_parameters(int32_t transistor, RangemasterTransistorParametersC* out) {
+    const auto id = static_cast<rangemaster::TransistorId>(transistor);
+    if (!out || !rangemaster::isValidTransistorId(id)) return 0;
+    *out = encodeProfile(rangemaster::getTransistorProfile(id));
+    return 1;
+}
+
+int32_t rangemaster_apply_custom_config(RangemasterHandle* h, const RangemasterCustomConfigC* c) {
+    if (!h || !c) return -1;
+    if (c->extensionVersion != 7 || c->structSize != sizeof(*c) ||
+        c->profile.modelVersion != 1 || c->profile.capacitanceMask > 3) return -2;
+    const auto* v = c->profile.values;
+    const auto mask = c->profile.capacitanceMask;
+    const rangemaster::CustomTransistorParameters custom{
+        v[0], {v[1], v[2], v[3], v[4], v[5], v[6]},
+        {v[7], v[8], v[9], v[10], v[11], v[12], v[13], v[14], v[15], v[16],
+         v[17], v[18], v[19], v[20], v[21], v[22], v[23]},
+        {v[24], v[25], (mask & 1) != 0, (mask & 2) != 0}};
+    if (!custom.valid()) return -125;
+    return applyStorage(h, &c->storage, custom);
+}
+
+int32_t rangemaster_get_custom_config(const RangemasterHandle* h, RangemasterCustomConfigC* c) {
+    if (!h || !c) return -1;
+    if (c->extensionVersion != 7 || c->structSize != sizeof(*c)) return -2;
+    if (!h->params.circuit.customTransistor) return 0;
+    const auto rc = rangemaster_get_storage_config(h, &c->storage);
+    if (rc == 1) c->profile = encodeProfile(h->params.circuit.nominalTransistor());
+    return rc;
+}
+
+int32_t rangemaster_transistor_bench(const RangemasterHandle* h, uint32_t version, uint32_t fixture,
+                                    uint32_t terminal, double loadOhms, double* rows, uint32_t count) {
+    using namespace rangemaster;
+    if (!h || version != 1 || fixture > 3 || terminal > 1 || !rows || count > 4096) return 0;
+    const auto scale = h->prepared ? h->engine.circuit().junctionProbe().depletionScale : JunctionPair{1, 1};
+    if (!h->prepared && h->params.circuit.diffusionTimes().active() &&
+        h->params.circuit.storage.hypothesis == StorageHypothesis::OperatingPoint) return 0;
+    const TransistorBench bench(h->params.circuit, h->thermal, scale);
+    const auto& gp = bench.effectiveGp();
+    const bool isGp = h->params.circuit.engine == EngineType::GummelPoonDC ||
+                      h->params.circuit.engine == EngineType::GummelPoonAC;
+    const auto em = h->params.circuit.nominalTransistor().ebersMoll;
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    for (uint32_t k = 0; k < count; ++k) {
+        auto* r = rows + 46 * k;
+        const auto p = bench.evaluate(static_cast<BenchFixture>(fixture), r[0], r[1], terminal != 0);
+        r[3] = p.valid ? 1 : 0;
+        std::fill(r + 4, r + 46, nan);
+        if (!p.valid) continue;
+        const auto& e = p.conduction;
+        const double dc[] = {p.internal[0], p.internal[1], p.external[0], p.external[1],
+            e.ib, e.ic, e.ie, isGp ? p.branches.transport : nan, isGp ? p.branches.emitterNonideal : nan,
+            isGp ? p.branches.collectorNonideal : nan, isGp ? p.branches.normalizedBaseCharge : nan,
+            static_cast<double>(p.region), e.df[0][0], e.df[0][1], e.df[1][0], e.df[1][1],
+            p.depletionCharge[0], p.depletionCharge[1], p.diffusion.charge[0], p.diffusion.charge[1],
+            p.differentialCharge[0][0], p.differentialCharge[0][1],
+            p.differentialCharge[1][0], p.differentialCharge[1][1],
+            p.depletionCapacitance[0], p.depletionCapacitance[1]};
+        std::copy(std::begin(dc), std::end(dc), r + 4);
+        const auto ac = bench.smallSignal(p, r[2], loadOhms, terminal != 0);
+        if (ac.valid) {
+            const TransistorAC::Complex values[]{ac.currentGain, ac.voltageGain, ac.inputAdmittance,
+                                                 ac.outputAdmittance, ac.transconductance};
+            for (unsigned i = 0; i < 5; ++i) {
+                r[30 + 2*i] = values[i].real();
+                r[31 + 2*i] = values[i].imag();
+            }
+        }
+        const double effective[]{isGp ? gp.Vt : em.Vt, isGp ? gp.Is : em.Is, isGp ? gp.Ise : nan,
+                                 isGp ? gp.Isc : nan, isGp ? gp.betaF : em.betaF, isGp ? gp.betaR : em.betaR};
+        std::copy(std::begin(effective), std::end(effective), r + 40);
+    }
+    return 1;
+}
+
+int32_t rangemaster_transistor_pulse(const RangemasterHandle* h, uint32_t version, uint32_t terminal,
+                                    const double* s, double* rows, uint32_t count) {
+    using namespace rangemaster;
+    if (!h || !h->prepared || version != 1 || terminal > 1 || !s || !rows || count < 256 || count > 4096 ||
+        !inRangeFinite(s[0], 0, .7) || !inRangeFinite(s[1], 1, 1e6) || !inRangeFinite(s[2], 1, 1e6) ||
+        !inRangeFinite(s[3], .5, 24) || !inRangeFinite(s[4], 100e-9, 500e-6) ||
+        !inRangeFinite(s[5], 10e-9, 50e-6) || !inRangeFinite(s[6], 10e-9, 50e-6)) return 0;
+    const TransistorPulse fixture{s[0], s[1], s[2], s[3], s[4], s[5], s[6], terminal != 0};
+    const auto scale = h->engine.circuit().junctionProbe().depletionScale;
+    const TransistorBench bench(h->params.circuit, h->thermal, scale);
+    constexpr double start = 2e-6;
+    const double fall = start + fixture.riseSeconds + fixture.durationSeconds;
+    const double end = fall + fixture.fallSeconds;
+    const double captureEnd = end + std::max(7.4e-6, fixture.durationSeconds);
+    const double dt = captureEnd / (count - 1);
+    TransistorPulseSample state{{0, -fixture.supplyVolts}};
+    bool valid = true;
+    for (uint32_t k = 0; k < count; ++k) {
+        const double t = k * dt;
+        const double level = std::min(std::clamp((t - start) / fixture.riseSeconds, 0.0, 1.0),
+                                      std::clamp((end - t) / fixture.fallSeconds, 0.0, 1.0));
+        const double drive = -fixture.amplitudeVolts * level;
+        valid = valid && bench.pulseStep(fixture, drive, k ? 1 / dt : 0, state);
+        auto* row = rows + 10 * k;
+        const auto nan = std::numeric_limits<double>::quiet_NaN();
+        const double values[]{t, static_cast<double>(valid), state.voltage[0], state.voltage[1],
+                              state.collectorVolts, state.baseAmps, state.collectorAmps,
+                              state.stored[0], state.stored[1], drive};
+        std::copy(std::begin(values), std::end(values), row);
+        if (!valid) std::fill(row + 2, row + 9, nan);
+    }
     return 1;
 }
 
@@ -533,6 +667,7 @@ int32_t rangemaster_set_transistor(RangemasterHandle* handle, int32_t transistor
     }
     auto cand = handle->params;
     cand.circuit.transistor = static_cast<rangemaster::TransistorId>(transistorId);
+    cand.circuit.customTransistor.reset();
     return applyCandidateUpdate(handle, cand);
 }
 
@@ -549,6 +684,7 @@ int32_t rangemaster_set_transistor_by_name(RangemasterHandle* handle, const char
         if (&rangemaster::getTransistorProfile(tid) == prof) {
             auto cand = handle->params;
             cand.circuit.transistor = tid;
+            cand.circuit.customTransistor.reset();
             return applyCandidateUpdate(handle, cand);
         }
     }
