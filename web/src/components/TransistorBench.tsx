@@ -132,7 +132,8 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
   const [logY, setLogY] = useState(false);
   const [delta, setDelta] = useState('none');
   const [hidden, setHidden] = useState<string[]>([]);
-  const [result, setResult] = useState<BenchResult>();
+  const [completed, setCompleted] = useState<{ revision: object; data: BenchResult }>();
+  const workerRef = useRef<Worker>();
   const [catalog, setCatalog] = useState<BenchResult['catalog']>();
   const [failure, setFailure] = useState('');
   const [status, setStatus] = useState('');
@@ -160,11 +161,11 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
     { label: selectedLabel, config: baseConfig },
     ...spectators.filter(id => id !== selected && (SCENARIOS.includes(id) ? gp :
       TRANSISTOR_CATALOG.some(t => t.id === id) || library.some(p => p.profileId === id))).map(id => {
-      if (id === 'thermal-reference') return { label: selectedLabel + ' · T0', config: { ...baseConfig, thermal: undefined } };
-      if (id === 'thermal-other' && baseConfig.thermal) return { label: selectedLabel + ` · ${comparisonK} K`, config: {
+      if (id === 'thermal-reference') return { scenarioId: id, label: selectedLabel + ' · T0', config: { ...baseConfig, thermal: undefined } };
+      if (id === 'thermal-other' && baseConfig.thermal) return { scenarioId: id, label: selectedLabel + ` · ${comparisonK} K`, config: {
         ...baseConfig, thermal: { ...baseConfig.thermal, temperatureK: comparisonK },
       } };
-      if (id === 'early-off') return { label: selectedLabel + ' · Early off',
+      if (id === 'early-off') return { scenarioId: id, label: selectedLabel + ' · Early off',
         config: { ...baseConfig, gpAblation: { ...baseConfig.gpAblation, enableEarlyEffect: false } } };
       const customTransistor = library.find(p => p.profileId === id);
       const transistorId = customTransistor?.parentProfileId ?? id;
@@ -173,33 +174,55 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
     }),
   ], [baseConfig, comparisonK, gp, library, selected, selectedLabel, spectators]);
 
+  const revision = useMemo(() => ({
+    configs: specs, experiment, terminal, fixedVoltage: fixed, reverseVoltage: reverse,
+    loadOhms: load, sampleRate, rebias, pulse, pedalAmplitude, requestId, paused,
+  }), [specs, experiment, terminal, fixed, reverse, load, sampleRate, rebias, pulse, pedalAmplitude, requestId, paused]);
+  const result = completed?.revision === revision ? completed.data : undefined;
+  const ready = Boolean(result?.request && !result.error);
+
+  useEffect(() => () => {
+    workerRef.current?.terminate();
+    workerRef.current = undefined;
+  }, []);
+
   useEffect(() => {
-    setResult(undefined);
     setInspect(undefined);
-    if (paused) return;
+    if (revision.paused) return;
     const id = ++nextId.current;
-    const worker = new Worker(new URL('../wasm/transistor-bench-worker.ts', import.meta.url), { type: 'module' });
+    let busy = false;
     const timer = window.setTimeout(() => {
+      const worker = workerRef.current ??= new Worker(
+        new URL('../wasm/transistor-bench-worker.ts', import.meta.url), { type: 'module' });
+      worker.onmessage = ({ data }: MessageEvent<BenchResult>) => {
+        if (data.version !== 1 || data.id !== id) return;
+        busy = false;
+        setCompleted({ revision, data });
+        if (data.catalog) setCatalog(data.catalog);
+      };
+      worker.onerror = e => {
+        busy = false;
+        setCompleted({ revision, data: { version: 1, id, catalog: [], series: [], heapBytes: 0, elapsedMs: 0,
+          error: e.message || 'Bench worker failed' } });
+        worker.terminate();
+        workerRef.current = undefined;
+      };
+      const { requestId: _requestId, paused: _paused, ...configuration } = revision;
       const wasmUrl = new URL(import.meta.env.BASE_URL + 'wasm/rangemaster_dsp.wasm', document.baseURI).href;
-      const request: BenchRequest = { version: 1, id, wasmUrl, configs: specs, experiment, terminal, fixedVoltage: fixed,
-        reverseVoltage: reverse, loadOhms: load, sampleRate, rebias, pulse, pedalAmplitude };
+      const request: BenchRequest = { ...configuration, version: 1, id, wasmUrl };
+      busy = true;
       worker.postMessage(request);
     }, 120);
-    worker.onmessage = ({ data }: MessageEvent<BenchResult>) => {
-      if (data.version !== 1 || data.id !== id) return;
-      setResult(data);
-      if (data.catalog) setCatalog(data.catalog);
-      worker.terminate();
+    return () => {
+      clearTimeout(timer);
+      if (busy) {
+        workerRef.current?.terminate();
+        workerRef.current = undefined;
+      }
     };
-    worker.onerror = e => {
-      setResult({ version: 1, id, catalog: [], series: [], heapBytes: 0, elapsedMs: 0,
-        error: e.message || 'Bench worker failed' });
-      worker.terminate();
-    };
-    return () => { clearTimeout(timer); worker.terminate(); };
-  }, [specs, experiment, terminal, fixed, reverse, load, sampleRate, rebias, pulse, pedalAmplitude, requestId, paused]);
+  }, [revision]);
 
-  useEffect(() => { setMatched(false); }, [specs, experiment, terminal, fixed, reverse, load, metricIndex, measurementTrace]);
+  useEffect(() => { setMatched(false); }, [revision, metricIndex, measurementTrace]);
 
   function select(id: string) {
     setSelected(id);
@@ -228,10 +251,12 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
     if (!params) return;
     const p = profileFromCatalog(parent.id, [...params], newExperiment ? 'New Germanium Experiment' :
       active ? active.name + ' copy' : undefined);
-    if (active) p.parameterProvenance = active.parameterProvenance.map(x => ({ ...x }));
+    if (active) {
+      p.notes = active.notes;
+      p.parameterProvenance = active.parameterProvenance.map(x => ({ ...x }));
+    }
     setDraft(p); setSelected(p.profileId); setTab('Parameters');
   }
-  const thermalDefaults = { ...DEFAULT_THERMAL, temperatureK: params?.[0] ?? DEFAULT_THERMAL.temperatureK };
   const junctionDefaults = {
     model: 0, anchor: 2,
     eb: { zeroBiasF: params?.[24] ?? 0, potentialV: .25, grading: 1/3, forwardCoefficient: .5 },
@@ -242,10 +267,11 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
     ...active, hypotheses: { thermal: { ...thermal, bias: { mode: 'uncompensated' as const } },
       junctions: junctions ?? junctionDefaults, storage: storage ?? storageDefaults },
   });
-  function apply(to: SlotId, compared?: DspSlotConfig) {
+  function apply(to: SlotId, specimen = 0) {
     act(() => {
-      if (!result || result.error) throw new Error('Wait for a valid bench preparation');
-      const candidate = compared ?? { ...baseConfig, customTransistor: snapshot() };
+      const analyzed = result?.request?.configs[specimen]?.config;
+      if (!ready || !analyzed) throw new Error('Wait for a valid bench preparation');
+      const candidate = specimen === 0 ? { ...analyzed, customTransistor: snapshot() } : analyzed;
       if (candidate.customTransistor) validateCustomProfile(candidate.customTransistor);
       onApply(candidate, to);
       setResolution({ slot: to, config: candidate });
@@ -256,8 +282,9 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
   const temperatureSweep = experiment.endsWith('temperature') || experiment === 'bias';
   const xKey = metric.x ? 'Ic (µA)' : plot.x;
   const xUnit = xKey.match(/\(([^)]+)\)/)?.[1] ?? '1';
-  const originals: PlotTrace[] = (result?.series ?? []).map(s => ({
-    label: s.label + (s.condition ? ' · ' + s.condition : ''), specimen: s.specimen,
+  const originals = (result?.series ?? []).map(s => ({
+    label: s.displayLabel, specimen: s.specimen, seriesId: s.seriesId,
+    experimentId: s.experimentId, conditionId: s.conditionId,
     points: s.rows.map(row => ({ x: metric.x ? metric.x(row) : experiment === 'cb' ? row[1] : row[0],
       y: row[3] ? metric.value(row) : NaN, row })),
   }));
@@ -270,14 +297,15 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
       const ga = Math.log(gain(a.row) / level), gb = Math.log(gain(b.row) / level);
       return Math.exp(Math.log(a.x) + (Math.log(b.x) - Math.log(a.x)) * ga / (ga - gb));
     };
-    return { name: trace.label, unity: crossing(1), cutoff: crossing(gain(trace.points[0].row) / Math.SQRT2) };
+    return { id: trace.seriesId, name: trace.label, unity: crossing(1), cutoff: crossing(gain(trace.points[0].row) / Math.SQRT2) };
   }) : [];
-  const visible = originals.filter(t => !hidden.includes(t.label));
+  const visible = originals.filter(t => !hidden.includes(t.seriesId));
   let traces = delta === 'none' ? visible : visible.filter(t => t.specimen > 0).map(t => {
-    const reference = originals.find(o => o.specimen === 0 && o.label.slice(selectedLabel.length) === t.label.slice(specs[t.specimen].label.length));
+    const reference = originals.find(o => o.specimen === 0 && o.experimentId === t.experimentId &&
+      o.conditionId === t.conditionId);
     return { ...t, points: t.points.map((p, i) => {
       const ref = reference?.points[i];
-      const q = ref && Math.abs(ref.x - p.x) < 1e-10 ? ref.y :
+      const q = ref && ref.x === p.x ? ref.y :
         interpolateMeasurement(p.x, reference?.points ?? []);
       const difference = p.y - q;
       return { ...p, y: delta === 'relative' ? Math.abs(q) > 1e-9 ? 100 * difference / Math.abs(q) : NaN :
@@ -316,7 +344,7 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
       <div className="bench-actions">
         <button className="btn" disabled={!params} onClick={() => clone()}>Clone to Custom Profile</button>
         <button className="btn" disabled={!active} onClick={() => download('transistor-profile.json', JSON.stringify(snapshot(), null, 2), 'application/json')}>Export profile</button>
-        <button className="btn bench-apply" disabled={!result || Boolean(result.error)} onClick={() => apply(slot)}>Use in Rangemaster · {slot}</button>
+        <button className="btn bench-apply" disabled={!ready} onClick={() => apply(slot)}>Use in Rangemaster · {slot}</button>
       </div>
     </div>
     <div className="bench-bar">
@@ -358,6 +386,7 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
           const values = [...params];
           values[8] = values[8]! / 2;
           const p = profileFromCatalog(parent.id, values, 'Lower Gain Experiment');
+          if (active) p.parameterProvenance = active.parameterProvenance.map(x => ({ ...x }));
           p.parameterProvenance[8] = { classification: 'Hypothetical', notes: 'Half of the selected specimen BetaF' };
           setDraft(p); setSelected(p.profileId);
         }}>Create Lower Gain Experiment</button>}
@@ -368,11 +397,11 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
             if (file.size > 128_000) throw new Error('Profile exceeds 128 KB');
             const p: unknown = JSON.parse(await file.text()); validateCustomProfile(p);
             const imported = library.some(x => x.profileId === p.profileId) ? { ...p, profileId: 'custom-' + crypto.randomUUID() } : p;
-            setDraft(imported); setSelected(imported.profileId); setThermal(imported.hypotheses?.thermal ?? thermalDefaults);
+            setDraft(imported); setSelected(imported.profileId); setThermal(imported.hypotheses?.thermal ?? { ...DEFAULT_THERMAL, temperatureK: imported.parameters[0]! });
             setJunctions(imported.hypotheses?.junctions); setStorage(imported.hypotheses?.storage); setFailure('');
           } catch (error) { setFailure(String(error)); }
         }} /></label>
-        <button className="btn" disabled={!active || !result || Boolean(result.error)} onClick={() => act(() => {
+        <button className="btn" disabled={!active || !ready} onClick={() => act(() => {
           const p = snapshot(); validateCustomProfile(p);
           persist([...library.filter(x => x.profileId !== p.profileId), p]); setDraft(p); setStatus('Profile saved locally');
         })}>Save profile</button>
@@ -380,12 +409,17 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
           if (!active) return;
           persist(library.filter(p => p.profileId !== active.profileId));
           setSpectators(spectators.filter(id => id !== active.profileId));
-          setTrash([...trash, active]); select(parent.id);
+          setTrash([...trash, snapshot()!]); select(parent.id);
           setStatus('Removed from library. Presets and audio slots keep their embedded snapshot.');
         })}>Delete profile</button>
         <button className="btn" disabled={!trash.length} onClick={() => act(() => {
-          const p = trash.at(-1)!; persist([...library, p]); setTrash(trash.slice(0, -1));
-          setDraft(p); setSelected(p.profileId); setStatus('Profile restored');
+          const p = trash.at(-1)!;
+          persist([...library.filter(x => x.profileId !== p.profileId), p]);
+          setTrash(trash.slice(0, -1));
+          setDraft(p); setSelected(p.profileId);
+          setThermal(p.hypotheses?.thermal ?? DEFAULT_THERMAL);
+          setJunctions(p.hypotheses?.junctions); setStorage(p.hypotheses?.storage);
+          setStatus('Profile restored');
         })}>Restore last deleted</button>
       </div>
       {active && <div className="bench-actions">
@@ -457,7 +491,7 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
         <p>{measurement.conditions}</p>
         <div className="bench-actions">
           <label>Model curve<select value={measurementTrace} onChange={e => setMeasurementTrace(+e.target.value)}>
-            {originals.map((t, i) => <option key={t.label} value={i}>{t.label}</option>)}
+            {originals.map((t, i) => <option key={t.seriesId} value={i}>{t.label}</option>)}
           </select></label>
           <label><input type="checkbox" checked={matched} disabled={!overlayAllowed}
             onChange={e => setMatched(e.target.checked)} /> Fixture, bias and temperature match the model</label>
@@ -542,10 +576,10 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
             <option value="none">Off</option><option value="signed">Signed difference</option>
             <option value="absolute">Absolute difference</option><option value="relative">Relative difference</option>
           </select></label>
-          <button className="btn" disabled={!result || Boolean(result.error)} onClick={() => apply('A')}>Load selected in A</button>
-          <button className="btn" disabled={!result || Boolean(result.error)} onClick={() => apply('B')}>Load selected in B</button>
-          {specs.slice(1).map(s => <button key={s.label} className="btn" disabled={!result || Boolean(result.error)}
-            onClick={() => apply('B', s.config)}>Load {s.label} in B</button>)}
+          <button className="btn" disabled={!ready} onClick={() => apply('A')}>Load selected in A</button>
+          <button className="btn" disabled={!ready} onClick={() => apply('B')}>Load selected in B</button>
+          {specs.slice(1).map((s, i) => <button key={s.scenarioId ?? s.config.customTransistor?.profileId ?? s.config.transistorId} className="btn" disabled={!ready}
+            onClick={() => apply('B', i + 1)}>Load {s.label} in B</button>)}
         </>}
       </aside>
       <div className="bench-instrument">
@@ -580,10 +614,10 @@ export function TransistorBench({ config, slot, sampleRate, confirmed, onApply }
           }}>Export sweep JSON</button>
           {result && !result.error && <small>{result.elapsedMs.toFixed(1)} ms · {result.heapBytes / 1048576} MiB WASM heap</small>}
         </div>
-        <div className="bench-legend">{originals.map(t => <label key={t.label}
-          style={{ color: SPECIMEN_COLORS[t.specimen] }}><input type="checkbox" checked={!hidden.includes(t.label)}
-            onChange={e => setHidden(e.target.checked ? hidden.filter(x => x !== t.label) : [...hidden, t.label])} />{t.label}</label>)}</div>
-        {experiment === 'ac' && acCrossings.map(x => <p key={x.name}>
+        <div className="bench-legend">{originals.map(t => <label key={t.seriesId}
+          style={{ color: SPECIMEN_COLORS[t.specimen] }}><input type="checkbox" checked={!hidden.includes(t.seriesId)}
+            onChange={e => setHidden(e.target.checked ? hidden.filter(x => x !== t.seriesId) : [...hidden, t.seriesId])} />{t.label}</label>)}</div>
+        {experiment === 'ac' && acCrossings.map(x => <p key={x.id}>
           {x.name} · |β| = 1 {x.unity ? `near ${format(x.unity)} Hz` : 'outside plotted crossings'}
           {' · '}−3 dB relative to 10 Hz {x.cutoff ? `near ${format(x.cutoff)} Hz` : 'outside plotted crossings'}
         </p>)}

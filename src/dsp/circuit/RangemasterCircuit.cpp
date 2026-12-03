@@ -279,8 +279,9 @@ void RangemasterCircuit::configureJunctions() noexcept {
     const DepletionParameters values[]{cfg.eb, cfg.cb};
     for (unsigned k = 0; k < 2; ++k) {
         const int index = mat_.junctionIndex[k];
-        replaceJunction_[k] = cfg.replaces(k) && index >= 0 &&
-            (values[k].grading != 0 || values[k].zeroBiasF != mat_.cVals[index]);
+        const double linear = index < 0 ? 0.0 : mat_.cVals[index];
+        replaceJunction_[k] = params_.gpAblation.enableJunctionCaps && cfg.replaces(k) &&
+            (values[k].zeroBiasF != linear || (linear != 0 && values[k].grading != 0));
         junctionLaws_[k] = DepletionJunction(values[k]);
     }
     diffusionTimes_ = params_.diffusionTimes();
@@ -307,8 +308,8 @@ void RangemasterCircuit::configureJunctions() noexcept {
     if (!evaluateGummelPoon(point.vn[0], point.vn[1], gp, diffusionTimes_, diffusion).valid) return;
     for (unsigned k = 0; k < 2; ++k) {
         const int index = mat_.junctionIndex[k];
-        if (index < 0) continue;
-        const double target = replaceJunction_[k] ? junctionLaws_[k].capacitance(point.vn[k]) : mat_.cVals[index];
+        const double linear = index < 0 ? 0.0 : mat_.cVals[index];
+        const double target = replaceJunction_[k] ? junctionLaws_[k].capacitance(point.vn[k]) : linear;
         if (target > 0)
             depletionScale_[k] = std::clamp(1 - diffusion.gradient[k][k] / target, 0.0, 1.0);
     }

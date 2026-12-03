@@ -128,3 +128,45 @@ test('pulse and circuit comparison return valid WASM data', async ({ page }) => 
   const response = await exportRows();
   expect(response.filter(line => line.endsWith(',1')).length).toBeGreaterThan(16);
 });
+
+test('AC Delta exports finite differences between specimens at different bias points', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Research', exact: true }).click();
+  const bench = page.getByRole('region', { name: 'Virtual Germanium Transistor Bench' });
+  await bench.getByLabel('Specimen', { exact: true }).selectOption('oc44-02');
+  await bench.getByRole('button', { name: 'Compare', exact: true }).click();
+  await bench.getByRole('combobox', { name: 'Experiment', exact: true }).selectOption('ac');
+  await bench.getByRole('checkbox', { name: 'OC44 #1', exact: true }).check();
+  const readDownload = async (label: string) => {
+    const pending = page.waitForEvent('download');
+    await bench.getByRole('button', { name: label }).click();
+    return readFileSync((await (await pending).path())!, 'utf8');
+  };
+  const sweep = JSON.parse(await readDownload('Export sweep JSON'));
+  expect(sweep.series).toHaveLength(2);
+  const [reference, comparison] = sweep.series;
+  expect(reference.displayLabel.split('Veb = ')[1]).not.toBe(comparison.displayLabel.split('Veb = ')[1]);
+  expect(reference.specimenId).not.toBe(comparison.specimenId);
+  expect(reference.seriesId).not.toBe(comparison.seriesId);
+  expect(reference.conditionId).toBe(comparison.conditionId);
+
+  const value = (row: number[]) => Math.hypot(row[30], row[31]);
+  for (const mode of ['signed', 'absolute', 'relative']) {
+    await bench.getByLabel('Delta').selectOption(mode);
+    const rows = (await readDownload('Export curve CSV')).trim().split(/\r?\n/).slice(1);
+    expect(rows).toHaveLength(201);
+    let nonzero = 0;
+    rows.forEach((row, i) => {
+      const [, x, y, valid] = row.split(',');
+      expect(valid).toBe('1');
+      expect(Number(x)).toBe(reference.rows[i][0]);
+      const ref = value(reference.rows[i]);
+      const diff = value(comparison.rows[i]) - ref;
+      const expected = mode === 'signed' ? diff : mode === 'absolute' ? Math.abs(diff) : 100 * diff / Math.abs(ref);
+      expect(Number.isFinite(Number(y))).toBe(true);
+      expect(Number(y)).toBeCloseTo(expected, 9);
+      nonzero += Number(y) !== 0 ? 1 : 0;
+    });
+    expect(nonzero).toBeGreaterThan(0);
+  }
+});

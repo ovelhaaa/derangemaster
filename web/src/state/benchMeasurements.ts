@@ -38,10 +38,23 @@ function parseCsv(text: string) {
 }
 
 export function interpolateMeasurement(x: number, curve: { x: number; y: number }[]) {
-  for (let i = 1; i < curve.length; ++i) {
-    const a = curve[i - 1], b = curve[i];
-    if (Number.isFinite(a.y) && Number.isFinite(b.y) && a.x <= x && x <= b.x && b.x > a.x)
-      return a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x);
+  let match: number | undefined;
+  const accept = (y: number) => {
+    if (match !== undefined && match !== y) return false;
+    match = y;
+    return true;
+  };
+  // Keep sweep order and treat multiple values at the same x as ambiguous.
+  // Skipping an invalid vertex must not bridge a gap in the data.
+  for (let i = 0; i < curve.length; ++i) {
+    const b = curve[i];
+    if (!Number.isFinite(b.x) || !Number.isFinite(b.y)) continue;
+    if (b.x === x && !accept(b.y)) return NaN;
+    if (i === 0) continue;
+    const a = curve[i - 1];
+    if (!Number.isFinite(a.x) || !Number.isFinite(a.y)) continue;
+    if (Math.min(a.x, b.x) < x && x < Math.max(a.x, b.x) &&
+        !accept(a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x))) return NaN;
   }
-  return NaN;
+  return match ?? NaN;
 }

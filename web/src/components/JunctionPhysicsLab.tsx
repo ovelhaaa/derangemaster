@@ -46,22 +46,26 @@ export function JunctionPhysicsLab({ config, module, rate, dc, sample, onApply }
   sample?: number[]; onApply: (j: JunctionConfig | undefined) => void;
 }) {
   const tx = getTransistorMeta(config.transistorId);
+  const custom = config.customTransistor;
+  const ceb = custom ? custom.parameters[24] : tx.hasCeb ? tx.cebPf * 1e-12 : null;
+  const ccb = custom ? custom.parameters[25] : tx.hasCcb ? tx.ccbPf * 1e-12 : null;
+  const ebPf = (ceb ?? 0) * 1e12, cbPf = (ccb ?? 0) * 1e12;
   const [draft, setDraft] = useState<JunctionConfig>(() => config.junctions ?? {
-    model: 0, anchor: 0, eb: defaultDepletion(tx.cebPf), cb: defaultDepletion(tx.ccbPf),
+    model: 0, anchor: 0, eb: defaultDepletion(ebPf), cb: defaultDepletion(cbPf),
   });
   const [error, setError] = useState('');
   const [curves, setCurves] = useState<ReturnType<typeof evaluateDepletion>[]>();
   const [anchorV, setAnchorV] = useState<number[]>();
   useEffect(() => {
     if (config.junctions) setDraft(config.junctions);
-    else setDraft({ model: 0, anchor: 0, eb: defaultDepletion(tx.cebPf), cb: defaultDepletion(tx.ccbPf) });
+    else setDraft({ model: 0, anchor: 0, eb: defaultDepletion(ebPf), cb: defaultDepletion(cbPf) });
     if (!module || !config.junctions) { setCurves(undefined); return; }
     const { eb, cb, model } = config.junctions;
     const sweep = Array.from({length: 241}, (_, i) => -8 + i * 8.5 / 240);
     setCurves([eb, cb].map((p, k) => evaluateDepletion(module,
       config.gpAblation.enableJunctionCaps && (model & (1 << k)) ? p :
-        { ...p, zeroBiasF: config.gpAblation.enableJunctionCaps ? [tx.cebPf, tx.ccbPf][k] * 1e-12 : 0, grading: 0 }, sweep)));
-  }, [module, config.junctions, config.gpAblation.enableJunctionCaps, tx]);
+        { ...p, zeroBiasF: config.gpAblation.enableJunctionCaps ? ([ceb, ccb][k] ?? 0) : 0, grading: 0 }, sweep)));
+  }, [module, config.junctions, config.gpAblation.enableJunctionCaps, ceb, ccb, ebPf, cbPf]);
 
   function apply() {
     if (!module || !rate) return;
@@ -71,7 +75,7 @@ export function JunctionPhysicsLab({ config, module, rate, dc, sample, onApply }
       if (!h || !ptr) throw new Error('Junction candidate allocation failed');
       let voltages: number[] | undefined;
       if (draft.anchor === 1) {
-        const nominal = { ...NOMINAL_DEFAULT_CONFIG, transistorId: tx.id };
+        const nominal = { ...NOMINAL_DEFAULT_CONFIG, transistorId: tx.id, customTransistor: custom };
         if (!applyFullConfigToHandle(module, h, nominal).ok || module._rangemaster_prepare(h, rate, 128) !== 1)
           throw new Error('Nominal operating point could not be prepared');
         module._rangemaster_get_dc_operating_point(h, ptr);
@@ -85,8 +89,8 @@ export function JunctionPhysicsLab({ config, module, rate, dc, sample, onApply }
           evaluateDepletion(module, { ...p, zeroBiasF: 1e-12 }, [voltage])[0].capacitance / 1e-12;
         return { ...p, zeroBiasF: reference / factor };
       };
-      const next = { ...draft, eb: resolve(draft.eb, tx.cebPf, voltages?.[0]),
-        cb: resolve(draft.cb, tx.ccbPf, voltages?.[1]) };
+      const next = { ...draft, eb: resolve(draft.eb, ebPf, voltages?.[0]),
+        cb: resolve(draft.cb, cbPf, voltages?.[1]) };
       const valid = applyFullConfigToHandle(module, h, { ...config, junctions: next });
       if (!valid.ok || module._rangemaster_prepare(h, rate, 128) !== 1)
         throw new Error(valid.error ?? 'Junction candidate failed electrical preparation');
@@ -110,10 +114,10 @@ export function JunctionPhysicsLab({ config, module, rate, dc, sample, onApply }
         </select></label>
         {(['eb', 'cb'] as const).map((key, i) => <fieldset key={key}>
           <legend>{i ? 'Collector-base' : 'Emitter-base'}</legend>
-          <p>{[tx.hasCeb, tx.hasCcb][i] ? `Published constant: ${[tx.cebPf, tx.ccbPf][i]} pF` : 'Published capacitance unavailable'}. Vj, m and FC are hypotheses. Cj0 is {draft.anchor === 2 ? 'explicit' : 'derived on Apply'}.</p>
+          <p>{[ceb, ccb][i] != null ? `Nominal capacitance: ${[ebPf, cbPf][i]} pF` : 'Nominal capacitance unavailable'}. Vj, m and FC are hypotheses. Cj0 is {draft.anchor === 2 ? 'explicit' : 'derived on Apply'}.</p>
           {fields.map(({ key: field, label, scale, min, max }) => <label key={field} className="control-label">
             {label} <input type="number" step="any" min={min} max={max} value={Number.isFinite(draft[key][field]) ? Number((draft[key][field] * scale).toPrecision(14)) : ''}
-              disabled={(field === 'zeroBiasF' && draft.anchor !== 2) || ![tx.hasCeb, tx.hasCcb][i]}
+              disabled={(field === 'zeroBiasF' && draft.anchor !== 2) || [ceb, ccb][i] == null}
               onChange={e => setDraft({ ...draft, [key]: { ...draft[key], [field]: e.target.valueAsNumber / scale } })} />
           </label>)}
         </fieldset>)}

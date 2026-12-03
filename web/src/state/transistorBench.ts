@@ -7,7 +7,7 @@ export interface BenchRequest {
   version: 1;
   id: number;
   wasmUrl: string;
-  configs: { label: string; config: DspSlotConfig }[];
+  configs: { label: string; config: DspSlotConfig; scenarioId?: string }[];
   experiment: BenchExperiment;
   terminal: boolean;
   fixedVoltage: number;
@@ -20,10 +20,13 @@ export interface BenchRequest {
 }
 
 export interface BenchSeries {
-  label: string;
+  seriesId: string;
+  experimentId: BenchExperiment;
+  specimenId: string;
+  conditionId: string;
+  displayLabel: string;
   specimen: number;
   rows: number[][];
-  condition?: string;
 }
 
 export interface BenchResult {

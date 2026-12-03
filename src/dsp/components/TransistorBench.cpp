@@ -26,11 +26,6 @@ TransistorBench::TransistorBench(const CircuitParameters& c, const ThermalConfig
         junctions_ = {};
         times_ = {};
     }
-    // A depletion law replaces an existing linear branch in the DSP.
-    auto mask = static_cast<unsigned>(junctions_.model);
-    for (unsigned k = 0; k < 2; ++k)
-        if (linearCaps_[k] == 0) mask &= ~(1u << k);
-    junctions_.model = static_cast<JunctionModel>(mask);
     valid_ = true;
 }
 

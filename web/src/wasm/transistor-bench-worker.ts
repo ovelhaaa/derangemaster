@@ -92,9 +92,16 @@ async function evaluate(r: BenchRequest): Promise<BenchResult> {
         throw new Error('Sweep rejected by evaluation ABI');
       return points.map((_, i) => Array.from(values.subarray(i * BENCH_ROW_WIDTH, (i + 1) * BENCH_ROW_WIDTH)));
     }
-    r.configs.forEach(({ label, config }, specimen) => {
+    r.configs.forEach(({ label, config, scenarioId }, specimen) => {
       configure(config, true);
-      const emit = (rows: number[][], condition?: string) => series.push({ label, specimen, rows, condition });
+      const experimentId = r.experiment;
+      const specimenId = config.customTransistor?.profileId ?? config.transistorId;
+      const emit = (rows: number[][], fixtureId = 'sweep', conditionLabel?: string) => {
+        const conditionId = JSON.stringify([r.terminal, fixtureId]);
+        const seriesId = JSON.stringify([experimentId, specimenId, scenarioId ?? 'nominal', conditionId]);
+        const displayLabel = conditionLabel ? label + ' · ' + conditionLabel : label;
+        series.push({ seriesId, experimentId, specimenId, conditionId, displayLabel, specimen, rows });
+      };
       const x = linear(-.15, .28, 161);
       const vec = linear(-.1, 8, 161);
       const temp = linear(273.15, 333.15, 41);
@@ -114,23 +121,23 @@ async function evaluate(r: BenchRequest): Promise<BenchResult> {
         case 'output':
         case 'early':
           for (const ua of r.experiment === 'early' ? [8] : [0, 2, 5, 8, 15]) {
-            emit(output(ua), `Ib = ${ua} µA`);
+            emit(output(ua), `ib:${ua}`, `Ib = ${ua} µA`);
             if (r.experiment === 'early') {
               configure({ ...config, gpAblation: { ...config.gpAblation, enableEarlyEffect: false } });
-              emit(output(ua), 'Early off · Ib = 8 µA');
+              emit(output(ua), `early-off:ib:${ua}`, 'Early off · Ib = 8 µA');
             }
           }
           break;
         case 'transfer':
         case 'eb':
-          emit(batch(0, x.map(v => [v, r.fixedVoltage, 0])), `Vcb = ${r.fixedVoltage} V`);
+          emit(batch(0, x.map(v => [v, r.fixedVoltage, 0])), `vcb:${r.fixedVoltage}`, `Vcb = ${r.fixedVoltage} V`);
           break;
         case 'input':
           for (const cb of [0, -1, r.fixedVoltage].filter((v, i, a) => a.indexOf(v) === i))
-            emit(batch(0, x.map(v => [v, cb, 0])), `Vcb = ${cb} V`);
+            emit(batch(0, x.map(v => [v, cb, 0])), `vcb:${cb}`, `Vcb = ${cb} V`);
           break;
         case 'cb':
-          emit(batch(0, linear(-8, .18, 181).map(v => [r.fixedVoltage, v, 0])), `Veb = ${r.fixedVoltage} V`);
+          emit(batch(0, linear(-8, .18, 181).map(v => [r.fixedVoltage, v, 0])), `veb:${r.fixedVoltage}`, `Veb = ${r.fixedVoltage} V`);
           break;
         case 'surface':
           emit(batch(0, linear(-4, .2, 49).flatMap(cb => linear(-.12, .24, 49).map(eb => [eb, cb, 0]))));
@@ -146,7 +153,7 @@ async function evaluate(r: BenchRequest): Promise<BenchResult> {
             const [row] = batch(bleed, [[r.reverseVoltage, 0, 0]]);
             row[0] = k;
             return row;
-          }), `${r.reverseVoltage} V reverse`);
+          }), `reverse:${r.reverseVoltage}`, `${r.reverseVoltage} V reverse`);
           break;
         case 'bias': {
           configure({ ...config, thermal: undefined }, true);
@@ -178,7 +185,7 @@ async function evaluate(r: BenchRequest): Promise<BenchResult> {
           const [veb, vcb] = r.terminal ? [dc.ve - dc.vb, dc.vc - dc.vb] : [dc.veb, dc.vcb];
           const rows = batch(0, linear(1, 8, 201).map(f => [veb, vcb, 10 ** f]));
           rows.forEach(row => { row[0] = row[2]; });
-          emit(rows, `Veb = ${veb.toFixed(4)} V · Vcb = ${vcb.toFixed(4)} V`);
+          emit(rows, `slot-dc:load:${r.loadOhms}`, `Veb = ${veb.toFixed(4)} V · Vcb = ${vcb.toFixed(4)} V`);
           break;
         }
         case 'pulse': {
@@ -201,12 +208,13 @@ async function evaluate(r: BenchRequest): Promise<BenchResult> {
             const off = rows[0][6];
             const crossing = plateau === undefined || plateau <= off ? undefined :
               rows.find(row => row[0] >= end && row[3] && row[6] <= off + .1 * (plateau - off));
-            emit(rows, `S${model} · recovery ${crossing ? (crossing[0] - end).toPrecision(3) + ' µs' : 'unresolved'}`);
+            emit(rows, `storage:${model}:pulse:${r.pulse.join(',')}`, `S${model} · recovery ${crossing ? (crossing[0] - end).toPrecision(3) + ' µs' : 'unresolved'}`);
           }
           break;
         }
         case 'pedal':
           emit(pedalResponse(M, h, ptr, r.sampleRate, r.pedalAmplitude ?? .05),
+            `sine:${r.pedalAmplitude ?? .05}:rate:${r.sampleRate}`,
             `${r.pedalAmplitude ?? .05} FS · ${config.oversampling}×`);
           break;
       }

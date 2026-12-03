@@ -78,6 +78,43 @@ int main() {
     RangemasterTransistorParametersC wire{};
     require(rangemaster_get_catalog_parameters(4, &wire) == 1 && wire.capacitanceMask == 2,
             "unknown AC128 EB capacitance preserved");
+    for (const auto id : {static_cast<TransistorId>(1), static_cast<TransistorId>(4)}) {
+        const auto parent = getTransistorProfile(id);
+        for (const int variant : {-1, 0, 1, 2, 3}) {
+            // Catalog, identical clone, edited positive Ceb, known zero, and missing Ceb.
+            auto candidate = native;
+            auto& cp = candidate.circuit;
+            cp.transistor = id;
+            if (variant >= 0) {
+                cp.customTransistor = CustomTransistorParameters{parent.referenceTempK, parent.ebersMoll,
+                                                                  parent.gummelPoon, parent.capacitances};
+                auto& caps = cp.customTransistor->capacitances;
+                if (variant > 0) {
+                    caps.hasCeb = variant != 3;
+                    caps.Ceb = variant == 1 ? 210e-12 : 0;
+                }
+            }
+            const auto caps = cp.nominalTransistor().capacitances;
+            for (unsigned j = 0; j < 4; ++j) for (unsigned storage = 0; storage < 4; ++storage) {
+                cp.junctions = {static_cast<JunctionModel>(j), JunctionAnchor::Explicit,
+                                {210e-12}, {caps.Ccb}};
+                cp.storage.model = static_cast<StorageModel>(storage);
+                const bool accepted = !(j & 1) || caps.hasCeb;
+                RangemasterEngine engine;
+                require(engine.prepare(48000, 128, candidate) == accepted, "DSP nominal capacitance validation");
+                const TransistorBench fixture(cp, {});
+                const auto point = fixture.evaluate(BenchFixture::JunctionVoltages, .1, -4, false);
+                require(point.valid == accepted, "bench nominal capacitance validation");
+                if (!accepted) continue;
+                const auto probe = engine.circuit().junctionProbe();
+                const auto samePoint = fixture.evaluate(BenchFixture::JunctionVoltages, probe.voltage[0], probe.voltage[1], false);
+                require(samePoint.valid && std::abs(probe.differential[0][0] -
+                        (samePoint.depletionCapacitance[0] + samePoint.diffusion.gradient[0][0])) < 1e-21,
+                        "DSP and bench agree on depletion and diffusion");
+            }
+        }
+    }
+
     TransistorPulseSample state{{0, -5}};
     const TransistorPulse fixture{};
     require(bench.pulseStep(fixture, 0, 0, state), "pulse DC");
